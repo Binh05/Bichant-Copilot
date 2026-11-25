@@ -1,0 +1,8 @@
+- Module trong modules/ KHÔNG được import trực tiếp từ module khác,
+  ngoại lệ duy nhất: orders/queries.py (chỉ đọc).
+- Module chỉ được import từ app.shared.* và chính nó.
+- Muốn thực thi lệnh cần duyệt: tạo ApprovalTicket, đăng ký handler
+  trong actions.py bằng @register, KHÔNG gọi trực tiếp từ agent.
+- Agent chỉ được gọi tool trong tools.py của cùng module.
+- Frontend: mỗi feature tự giữ api.ts và types.ts, không import chéo giữa features.
+- Code mới của một agent phải nằm trọn trong thư mục module đó.

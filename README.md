@@ -16,25 +16,25 @@ bichant-copilot/
 │   │   │
 │   │   ├── modules/
 │   │   │   ├── inventory/             # ── Slice KHO ──
-│   │   │   │   ├── agent.py           # [Phi] Prompt + luật nghiệp vụ nhân viên Kho
-│   │   │   │   ├── tools.py           # [Bình] check_stock, update_stock, low_stock_alert
-│   │   │   │   ├── models.py          # [Bình] Product (SQLAlchemy)
-│   │   │   │   ├── schemas.py         # [Bình] Pydantic request/response
-│   │   │   │   ├── api.py             # [Bình] REST: /inventory/...
+│   │   │   │   ├── agent.py           # Prompt + luật nghiệp vụ nhân viên Kho
+│   │   │   │   ├── tools.py           # check_stock, update_stock, low_stock_alert
+│   │   │   │   ├── models.py          # Product (SQLAlchemy)
+│   │   │   │   ├── schemas.py         # Pydantic request/response
+│   │   │   │   ├── api.py             # REST: /inventory/...
 │   │   │   │   ├── actions.py         # Handler thực thi lệnh đã duyệt (vd: nhập/xuất kho lớn)
-│   │   │   │   └── seed.py            # [Phi] Dữ liệu mẫu hàng hóa
+│   │   │   │   └── seed.py            # Dữ liệu mẫu hàng hóa
 │   │   │   │
 │   │   │   ├── support/               # ── Slice CSKH ──
-│   │   │   │   ├── agent.py           # [Phi] Prompt + luật CSKH
-│   │   │   │   ├── tools.py           # [Bình] refund_order, lookup_customer, ...
+│   │   │   │   ├── agent.py           # Prompt + luật CSKH
+│   │   │   │   ├── tools.py           # refund_order, lookup_customer, ...
 │   │   │   │   ├── schemas.py
 │   │   │   │   ├── api.py             # /support/...
 │   │   │   │   ├── actions.py         # Handler: thực thi refund sau khi duyệt
 │   │   │   │   └── seed.py
 │   │   │   │
 │   │   │   ├── finance/               # ── Slice KẾ TOÁN / THUẾ ──
-│   │   │   │   ├── agent.py           # [Phi] Prompt + luật Kế toán/Thuế
-│   │   │   │   ├── tools.py           # [Bình] get_tax_report, revenue_summary
+│   │   │   │   ├── agent.py           # Prompt + luật Kế toán/Thuế
+│   │   │   │   ├── tools.py           # get_tax_report, revenue_summary
 │   │   │   │   ├── schemas.py
 │   │   │   │   ├── api.py             # /finance/..., /dashboard/revenue
 │   │   │   │   └── seed.py
