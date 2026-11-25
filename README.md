@@ -1,3 +1,5 @@
+** Structure
+```
 bichant-copilot/
 ├── .github/workflows/deploy.yml
 ├── backend/
@@ -79,7 +81,7 @@ bichant-copilot/
 │   │   └── shared/                    # http client, UI chung (Button, Card), utils
 │   ├── Dockerfile
 │   └── package.json
-│
-├── docker-compose.yml
-├── .env.example
-└── .cursorrules
+├── docker-compose.yml           # Chạy toàn bộ: Postgres + Backend + Frontend (Local & AWS dùng chung)
+├── .env.example                 # Mẫu biến môi trường (DATABASE_URL, NVIDIA_API_KEY,...)
+└── .cursorrules                 # File luật cứng để 3 người vibe code không làm nát kiến trúc
+```
