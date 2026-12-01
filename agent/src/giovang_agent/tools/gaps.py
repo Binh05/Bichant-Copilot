@@ -139,12 +139,29 @@ def question_target(gap: Gap) -> dict:
     return {"field": gap.field, "transaction_ids": list(gap.transaction_ids), "evidence_ids": list(gap.evidence_ids)}
 
 
+def _target(field: str | None, transaction_ids: Sequence[str]) -> tuple | None:
+    return (field, tuple(sorted(transaction_ids))) if field else None
+
+
 def askable_gaps(gaps: Iterable[Gap], asked: Sequence[Question] = ()) -> list[Gap]:
-    """Chỗ thiếu LLM được chọn để hỏi: chưa hỏi, hỏi được. Rỗng khi đã hết lượt (R4)."""
+    """Chỗ thiếu LLM được chọn để hỏi: chưa hỏi, hỏi được. Rỗng khi đã hết lượt (R4).
+
+    Một trường của một giao dịch chỉ hỏi một lần, dù có nhiều mã chỗ thiếu (ví dụ mã giao dịch
+    vừa "còn thiếu" vừa "bị cắt"). Chỗ thiếu gấp nhất được giữ, vì `find_gaps` đã sắp xếp.
+    """
     if questions_left(asked) == 0:
         return []
     asked_codes = {q.gap_code for q in asked}
-    return [g for g in gaps if g.askable and g.code not in asked_codes]
+    seen = {t for q in asked if (t := _target(q.field, q.transaction_ids))}
+    result = []
+    for g in gaps:
+        target = _target(g.field, g.transaction_ids)
+        if not g.askable or g.code in asked_codes or (target and target in seen):
+            continue
+        if target:
+            seen.add(target)
+        result.append(g)
+    return result
 
 
 def accept_questions(chosen_codes: Sequence[str], gaps: Iterable[Gap], asked: Sequence[Question] = ()) -> list[str]:

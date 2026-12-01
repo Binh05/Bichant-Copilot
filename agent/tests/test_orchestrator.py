@@ -1,0 +1,462 @@
+"""Vòng lặp agent, `advance`, tường trình và lớp chặn số liệu. Không gọi mạng."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from conftest import at
+from giovang_agent.evals.reader_eval import expected_as_reading, load_case
+from giovang_agent.llm import Budget, FakeClient, LLMThrottled, text_reply, tool_reply
+from giovang_agent.orchestrator import MAX_STEPS, advance, prepare_documents
+from giovang_agent.orchestrator.statement import STATEMENT_TOOL
+from giovang_agent.policy import number_values, unknown_numbers
+from giovang_agent.reader.prompt import READER_TOOL_NAME
+from giovang_agent.schemas import (
+    EXTRACTED_TX_FIELDS,
+    AgentEventKind,
+    CaseState,
+    CaseStatus,
+    Evidence,
+    ReadStatus,
+    Victim,
+)
+
+IMAGES = Path(__file__).parent.parent / "eval" / "images"
+MODEL = "deepseek-v4.1-flash"
+NOW = at("15:00")
+CUT_REF = "uncertain:tx-4:transaction_ref:cut_off"
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch, tmp_path):
+    monkeypatch.setenv("GIOVANG_MODEL_ID_DEEPSEEK_V4_1_FLASH", "test-deepseek")
+    monkeypatch.setenv("GIOVANG_USAGE_LOG", str(tmp_path / "usage.jsonl"))
+
+
+@pytest.fixture
+def budget(tmp_path):
+    return Budget(daily_usd=10, max_calls_per_case=40, log_path=tmp_path / "usage.jsonl")
+
+
+@pytest.fixture
+def lan():
+    images, expected = load_case(IMAGES / "lan")
+    state = CaseState(
+        case_id="case-lan",
+        created_at=NOW,
+        consent_at=NOW,
+        victim=Victim(full_name="Nguyen Thi Lan", id_number="001190012345", phone="0901234567"),
+        evidence=[
+            Evidence(id=i.image_id, kind="image", sha256=f"{n:064x}", mime=i.mime, size_bytes=len(i.data))
+            for n, i in enumerate(images)
+        ],
+    )
+    return state, images, expected
+
+
+def last_tool_result(request) -> dict:
+    for block in request.messages[-1]["content"]:
+        if "toolResult" in block:
+            return json.loads(block["toolResult"]["content"][0]["text"].removeprefix("ERROR: "))
+    raise AssertionError("không có kết quả công cụ")
+
+
+def last_tool_text(request) -> str:
+    return next(b["toolResult"]["content"][0]["text"] for b in request.messages[-1]["content"] if "toolResult" in b)
+
+
+def reader_reply(expected):
+    return tool_reply(READER_TOOL_NAME, expected_as_reading(expected))
+
+
+QUESTION_TEXT = "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch, bạn chụp lại hoặc gõ mã giúp mình nhé?"
+
+
+def ask_first_gap(request):
+    gaps = last_tool_result(request)["gaps"]
+    return tool_reply("ask_questions", {"questions": [
+        {"gap_code": gaps[0]["code"], "text": QUESTION_TEXT, "reason": "Ngân hàng cần mã giao dịch để tra soát."}]})
+
+
+PLAN = {"items": [{"code": "stop_replying", "title": "Ngừng trả lời kẻ lừa", "detail": "Không nộp thêm phí.",
+                   "urgency": "now"}]}
+
+
+def upload(state, images, fake, budget, **kwargs):
+    event = {"type": "evidence_uploaded", "evidence_ids": [i.image_id for i in images]}
+    return advance(state, event, now=NOW, client=fake, images=images, budget=budget,
+                   reader_model=MODEL, agent_model=MODEL, **kwargs)
+
+
+def full_turn(expected):
+    return [reader_reply(expected), tool_reply("list_gaps", {}), ask_first_gap, tool_reply("update_plan", PLAN),
+            tool_reply("finish", {})]
+
+
+# ---------------------------------------------------------------------------
+# Luồng chính
+# ---------------------------------------------------------------------------
+
+
+def test_upload_reads_asks_and_plans(lan, budget):
+    state, images, expected = lan
+    fake = FakeClient(*full_turn(expected))
+    seen = []
+    result = upload(state, images, fake, budget, on_event=seen.append)
+
+    s = result.state
+    assert len(s.transactions) == 6 and [tx.id for tx in s.transactions][:4] == ["tx-1", "tx-2", "tx-3", "tx-4"]
+    assert [q.gap_code for q in result.new_questions] == [CUT_REF]
+    q = result.new_questions[0]
+    assert q.id == "q-1" and q.field == "transaction_ref" and q.transaction_ids == ["tx-4"] and q.asked_at == NOW
+    assert s.status == CaseStatus.NEEDS_INPUT
+    assert {p.code for p in s.plan} >= {"stop_transfers", "call_bank_hotline", "keep_evidence", "report_police",
+                                       "stop_replying"}
+    assert all(p.due_at is not None for p in s.plan if p.priority == 1)
+    assert all(e.read_status == ReadStatus.OK for e in s.evidence)
+    assert next(e for e in s.evidence if e.id == "img-5").transaction_ids  # sao kê liệt kê nhiều dòng
+    assert s.model_calls == 5 and fake.remaining == 0
+    assert seen == result.events
+    kinds = [e.kind for e in result.events]
+    assert kinds[:2] == [AgentEventKind.STEP, AgentEventKind.TOOL_RESULT]
+    assert AgentEventKind.QUESTION in kinds and AgentEventKind.PLAN_UPDATE in kinds
+    assert state.transactions == [] and state.questions == []  # state đầu vào không bị sửa
+
+
+def test_agent_never_sees_text_read_from_images(lan, budget):
+    state, images, expected = lan
+    fake = FakeClient(*full_turn(expected))
+    upload(state, images, fake, budget)
+    hidden = set()
+    for tx in expected["transactions"] + expected.get("unrelated_transactions", []):
+        for name in ("memo", "counterparty_name", "transaction_ref", "counterparty_account"):
+            if tx.get(name):
+                hidden.add(str(tx[name]))
+    hidden |= {str(c["value"]) for c in expected.get("contacts", [])}
+    hidden |= {"Nguyen Thi Lan", "001190012345", "0901234567"}
+    assert len(hidden) >= 8
+    for request in fake.requests[1:]:  # mọi lượt của agent
+        sent = json.dumps(request.messages, ensure_ascii=False) + json.dumps(request.system, ensure_ascii=False)
+        assert not [h for h in hidden if h in sent]
+
+
+def test_agent_tools_offered_with_free_choice(lan, budget):
+    state, images, expected = lan
+    fake = FakeClient(*full_turn(expected))
+    upload(state, images, fake, budget)
+    config = fake.requests[1].tool_config
+    assert {t["toolSpec"]["name"] for t in config["tools"]} == {"list_gaps", "get_timeline", "ask_questions",
+                                                               "update_plan", "finish"}
+    assert config["toolChoice"] == {"auto": {}}
+
+
+# ---------------------------------------------------------------------------
+# Lớp chặn trong công cụ
+# ---------------------------------------------------------------------------
+
+
+def _questions_round(expected, questions):
+    def ask(request):
+        return tool_reply("ask_questions", {"questions": questions(last_tool_result(request)["gaps"])})
+
+    captured = {}
+
+    def capture(request):
+        captured["result"] = last_tool_result(request)
+        return tool_reply("finish", {})
+
+    return [reader_reply(expected), tool_reply("list_gaps", {}), ask, capture], captured
+
+
+@pytest.mark.parametrize("bad_text", [
+    "Bạn gọi 0909123456 để được hỗ trợ nhé?",
+    "Bạn vào https://lay-lai-tien.vn để khai báo nhé?",
+    "Có phải bạn đã chuyển 7.000.000đ không?",  # số tiền không có trong vụ
+])
+def test_question_with_contact_or_invented_amount_is_rejected(lan, budget, bad_text):
+    state, images, expected = lan
+    script, captured = _questions_round(
+        expected, lambda gaps: [{"gap_code": gaps[0]["code"], "text": bad_text, "reason": "Để tra soát."}])
+    result = upload(state, images, FakeClient(*script), budget)
+    assert result.new_questions == []
+    assert captured["result"]["rejected"] and not captured["result"]["asked"]
+
+
+def test_question_limit_and_unknown_codes(lan, budget):
+    state, images, expected = lan
+
+    def many(gaps):
+        codes = ["missing:tx-999:amount_vnd", gaps[0]["code"], gaps[0]["code"]] + [g["code"] for g in gaps[1:]]
+        return [{"gap_code": c, "text": "Bạn kiểm tra giúp mình giao dịch này nhé?", "reason": "Để tra soát."}
+                for c in codes][:3]
+
+    script, captured = _questions_round(expected, many)
+    result = upload(state, images, FakeClient(*script), budget)
+    codes = [q.gap_code for q in result.new_questions]
+    assert codes and len(codes) == len(set(codes)) and "missing:tx-999:amount_vnd" not in codes
+    assert len(captured["result"]["rejected"]) >= 2
+
+
+def test_questions_never_exceed_three_per_case(lan, budget):
+    from conftest import question
+
+    state, images, expected = lan
+    asked = [question(f"missing:tx-old:amount_vnd:{i}", qid=f"q-{i}") for i in range(1, 4)]
+    state = state.model_copy(update={"questions": asked})
+    seen = {}
+
+    def try_anyway(request):
+        seen["gaps"] = last_tool_result(request)
+        return tool_reply("ask_questions", {"questions": [
+            {"gap_code": CUT_REF, "text": QUESTION_TEXT, "reason": "Ngân hàng cần mã giao dịch để tra soát."}]})
+
+    def after(request):
+        seen["ask"] = last_tool_result(request)
+        return tool_reply("finish", {})
+
+    fake = FakeClient(reader_reply(expected), tool_reply("list_gaps", {}), try_anyway, after)
+    result = upload(state, images, fake, budget)
+    assert seen["gaps"] == {"questions_left": 0, "gaps": []}
+    assert seen["ask"]["asked"] == [] and result.new_questions == [] and len(result.state.questions) == 3
+
+
+def test_plan_items_cannot_replace_core_or_invent_numbers(lan, budget):
+    state, images, expected = lan
+    plan = {"items": [
+        {"code": "call_bank_hotline", "title": "Gọi 1900 0000 ngay", "urgency": "now"},
+        {"code": "pay_fee", "title": "Chuẩn bị 9.999.000đ phí", "urgency": "now"},
+        {"code": "change_passwords", "title": "Đổi mật khẩu ngân hàng", "detail": "Gọi 0909123456 hỏi.",
+         "urgency": "today"},
+    ]}
+    captured = {}
+
+    def capture(request):
+        captured["result"] = last_tool_result(request)
+        return tool_reply("finish", {})
+
+    fake = FakeClient(reader_reply(expected), tool_reply("update_plan", plan), capture)
+    s = upload(state, images, fake, budget).state
+    core = [p for p in s.plan if p.code == "call_bank_hotline"]
+    assert core and all(p.source == "core" and "1900" not in p.title for p in core)
+    assert not any(p.code == "pay_fee" for p in s.plan)
+    change = next(p for p in s.plan if p.code == "change_passwords")
+    assert "0909123456" not in change.detail and "[đã ẩn]" in change.detail
+    assert change.priority == 2 and change.due_at is not None
+    assert [d["code"] for d in captured["result"]["dropped"]] == ["pay_fee"]
+
+
+def test_bad_tool_input_goes_back_to_model(lan, budget):
+    state, images, expected = lan
+    seen = {}
+
+    def after_error(request):
+        seen["text"] = last_tool_text(request)
+        return tool_reply("finish", {})
+
+    fake = FakeClient(reader_reply(expected), tool_reply("ask_questions", {"questions": "x"}), after_error)
+    result = upload(state, images, fake, budget)
+    assert seen["text"].startswith("ERROR:") and result.new_questions == []
+    fake = FakeClient(reader_reply(expected), tool_reply("delete_case", {}), after_error)
+    upload(state, images, fake, budget)
+    assert "unknown tool" in seen["text"]
+
+
+# ---------------------------------------------------------------------------
+# Lỗi model: vụ vẫn chạy
+# ---------------------------------------------------------------------------
+
+
+def test_reader_failure_falls_back_to_manual_entry(lan, budget):
+    state, images, _ = lan
+    result = upload(state, images, FakeClient(LLMThrottled("429"), LLMThrottled("429")), budget)
+    s = result.state
+    assert s.transactions == [] and s.status == CaseStatus.NEEDS_INPUT
+    assert all(e.read_status == ReadStatus.FAILED for e in s.evidence)
+    assert {p.code for p in s.plan} == {"stop_transfers", "call_bank_hotline", "keep_evidence", "report_police"}
+    assert any(e.kind == AgentEventKind.ERROR for e in result.events)
+
+
+def test_agent_failure_keeps_reading_and_default_plan(lan, budget):
+    state, images, expected = lan
+    fake = FakeClient(reader_reply(expected), LLMThrottled("429"), LLMThrottled("429"))
+    result = upload(state, images, fake, budget)
+    assert len(result.state.transactions) == 6
+    assert {p.source for p in result.state.plan} == {"core"}
+    assert result.events[-1].kind == AgentEventKind.ERROR
+
+
+def test_agent_stops_after_max_steps(lan, budget):
+    state, images, expected = lan
+    fake = FakeClient(reader_reply(expected), *[tool_reply("list_gaps", {}) for _ in range(MAX_STEPS)])
+    result = upload(state, images, fake, budget)
+    assert fake.calls == 1 + MAX_STEPS and fake.remaining == 0
+    assert any("tối đa" in e.message for e in result.events if e.kind == AgentEventKind.WARNING)
+
+
+def test_agent_text_answer_ends_turn_and_is_not_shown(lan, budget):
+    state, images, expected = lan
+    fake = FakeClient(reader_reply(expected), text_reply("Gọi ngay 0909123456 để lấy lại tiền!"))
+    result = upload(state, images, fake, budget)
+    assert not any("0909123456" in e.message for e in result.events)
+    assert result.new_questions == [] and result.state.plan
+
+
+def test_budget_exhausted_is_handled(lan, tmp_path):
+    state, images, expected = lan
+    tiny = Budget(daily_usd=10, max_calls_per_case=1, log_path=tmp_path / "tiny.jsonl")
+    result = upload(state, images, FakeClient(reader_reply(expected)), tiny)
+    assert len(result.state.transactions) == 6 and result.state.plan
+    assert result.events[-1].kind == AgentEventKind.ERROR
+
+
+def test_no_client_runs_code_only(lan, budget):
+    state, images, _ = lan
+    result = advance(state, {"type": "evidence_uploaded", "evidence_ids": ["img-1"]}, now=NOW, images=images,
+                     budget=budget)
+    assert result.state.plan and result.state.status == CaseStatus.NEEDS_INPUT
+
+
+# ---------------------------------------------------------------------------
+# Các sự kiện khác
+# ---------------------------------------------------------------------------
+
+
+def test_toggle_and_later_events_keep_model_items(lan, budget):
+    state, images, expected = lan
+    s = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    result = advance(s, {"type": "plan_item_toggled", "item_id": "stop_replying", "done": True}, now=at("15:05"),
+                     client=FakeClient(), budget=budget)
+    item = next(p for p in result.state.plan if p.id == "stop_replying")
+    assert item.done and item.source == "model"
+    # Câu trả lời tới, agent lỗi: việc model đề xuất và hạn cũ vẫn còn.
+    fake = FakeClient(LLMThrottled("429"), LLMThrottled("429"))
+    result = advance(result.state, {"type": "question_answered", "question_id": "q-1"}, now=at("15:10"), client=fake,
+                     budget=budget, agent_model=MODEL)
+    assert next(p for p in result.state.plan if p.id == "stop_replying").done
+    assert result.state.questions[0].answered and result.state.status != CaseStatus.NEEDS_INPUT
+
+
+def test_skipped_question_counts_as_handled(lan, budget):
+    state, images, expected = lan
+    s = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    fake = FakeClient(tool_reply("finish", {}))
+    result = advance(s, {"type": "question_answered", "question_id": "q-1", "skipped": True}, now=at("15:06"),
+                     client=fake, budget=budget, agent_model=MODEL)
+    q = result.state.questions[0]
+    assert q.skipped and not q.answered and result.state.status == CaseStatus.NEEDS_REVIEW
+    assert "question_answered" in fake.requests[0].messages[0]["content"][0]["text"]
+
+
+def test_narrative_updates_state_and_runs_agent(lan, budget):
+    state, images, expected = lan
+    s = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    narrative = {"scam_type": "task", "channel": "telegram", "shared_otp_or_password": "no",
+                 "shared_card_details": "no", "installed_unknown_app": "yes", "still_in_contact": "yes",
+                 "confidence": "high"}
+    fake = FakeClient(tool_reply("submit_narrative_facts", narrative), tool_reply("finish", {}))
+    from giovang_agent.narrative import TOOL_NAME
+    fake = FakeClient(tool_reply(TOOL_NAME, narrative), tool_reply("finish", {}))
+    result = advance(s, {"type": "narrative_submitted"}, now=at("15:07"), client=fake, budget=budget,
+                     narrative_text="Tôi bị rủ làm nhiệm vụ trên Telegram, cài một ứng dụng lạ.",
+                     reader_model=MODEL, agent_model=MODEL)
+    assert result.state.narrative.scam_type == "task"
+    agent_prompt = fake.requests[1].messages[0]["content"][0]["text"]
+    assert '"installed_unknown_app": "yes"' in agent_prompt and "Telegram, cài" not in agent_prompt
+
+
+# ---------------------------------------------------------------------------
+# Tường trình
+# ---------------------------------------------------------------------------
+
+
+def _confirmed(state):
+    txs = []
+    for tx in state.transactions:
+        updates = {n: getattr(tx, n).model_copy(update={"confirmed": True}) for n in EXTRACTED_TX_FIELDS}
+        txs.append(tx.model_copy(update=updates))
+    return state.model_copy(update={"transactions": txs})
+
+
+@pytest.fixture
+def confirmed_lan(lan, budget):
+    state, images, expected = lan
+    return _confirmed(upload(state, images, FakeClient(*full_turn(expected)), budget).state)
+
+
+def test_statement_written_by_model_with_code_parts(confirmed_lan, budget):
+    story = ["Ngày 29/11/2026 tôi được mời làm nhiệm vụ qua mạng. Lúc 14:05 tôi chuyển 200.000 đồng, sau đó "
+             "nhận lại 260.000 đồng tiền thưởng.",
+             "Tôi tiếp tục chuyển 1.500.000 đồng và 5.000.000 đồng, tổng thiệt hại 6.440.000 đồng."]
+    fake = FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": story}))
+    docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
+    assert warnings == [] and docs.statement.source == "model"
+    text = "\n".join(docs.statement.paragraphs)
+    assert story[0] in text and "Nguyen Thi Lan" in text and "6.440.000đ" in text
+    sent = json.dumps(fake.requests[0].messages, ensure_ascii=False)
+    assert "Nguyen Thi Lan" not in sent and "001190012345" not in sent and "0901234567" not in sent
+
+
+@pytest.mark.parametrize("bad", [
+    "Tôi đã chuyển tổng cộng 9.000.000 đồng cho kẻ lừa đảo vào ngày hôm đó.",
+    "Kẻ lừa đảo dùng số 0987111222 để gọi cho tôi nhiều lần trong ngày.",
+])
+def test_statement_with_invented_numbers_falls_back_to_template(confirmed_lan, budget, bad):
+    fake = FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": [bad]}))
+    docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
+    assert docs.statement.source == "template" and warnings and warnings[0].startswith("statement_rejected")
+
+
+def test_statement_not_written_before_confirmation(lan, budget):
+    state, images, expected = lan
+    s = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    fake = FakeClient()
+    docs, _ = prepare_documents(s, now=NOW, client=fake, model=MODEL, budget=budget)
+    assert fake.calls == 0 and docs.statement.source == "template" and not docs.ready
+
+
+# ---------------------------------------------------------------------------
+# Lớp chặn số liệu
+# ---------------------------------------------------------------------------
+
+
+def test_number_values_understands_vietnamese_amounts():
+    values = dict(number_values("Chuyển 5.000.000đ, 1,5 triệu, 200k, 2 tỷ lúc 14:48 ngày 29/11/2026"))
+    assert values["5.000.000"] == 5_000_000
+    assert values["1,5 triệu"] == 1_500_000
+    assert values["200k"] == 200_000
+    assert values["2 tỷ"] == 2_000_000_000
+    assert values["2026"] == 2026
+
+
+def test_unknown_numbers_allows_small_numbers_and_case_values():
+    assert unknown_numbers("Lúc 14:48, 3 lần, trong 30 phút, 5.000.000đ", {5_000_000}) == []
+    assert unknown_numbers("chuyển 4.900.000đ", {5_000_000}) == ["4.900.000"]
+
+
+def test_same_field_is_asked_only_once(lan, budget):
+    state, images, expected = lan
+    seen = {}
+
+    def ask_both(request):
+        gaps = last_tool_result(request)["gaps"]
+        same = [g["code"] for g in gaps if g["field"] == "transaction_ref" and g["transaction_ids"] == ["tx-4"]]
+        seen["listed"] = same
+        return tool_reply("ask_questions", {"questions": [
+            {"gap_code": c, "text": QUESTION_TEXT, "reason": "Để tra soát."} for c in [CUT_REF, "missing:tx-4:transaction_ref"]]})
+
+    def after(request):
+        seen["ask"] = last_tool_result(request)
+        return tool_reply("finish", {})
+
+    fake = FakeClient(reader_reply(expected), tool_reply("list_gaps", {}), ask_both, after)
+    result = upload(state, images, fake, budget)
+    assert len(seen["listed"]) == 1  # list_gaps chỉ đưa một mã cho mỗi trường
+    assert [q.gap_code for q in result.new_questions] == [seen["listed"][0]]
+    assert len(seen["ask"]["rejected"]) == 1
+    # Lượt sau: trường đó đã hỏi, không hiện lại dưới mã khác.
+    fake = FakeClient(tool_reply("list_gaps", {}), after)
+    advance(result.state, {"type": "question_answered", "question_id": "q-1", "skipped": True}, now=at("15:05"),
+            client=fake, budget=budget, agent_model=MODEL)
+    codes = [g["code"] for g in seen["ask"]["gaps"]]
+    assert not [c for c in codes if c.startswith(("missing:tx-4:transaction_ref", "uncertain:tx-4:transaction_ref"))]
