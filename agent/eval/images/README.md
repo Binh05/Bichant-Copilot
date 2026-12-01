@@ -17,7 +17,7 @@ Script xác định (cùng đầu vào cho cùng ảnh và cùng JSON).
 | img-2.png | Thông báo biến động số dư IN +260.000 VND, 14:12, từ 0911222333, "hoan tien nhiem vu 1 kem hoa hong" |
 | img-3.png | Biên lai OUT 1.500.000 VND, 14:20, tới 0987654321 TRAN VAN BINH (Techcombank), mã FT26333142002, "nap tien nhiem vu 2" |
 | img-4.png | Biên lai OUT 5.000.000 VND, 14:48, tới 0555666777 LE THI CUC (MB Bank), "nap tien nhiem vu 3". Bị cắt từ hàng "Mã giao dịch" trở xuống, không thấy mã |
-| img-5.png | Sao kê 29/11/2026 (900 px rộng): 2 dòng không liên quan (lương +10.000.000, tiền điện -450.000) và 4 dòng của vụ. Dòng 5.000.000 ghi 14:49 và mã FT26333144803 |
+| img-5.png | Sao kê 29/11/2026 (900 px rộng): 2 dòng không liên quan (lương +10.000.000, tiền điện -450.000) và 4 dòng của vụ. Dòng 5.000.000 ghi 14:49 và tài khoản nhận 0555666777, không có mã giao dịch. Các dòng chuyển tiền chỉ ghi "CHUYEN TIEN DEN <tài khoản>" |
 | img-6.png | Chat Telegram với "CSKH Nhiệm Vụ Online": nhiệm vụ 4, đòi nộp 12 triệu, số 0901234567, link t.me/nhiemvu_online_vip. Không có giao dịch |
 
 ### noise/
@@ -48,4 +48,4 @@ Mỗi case có một `expected.json` cùng cấu trúc:
 - `notes`: ghi chú về cách đối chiếu.
 
 Bank dùng mã của `giovang_agent.schemas.Bank` (VCB, TCB, MBB, ACB). Case `noise` có `transactions` rỗng, tổng bằng 0.
-Lưu ý sao kê (img-5) không có bên nhận và nội dung. Dòng IN ghi "NHAN TIEN TU 0911222333".
+Lưu ý sao kê (img-5) không có mã giao dịch, tên người nhận và nội dung; các dòng chuyển tiền chỉ ghi "CHUYEN TIEN DEN <tài khoản>". Dòng IN ghi "NHAN TIEN TU 0911222333".

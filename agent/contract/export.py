@@ -70,6 +70,17 @@ def _confirm_all(tx: s.Transaction) -> s.Transaction:
     return tx.model_copy(update=updates)
 
 
+# Mã giao dịch của khoản 5 triệu không có trên ảnh nào: người dùng gõ vào sau khi agent hỏi.
+USER_TYPED_REF = "FT26333144803"
+
+
+def _user_answers_missing_ref(tx: s.Transaction) -> s.Transaction:
+    if tx.transaction_ref.value is not None:
+        return tx
+    typed = s.Extracted[s.TransactionRef](value=USER_TYPED_REF, confidence="high", source_image_id=None, edited_by_user=True)
+    return tx.model_copy(update={"transaction_ref": typed})
+
+
 def export_examples() -> None:
     out = ROOT / "examples"
     out.mkdir(exist_ok=True)
@@ -95,7 +106,7 @@ def export_examples() -> None:
     first = gaps[0]
     question = s.Question(
         id="q-1", gap_code=first.code, **question_target(first),
-        text="Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Chị chụp lại phần dưới hoặc gõ mã giúp em nhé?",
+        text="Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Bạn chụp lại phần dưới hoặc gõ mã giúp mình nhé?",
         reason="Ngân hàng cần mã giao dịch để tra soát.", asked_at=now,
     )
     victim = s.Victim(
@@ -106,7 +117,7 @@ def export_examples() -> None:
         case_id="case-lan", created_at=now, consent_at=now, victim=victim, status="needs_input",
         evidence=evidence, transactions=txs, questions=[question], plan=build_plan(txs, now=now), model_calls=2,
     )
-    confirmed = [_confirm_all(tx) for tx in txs]
+    confirmed = [_confirm_all(_user_answers_missing_ref(tx)) for tx in txs]
     confirmed_state = reading_state.model_copy(update={
         "status": s.CaseStatus.READY, "transactions": confirmed, "plan": build_plan(confirmed, now=now, previous=reading_state.plan),
         "questions": [question.model_copy(update={"answered": True})],

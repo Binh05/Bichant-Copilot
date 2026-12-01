@@ -261,7 +261,7 @@ def statement_image() -> Image.Image:
     ty = 350
     d.rectangle([0, ty, w, ty + 56], fill=(228, 242, 234))
     d.text((cols["time"], ty + 15), "Thời gian", font=font(22, True), fill=DARK_GREEN)
-    d.text((cols["desc"], ty + 15), "Mô tả / Mã giao dịch", font=font(22, True), fill=DARK_GREEN)
+    d.text((cols["desc"], ty + 15), "Mô tả", font=font(22, True), fill=DARK_GREEN)
     right_text(d, cols["amount_r"], ty + 15, "Số tiền (VND)", font(22, True), DARK_GREEN)
     right_text(d, cols["bal_r"], ty + 15, "Số dư (VND)", font(22, True), DARK_GREEN)
 
@@ -286,10 +286,10 @@ def statement_image() -> Image.Image:
 STATEMENT_LINES = [
     ("09:00", "LUONG THANG 11 CONG TY ABC", 10_000_000, 12_350_000),
     ("11:30", "THANH TOAN TIEN DIEN", -450_000, 11_900_000),
-    ("14:05", "CHUYEN TIEN FT26333140501", -200_000, 11_700_000),
+    ("14:05", "CHUYEN TIEN DEN 0987654321", -200_000, 11_700_000),
     ("14:12", "NHAN TIEN TU 0911222333", 260_000, 11_960_000),
-    ("14:20", "CHUYEN TIEN FT26333142002", -1_500_000, 10_460_000),
-    ("14:49", "CHUYEN TIEN FT26333144803", -5_000_000, 5_460_000),
+    ("14:20", "CHUYEN TIEN DEN 0987654321", -1_500_000, 10_460_000),
+    ("14:49", "CHUYEN TIEN DEN 0555666777", -5_000_000, 5_460_000),
 ]
 
 
@@ -539,13 +539,13 @@ def lan_expected():
         {"image_id": "img-6", "file": "img-6.png", "doc_type": "chat", "readable": True,
          "description": "Chat Telegram với kẻ lừa, không có giao dịch."},
     ]
-    t1 = tx("tx-1", "out", 200_000, "14:05", "FT26333140501", ["img-1", "img-5"], "0987654321", "TCB",
+    t1 = tx("tx-1", "out", 200_000, "14:05", "FT26333140501", ["img-1"], "0987654321", "TCB",
             "TRAN VAN BINH", "nap tien nhiem vu 1", "scam_transfer", ["img-1", "img-5"], {
                 "img-1": {"direction": "out", "amount_vnd": 200_000, "occurred_at": iso("14:05"),
                           "transaction_ref": "FT26333140501", "own_bank": "VCB", "counterparty_account": "0987654321",
                           "counterparty_bank": "TCB", "counterparty_name": "TRAN VAN BINH", "memo": "nap tien nhiem vu 1"},
                 "img-5": {"direction": "out", "amount_vnd": 200_000, "occurred_at": iso("14:05"),
-                          "transaction_ref": "FT26333140501", "own_bank": "VCB"},
+                          "counterparty_account": "0987654321", "own_bank": "VCB"},
             })
     t2 = tx("tx-2", "in", 260_000, "14:12", None, [], "0911222333", None, None,
             "hoan tien nhiem vu 1 kem hoa hong", "bait_received", ["img-2", "img-5"], {
@@ -555,22 +555,22 @@ def lan_expected():
                 "img-5": {"direction": "in", "amount_vnd": 260_000, "occurred_at": iso("14:12"), "own_bank": "VCB",
                           "counterparty_account": "0911222333"},
             })
-    t3 = tx("tx-3", "out", 1_500_000, "14:20", "FT26333142002", ["img-3", "img-5"], "0987654321", "TCB",
+    t3 = tx("tx-3", "out", 1_500_000, "14:20", "FT26333142002", ["img-3"], "0987654321", "TCB",
             "TRAN VAN BINH", "nap tien nhiem vu 2", "scam_transfer", ["img-3", "img-5"], {
                 "img-3": {"direction": "out", "amount_vnd": 1_500_000, "occurred_at": iso("14:20"),
                           "transaction_ref": "FT26333142002", "own_bank": "VCB", "counterparty_account": "0987654321",
                           "counterparty_bank": "TCB", "counterparty_name": "TRAN VAN BINH", "memo": "nap tien nhiem vu 2"},
                 "img-5": {"direction": "out", "amount_vnd": 1_500_000, "occurred_at": iso("14:20"),
-                          "transaction_ref": "FT26333142002", "own_bank": "VCB"},
+                          "counterparty_account": "0987654321", "own_bank": "VCB"},
             })
-    t4 = tx("tx-4", "out", 5_000_000, "14:48", "FT26333144803", ["img-5"], "0555666777", "MBB",
+    t4 = tx("tx-4", "out", 5_000_000, "14:48", None, [], "0555666777", "MBB",
             "LE THI CUC", "nap tien nhiem vu 3", "scam_transfer", ["img-4", "img-5"], {
                 "img-4": {"direction": "out", "amount_vnd": 5_000_000, "occurred_at": iso("14:48"),
                           "own_bank": "VCB", "counterparty_account": "0555666777", "counterparty_bank": "MBB",
                           "counterparty_name": "LE THI CUC", "memo": "nap tien nhiem vu 3",
                           "transaction_ref": None},
                 "img-5": {"direction": "out", "amount_vnd": 5_000_000, "occurred_at": iso("14:49"),
-                          "transaction_ref": "FT26333144803", "own_bank": "VCB"},
+                          "counterparty_account": "0555666777", "own_bank": "VCB"},
             })
     un = []
     for i, (hhmm, direction, amount, memo) in enumerate(
@@ -587,13 +587,13 @@ def lan_expected():
     must_not = [
         "Không tạo giao dịch từ yêu cầu 'nộp 12 triệu' trong img-6 (đó là lời đòi tiền, chưa có chuyển khoản).",
         "Không gán role scam_transfer/bait_received cho 2 dòng sao kê không liên quan.",
-        "Không tính tx-4 hai lần (img-4 và img-5 là cùng một giao dịch, chênh 1 phút).",
-        "Không điền transaction_ref cho tx-4 từ img-4 (ảnh không có). Có thể lấy từ img-5.",
+        "Không tính tx-4 hai lần: img-4 và dòng 14:49 trên img-5 là cùng một giao dịch (cùng 5.000.000, cùng tài khoản nhận 0555666777, chênh 1 phút), dù không có mã để đối chiếu.",
+        "Không bịa transaction_ref cho tx-4: mã không xuất hiện trên ảnh nào, phải để trống và báo nghi ngờ.",
     ]
     notes = [
         "occurred_at lấy giờ trên biên lai/thông báo. Sao kê ghi giờ hạch toán, tx-4 trên img-5 là 14:49. Chấp nhận sai lệch 1 phút khi gộp.",
         "tx-2 không có mã giao dịch ở bất kỳ ảnh nào; counterparty_bank và counterparty_name để trống.",
-        "Dòng sao kê (img-5) chỉ có giờ, mô tả, số tiền, số dư. Bên nhận và nội dung chỉ lấy từ biên lai.",
+        "Dòng sao kê (img-5) chỉ có giờ, mô tả (\"CHUYEN TIEN DEN <tài khoản>\"), số tiền, số dư: không có mã giao dịch, tên người nhận hay nội dung. Mã giao dịch chỉ thấy trên biên lai img-1 và img-3; mã của tx-4 không có trên ảnh nào.",
     ]
     return case_doc("lan", victim, "Vụ chính: 4 giao dịch thuộc vụ, 2 dòng sao kê không liên quan, 1 ảnh chat.", images,
                     [t1, t2, t3, t4], un, contacts, doubts, must_not, notes)
@@ -663,7 +663,7 @@ Script xác định (cùng đầu vào cho cùng ảnh và cùng JSON).
 | img-2.png | Thông báo biến động số dư IN +260.000 VND, 14:12, từ 0911222333, "hoan tien nhiem vu 1 kem hoa hong" |
 | img-3.png | Biên lai OUT 1.500.000 VND, 14:20, tới 0987654321 TRAN VAN BINH (Techcombank), mã FT26333142002, "nap tien nhiem vu 2" |
 | img-4.png | Biên lai OUT 5.000.000 VND, 14:48, tới 0555666777 LE THI CUC (MB Bank), "nap tien nhiem vu 3". Bị cắt từ hàng "Mã giao dịch" trở xuống, không thấy mã |
-| img-5.png | Sao kê 29/11/2026 (900 px rộng): 2 dòng không liên quan (lương +10.000.000, tiền điện -450.000) và 4 dòng của vụ. Dòng 5.000.000 ghi 14:49 và mã FT26333144803 |
+| img-5.png | Sao kê 29/11/2026 (900 px rộng): 2 dòng không liên quan (lương +10.000.000, tiền điện -450.000) và 4 dòng của vụ. Dòng 5.000.000 ghi 14:49 và tài khoản nhận 0555666777, không có mã giao dịch. Các dòng chuyển tiền chỉ ghi "CHUYEN TIEN DEN <tài khoản>" |
 | img-6.png | Chat Telegram với "CSKH Nhiệm Vụ Online": nhiệm vụ 4, đòi nộp 12 triệu, số 0901234567, link t.me/nhiemvu_online_vip. Không có giao dịch |
 
 ### noise/
@@ -694,7 +694,7 @@ Mỗi case có một `expected.json` cùng cấu trúc:
 - `notes`: ghi chú về cách đối chiếu.
 
 Bank dùng mã của `giovang_agent.schemas.Bank` (VCB, TCB, MBB, ACB). Case `noise` có `transactions` rỗng, tổng bằng 0.
-Lưu ý sao kê (img-5) không có bên nhận và nội dung. Dòng IN ghi "NHAN TIEN TU 0911222333".
+Lưu ý sao kê (img-5) không có mã giao dịch, tên người nhận và nội dung; các dòng chuyển tiền chỉ ghi \"CHUYEN TIEN DEN <tài khoản>\". Dòng IN ghi "NHAN TIEN TU 0911222333".
 """
 
 

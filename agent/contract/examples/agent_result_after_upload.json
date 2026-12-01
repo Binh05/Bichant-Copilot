@@ -74,9 +74,9 @@
       {
         "id": "img-5",
         "kind": "image",
-        "sha256": "8936be765fac141c43b0e3401350cddb0aa3cf2eea5f21d7ca548c5c37f3d6fe",
+        "sha256": "071442a4387dbbe7d0e12a8a01a9d94133da2b450e556bbf4ecdfdc1d49b3307",
         "mime": "image/png",
-        "size_bytes": 94950,
+        "size_bytes": 96333,
         "read_status": "ok",
         "doc_type": "statement",
         "transaction_ids": [
@@ -384,7 +384,7 @@
           "edited_by_user": false
         },
         "transaction_ref": {
-          "value": "FT26333144803",
+          "value": null,
           "confidence": "high",
           "source_image_id": "img-4",
           "confirmed": false,
@@ -613,7 +613,7 @@
           "img-4",
           "img-5"
         ],
-        "text": "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Chị chụp lại phần dưới hoặc gõ mã giúp em nhé?",
+        "text": "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Bạn chụp lại phần dưới hoặc gõ mã giúp mình nhé?",
         "reason": "Ngân hàng cần mã giao dịch để tra soát.",
         "allow_upload": true,
         "asked_at": "2026-11-29T15:00:00+07:00",
@@ -697,7 +697,7 @@
         "img-4",
         "img-5"
       ],
-      "text": "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Chị chụp lại phần dưới hoặc gõ mã giúp em nhé?",
+      "text": "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Bạn chụp lại phần dưới hoặc gõ mã giúp mình nhé?",
       "reason": "Ngân hàng cần mã giao dịch để tra soát.",
       "allow_upload": true,
       "asked_at": "2026-11-29T15:00:00+07:00",

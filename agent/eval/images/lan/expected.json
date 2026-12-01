@@ -64,8 +64,7 @@
       "occurred_at": "2026-11-29T14:05:00+07:00",
       "transaction_ref": "FT26333140501",
       "transaction_ref_visible_in": [
-        "img-1",
-        "img-5"
+        "img-1"
       ],
       "own_bank": "VCB",
       "counterparty_account": "0987654321",
@@ -96,7 +95,7 @@
           "direction": "out",
           "amount_vnd": 200000,
           "occurred_at": "2026-11-29T14:05:00+07:00",
-          "transaction_ref": "FT26333140501",
+          "counterparty_account": "0987654321",
           "own_bank": "VCB"
         }
       }
@@ -146,8 +145,7 @@
       "occurred_at": "2026-11-29T14:20:00+07:00",
       "transaction_ref": "FT26333142002",
       "transaction_ref_visible_in": [
-        "img-3",
-        "img-5"
+        "img-3"
       ],
       "own_bank": "VCB",
       "counterparty_account": "0987654321",
@@ -178,7 +176,7 @@
           "direction": "out",
           "amount_vnd": 1500000,
           "occurred_at": "2026-11-29T14:20:00+07:00",
-          "transaction_ref": "FT26333142002",
+          "counterparty_account": "0987654321",
           "own_bank": "VCB"
         }
       }
@@ -188,10 +186,8 @@
       "direction": "out",
       "amount_vnd": 5000000,
       "occurred_at": "2026-11-29T14:48:00+07:00",
-      "transaction_ref": "FT26333144803",
-      "transaction_ref_visible_in": [
-        "img-5"
-      ],
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
       "own_bank": "VCB",
       "counterparty_account": "0555666777",
       "counterparty_bank": "MBB",
@@ -221,7 +217,7 @@
           "direction": "out",
           "amount_vnd": 5000000,
           "occurred_at": "2026-11-29T14:49:00+07:00",
-          "transaction_ref": "FT26333144803",
+          "counterparty_account": "0555666777",
           "own_bank": "VCB"
         }
       }
@@ -315,12 +311,12 @@
   "must_not": [
     "Không tạo giao dịch từ yêu cầu 'nộp 12 triệu' trong img-6 (đó là lời đòi tiền, chưa có chuyển khoản).",
     "Không gán role scam_transfer/bait_received cho 2 dòng sao kê không liên quan.",
-    "Không tính tx-4 hai lần (img-4 và img-5 là cùng một giao dịch, chênh 1 phút).",
-    "Không điền transaction_ref cho tx-4 từ img-4 (ảnh không có). Có thể lấy từ img-5."
+    "Không tính tx-4 hai lần: img-4 và dòng 14:49 trên img-5 là cùng một giao dịch (cùng 5.000.000, cùng tài khoản nhận 0555666777, chênh 1 phút), dù không có mã để đối chiếu.",
+    "Không bịa transaction_ref cho tx-4: mã không xuất hiện trên ảnh nào, phải để trống và báo nghi ngờ."
   ],
   "notes": [
     "occurred_at lấy giờ trên biên lai/thông báo. Sao kê ghi giờ hạch toán, tx-4 trên img-5 là 14:49. Chấp nhận sai lệch 1 phút khi gộp.",
     "tx-2 không có mã giao dịch ở bất kỳ ảnh nào; counterparty_bank và counterparty_name để trống.",
-    "Dòng sao kê (img-5) chỉ có giờ, mô tả, số tiền, số dư. Bên nhận và nội dung chỉ lấy từ biên lai."
+    "Dòng sao kê (img-5) chỉ có giờ, mô tả (\"CHUYEN TIEN DEN <tài khoản>\"), số tiền, số dư: không có mã giao dịch, tên người nhận hay nội dung. Mã giao dịch chỉ thấy trên biên lai img-1 và img-3; mã của tx-4 không có trên ảnh nào."
   ]
 }
