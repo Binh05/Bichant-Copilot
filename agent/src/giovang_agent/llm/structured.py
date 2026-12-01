@@ -130,6 +130,8 @@ def build_request(
         message_list = strip_reasoning_blocks(message_list)
     reasoning = spec.reasoning_fields(effort)
     thinking_on = effort != "off" and bool(reasoning)
+    if not spec.accepts_temperature:
+        temperature = None
     if thinking_on and spec.forced_tool_blocks_reasoning and tool_config and "tool" in tool_config.get("toolChoice", {}):
         tool_config = {**tool_config, "toolChoice": {"auto": {}}}  # Claude: suy luận chỉ đi với `auto`
     if thinking_on:
@@ -142,6 +144,7 @@ def build_request(
         temperature=temperature,
         tool_config=tool_config,
         additional_fields=reasoning or None,
+        provider=spec.provider,
     )
 
 

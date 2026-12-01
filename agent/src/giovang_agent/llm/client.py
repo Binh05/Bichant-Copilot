@@ -137,6 +137,8 @@ class ConverseRequest(BaseModel):
     max_tokens: int = Field(gt=0)
     temperature: float | None = Field(default=None, ge=0, le=1)
     tool_config: dict[str, Any] | None = None
+    # Nơi model chạy: "bedrock" hoặc "deepinfra". `RoutingClient` chọn client theo trường này.
+    provider: str = "bedrock"
     # Tham số riêng của từng model, ví dụ chế độ suy luận (`thinking`, `reasoning_effort`).
     additional_fields: dict[str, Any] | None = None
 

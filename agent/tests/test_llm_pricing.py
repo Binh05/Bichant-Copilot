@@ -9,7 +9,7 @@ from giovang_agent.llm.pricing import estimate_max_output_cost, max_price
 
 
 def test_table_only_has_models_open_for_the_account():
-    assert set(MODELS) == {"claude-sonnet-4.6", "claude-haiku-4.5", "kimi-k3", "nova-pro", "nova-2-lite"}
+    assert set(MODELS) == {"claude-sonnet-4.6", "claude-haiku-4.5", "kimi-k3", "deepseek-v4.1-flash", "nova-pro", "nova-2-lite"}
     sonnet = MODELS["claude-sonnet-4.6"].price
     assert (sonnet.input_per_mtok, sonnet.output_per_mtok, sonnet.cache_read_per_mtok) == (3.0, 15.0, 0.30)
     assert sonnet.cache_write_per_mtok == pytest.approx(3.75)  # 1.25 x input

@@ -21,6 +21,8 @@ from .client import (
     Usage,
 )
 from .fake import FakeClient, reply, text_reply, tool_reply, tool_use_block
+from .openai_compat import OpenAICompatClient
+from .routing import RoutingClient, default_client
 from .pricing import MODELS, ModelPrice, ModelSpec, compute_cost, cost_usd, get_model, price_for
 from .structured import (
     StructuredOutputError,
@@ -34,6 +36,8 @@ from .structured import (
 
 __all__ = [
     "MODELS",
+    "OpenAICompatClient",
+    "RoutingClient",
     "BedrockClient",
     "Budget",
     "BudgetExceeded",
@@ -60,6 +64,7 @@ __all__ = [
     "content",
     "cost_usd",
     "default_budget",
+    "default_client",
     "get_model",
     "inline_refs",
     "metered_converse",

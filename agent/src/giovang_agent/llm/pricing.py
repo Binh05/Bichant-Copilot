@@ -53,7 +53,9 @@ class ModelSpec(BaseModel):
     # - "claude_adaptive": `thinking.type=adaptive` + `output_config.effort` (Claude 4.6 trở lên)
     # - "kimi": `reasoning_effort`, mặc định của model là `max` nên luôn phải đặt
     # - "nova": `reasoningConfig`
-    reasoning: Literal["claude_adaptive", "kimi", "nova"] | None = None
+    reasoning: Literal["claude_adaptive", "kimi", "nova", "openai_effort"] | None = None
+    provider: Literal["bedrock", "deepinfra"] = "bedrock"
+    accepts_temperature: bool = True  # Kimi K3 từ chối tham số nhiệt độ
     # Claude không cho ép gọi một công cụ cụ thể khi đang suy luận.
     forced_tool_blocks_reasoning: bool = False
     # Kimi trên Converse lỗi nếu lượt trước còn khối suy luận: phải bỏ đi trước khi gửi lại.
@@ -72,7 +74,7 @@ class ModelSpec(BaseModel):
             if effort == "off":
                 return {"thinking": {"type": "disabled"}}
             return {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
-        if self.reasoning == "kimi":
+        if self.reasoning in ("kimi", "openai_effort"):  # `reasoning_effort`; "none" tắt suy luận
             return {"reasoning_effort": "none" if effort == "off" else effort}
         if self.reasoning == "nova" and effort != "off":
             return {"reasoningConfig": {"type": "enabled", "maxReasoningEffort": effort}}
@@ -110,6 +112,14 @@ MODELS: dict[str, ModelSpec] = {
             reasoning="kimi",
             strip_reasoning_history=True,
             min_max_tokens=16,
+            accepts_temperature=False,
+        ),
+        ModelSpec(
+            alias="deepseek-v4.1-flash",  # DeepInfra, model nhận ảnh. Giá niêm yết; đang khuyến mãi 51%
+            price=_price(0.20, 0.60, 0.006),
+            provider="deepinfra",
+            reasoning="openai_effort",
+            tool_choice="tool",
         ),
         ModelSpec(alias="nova-pro", price=_price(0.80, 3.20), tool_choice="tool", tool_result_status=True),
         # Nova: cachePoint trong system và messages, không trong tools. Giá cache chưa rõ.
