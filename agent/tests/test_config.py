@@ -1,4 +1,4 @@
-import os
+﻿import os
 
 from giovang_agent.config import load_env, model_for
 
@@ -31,7 +31,7 @@ def test_missing_file_is_fine(tmp_path):
 
 def test_model_for_defaults(monkeypatch):
     monkeypatch.delenv("GIOVANG_READER_MODEL", raising=False)
-    assert model_for("reader") == "claude-sonnet-4.6"
+    assert model_for("reader") == "deepseek-v4.1-flash"
     monkeypatch.setenv("GIOVANG_READER_MODEL", "kimi-k3")
     assert model_for("reader") == "kimi-k3"
 

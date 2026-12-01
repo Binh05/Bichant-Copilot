@@ -4,7 +4,7 @@ Không tốn tiền khi chỉ liệt kê. Thêm --ping <bí danh> để gửi m�
 
 Cấu hình trong agent/.env (xem .env.example). Chạy từ thư mục agent:
     .venv\\Scripts\\python eval\\check_bedrock.py
-    .venv\\Scripts\\python eval\\check_bedrock.py --ping claude-sonnet-4.6 kimi-k3
+    .venv\\Scripts\\python eval\\check_bedrock.py --ping deepseek-v4.1-flash nova-2-lite
 """
 
 import argparse

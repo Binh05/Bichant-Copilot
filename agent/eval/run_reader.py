@@ -1,7 +1,7 @@
 """So sánh model trên bộ ảnh giả lập. GỌI BEDROCK THẬT, TỐN TIỀN.
 
 Cấu hình trong agent/.env (xem .env.example). Chạy từ thư mục agent:
-    .venv\\Scripts\\python eval\\run_reader.py --models claude-sonnet-4.6 kimi-k3
+    .venv\\Scripts\\python eval\\run_reader.py --models deepseek-v4.1-flash nova-2-lite
 
 Ước tính mỗi lượt (3 ca, mỗi model) dưới 0,2 USD. Kết quả ghi vào eval/results/.
 """

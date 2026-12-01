@@ -11,7 +11,7 @@ from pathlib import Path
 
 DEFAULT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"  # agent/.env
 
-DEFAULT_MODEL = "claude-sonnet-4.6"
+DEFAULT_MODEL = "deepseek-v4.1-flash"
 ENV_READER_MODEL = "GIOVANG_READER_MODEL"
 ENV_AGENT_MODEL = "GIOVANG_AGENT_MODEL"
 ENV_CHECKER_MODEL = "GIOVANG_CHECKER_MODEL"
