@@ -49,7 +49,7 @@ def _parse_items(items: list, model: type[BaseModel], key: str, warnings: list[s
     for i, item in enumerate(items):
         try:
             parsed.append(model.model_validate(item))
-        except ValidationError:
+        except (ValidationError, TypeError, ValueError):
             warnings.append(f"{key}[{i}]")
     return parsed
 
@@ -68,10 +68,17 @@ def _parse_transaction(raw: object, index: int, known_images: set[str], warnings
             fields[name] = _field_type(name).model_validate(value)
         except ValidationError:
             warnings.append(f"{where}.{name}")
-    appears_in = [i for i in raw.get("appears_in") or [] if isinstance(i, str) and i in known_images]
-    if len(appears_in) != len(raw.get("appears_in") or []):
+    raw_ids = raw.get("appears_in") or []
+    if not isinstance(raw_ids, list):
+        raw_ids = [raw_ids]
+    appears_in = list(dict.fromkeys(i for i in raw_ids if isinstance(i, str) and i in known_images))[:10]
+    if len(appears_in) != len(raw_ids):
         warnings.append(f"{where}.appears_in")
-    doubts = _parse_items((raw.get("doubts") or [])[:8], ReaderDoubt, f"{where}.doubts", warnings)
+    raw_doubts = raw.get("doubts") or []
+    if not isinstance(raw_doubts, list):
+        warnings.append(f"{where}.doubts")
+        raw_doubts = []
+    doubts = _parse_items(raw_doubts[:8], ReaderDoubt, f"{where}.doubts", warnings)
     return ReaderTransaction(appears_in=appears_in, doubts=doubts, **fields)
 
 
@@ -93,6 +100,10 @@ def parse_case_reading(raw: object, *, image_ids: Iterable[str]) -> ParsedReadin
         if (tx := _parse_transaction(item, i, known, warnings)) is not None
     ]
     contacts = _parse_items(_as_list(raw, "contacts", warnings, MAX_READER_ITEMS), ReaderContact, "contacts", warnings)
+    for i, contact in enumerate(contacts):
+        if contact.image_id is not None and contact.image_id not in known:
+            warnings.append(f"contacts[{i}].image_id")
+            contact.image_id = None
     reading = CaseReading(images=images, transactions=transactions, contacts=contacts)
     return ParsedReading(reading=reading, warnings=warnings)
 

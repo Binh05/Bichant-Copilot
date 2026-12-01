@@ -16,7 +16,7 @@ from typing import Any, Generic, TypeVar, overload
 from pydantic import BaseModel, ValidationError
 
 from .budget import Budget, UsageRecord, default_budget
-from .client import Block, ConverseRequest, ConverseResponse, LLMClient, LLMError, Message, Usage
+from .client import Block, ConverseRequest, ConverseResponse, LLMClient, LLMError, LLMTimeout, Message, Usage
 from .content import strip_cache_points, strip_cache_points_from_messages, text, tool_result
 from .pricing import ModelSpec, compute_cost, get_model
 
@@ -153,6 +153,10 @@ def metered_converse(
     reservation = budget.reserve(case_id=case_id, purpose=purpose, model=spec.alias, estimate_usd=estimate)
     try:
         response = client.converse(request)
+    except LLMTimeout as exc:
+        # Model có thể đã chạy xong và tính tiền dù không trả về kịp: ghi số tiền đã giữ chỗ.
+        budget.record(reservation, usage=None, cost_usd=reservation.estimate_usd, latency_ms=0, outcome=exc.code)
+        raise
     except LLMError as exc:
         budget.record(reservation, usage=None, cost_usd=0.0, latency_ms=0, outcome=exc.code)
         raise

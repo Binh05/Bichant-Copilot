@@ -172,7 +172,8 @@ def test_builds_configured_boto_client(monkeypatch):
     assert meta.service_model.service_name == "bedrock-runtime"
     assert (meta.config.connect_timeout, meta.config.read_timeout) == (5.0, 90.0)
     assert meta.config.retries["mode"] == "standard"
-    assert meta.config.retries.get("total_max_attempts", meta.config.retries.get("max_attempts")) == 2
+    # Không tự gọi lại: timeout có thể đã bị tính tiền (review giai đoạn 2, mục 1).
+    assert meta.config.retries.get("total_max_attempts", meta.config.retries.get("max_attempts")) == 1
     assert BedrockClient(region="us-west-2", read_timeout=120)._client.meta.config.read_timeout == 120
 
 

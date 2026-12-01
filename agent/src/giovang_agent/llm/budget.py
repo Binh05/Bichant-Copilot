@@ -164,8 +164,10 @@ class Budget:
         )
         with self._lock:
             self._roll_day()
+            self._sync()
             committed = self._spent + sum(self._reserved.values())
-            if self._spent >= self.daily_usd or committed + reservation.estimate_usd > self.daily_usd:
+            # Làm tròn để cộng số thực (0,1 × 10 = 0,9999…) không cho lọt thêm một lần gọi.
+            if round(self._spent, 8) >= self.daily_usd or round(committed + reservation.estimate_usd, 8) > self.daily_usd:
                 raise BudgetExceeded(
                     f"hết ngân sách ngày: đã dùng {self._spent:.4f}/{self.daily_usd:.2f} USD", reason="daily"
                 )
@@ -202,43 +204,64 @@ class Budget:
         with self._lock:
             self._reserved.pop(reservation.id, None)
             self._roll_day()
-            if entry.ts.date() == self._day:
+            if self._append(entry):
+                self._sync()  # tiền của chính lần gọi này được cộng khi đọc lại dòng vừa ghi
+            elif entry.ts.date() == self._day:
                 self._spent += entry.cost_usd
-            self._append(entry)
         return entry
 
     # -- file log ------------------------------------------------------------
+    # File log là nguồn sự thật chung: nhiều tiến trình cùng ghi một file thì mỗi lần giữ chỗ
+    # đều đọc thêm các dòng mới, nên trần ngày áp cho tổng của mọi tiến trình. Đặt file trên ổ
+    # bền để khởi động lại không làm mất số tiền đã dùng trong ngày.
 
-    def _append(self, entry: UsageRecord) -> None:
+    def _append(self, entry: UsageRecord) -> bool:
         try:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             with self.log_path.open("a", encoding="utf-8") as f:
                 f.write(entry.model_dump_json() + "\n")
+            return True
         except OSError as exc:  # không làm hỏng lần gọi đã trả tiền; tiền vẫn được tính trong bộ nhớ
             logger.warning("không ghi được log chi phí: %s", type(exc).__name__)
+            return False
 
-    def _reload(self) -> None:
-        if not self.log_path.exists():
-            return
-        bad = 0
+    def _read_new_lines(self) -> list[UsageRecord]:
+        entries: list[UsageRecord] = []
         try:
-            with self.log_path.open(encoding="utf-8") as f:
-                for line in f:
-                    if not line.strip():
-                        continue
-                    try:
-                        entry = UsageRecord.model_validate_json(line)
-                    except ValidationError:
-                        bad += 1
-                        continue
-                    if entry.ts.astimezone(VN_TZ).date() == self._day:
-                        self._spent += entry.cost_usd
-                    if entry.case_id is not None:
-                        self._case_calls[entry.case_id] += 1
+            with self.log_path.open("rb") as f:
+                f.seek(self._offset)
+                chunk = f.read()
+        except FileNotFoundError:
+            return entries
         except OSError as exc:
             logger.warning("không đọc được log chi phí: %s", type(exc).__name__)
+            return entries
+        end = chunk.rfind(b"\n") + 1  # dòng cuối có thể đang được tiến trình khác ghi dở
+        self._offset += end
+        bad = 0
+        for line in chunk[:end].splitlines():
+            if not line.strip():
+                continue
+            try:
+                entries.append(UsageRecord.model_validate_json(line))
+            except ValidationError:
+                bad += 1
         if bad:
             logger.warning("bỏ qua %d dòng log chi phí hỏng", bad)
+        return entries
+
+    def _sync(self) -> None:
+        for entry in self._read_new_lines():
+            if entry.ts.astimezone(VN_TZ).date() == self._day:
+                self._spent += entry.cost_usd
+
+    def _reload(self) -> None:
+        self._offset = 0
+        for entry in self._read_new_lines():
+            if entry.ts.astimezone(VN_TZ).date() == self._day:
+                self._spent += entry.cost_usd
+            if entry.case_id is not None:
+                self._case_calls[entry.case_id] += 1
 
 
 _default: Budget | None = None

@@ -13,7 +13,19 @@ from ..schemas import CaseReading, ReaderTransaction
 from ..tools import compute_damage, merge_transactions, to_case_records
 
 TIME_TOLERANCE = timedelta(minutes=2)
-FIELDS = ("occurred_at", "transaction_ref", "own_bank", "counterparty_account", "counterparty_bank", "role")
+FIELDS = (
+    "occurred_at",
+    "transaction_ref",
+    "own_bank",
+    "counterparty_account",
+    "counterparty_bank",
+    "counterparty_name",
+    "role",
+)
+
+
+def _norm(value) -> str | None:
+    return " ".join(str(value).upper().split()) if value is not None else None
 
 
 @dataclass
@@ -79,7 +91,7 @@ def _check_fields(score: CaseScore, exp: dict, tx: ReaderTransaction) -> None:
         elif name == "role":
             ok = got in exp.get("role_acceptable", [exp["role"]])
         else:
-            ok = (str(got) if got is not None else None) == exp.get(name)
+            ok = _norm(got) == _norm(exp.get(name))
         if ok:
             score.field_correct += 1
         else:
@@ -126,24 +138,33 @@ def score_reading(reading: CaseReading, expected: dict) -> CaseScore:
             score.problems.append(f"thiếu nghi ngờ: {doubt['transaction_id']}.{doubt['field']} ({doubt['reason']})")
 
     read_contacts = {(c.kind.value, c.value.value) for c in reading.contacts}
-    for contact in expected.get("contacts", []):
+    expected_contacts = {(c["kind"], c["value"]) for c in expected.get("contacts", [])}
+    for kind, value in sorted(expected_contacts):
         score.contacts_expected += 1
-        if (contact["kind"], contact["value"]) in read_contacts:
+        if (kind, value) in read_contacts:
             score.contacts_found += 1
         else:
-            score.problems.append(f"thiếu liên hệ {contact['kind']} {contact['value']}")
+            score.problems.append(f"thiếu liên hệ {kind} {value}")
+    for kind, value in sorted(read_contacts - expected_contacts):
+        score.problems.append(f"liên hệ thừa {kind} {value}")
 
     read_images = {img.image_id: img for img in reading.images}
     for img in expected["images"]:
         score.images_expected += 1
         got = read_images.get(img["image_id"])
-        ok = got is not None and (
+        readable_ok = got is not None and (
             got.readable == img["readable"] or (img.get("accept_low_confidence_instead") and not pool)
         )
-        if ok:
+        doc_type_ok = got is not None and (
+            not img["readable"] or got.doc_type.value in img.get("doc_type_acceptable", [img["doc_type"]])
+        )
+        if readable_ok and doc_type_ok:
             score.images_ok += 1
         else:
-            score.problems.append(f"{img['image_id']}: readable đọc {got.readable if got else None}, đúng {img['readable']}")
+            score.problems.append(
+                f"{img['image_id']}: đọc readable={got.readable if got else None}, "
+                f"doc_type={got.doc_type.value if got else None}; đúng {img['readable']}, {img['doc_type']}"
+            )
 
     txs, _ = to_case_records(reading)
     score.loss_expected = expected["totals"]["net_loss"]

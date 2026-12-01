@@ -225,7 +225,9 @@ class LLMClient(Protocol):
 
 DEFAULT_CONNECT_TIMEOUT_S = 5.0
 DEFAULT_READ_TIMEOUT_S = 90.0
-DEFAULT_MAX_ATTEMPTS = 2  # chế độ standard: gồm cả lần gọi đầu
+# Không để botocore tự gọi lại: một lần hết thời gian chờ có thể đã bị tính tiền, gọi lại là trả hai lần
+# mà người dùng phải chờ gấp đôi. Lỗi thì chuyển sang nhập tay ngay.
+DEFAULT_MAX_ATTEMPTS = 1
 
 
 class BedrockClient:

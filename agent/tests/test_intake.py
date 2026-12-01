@@ -126,6 +126,20 @@ def test_malformed_parts_are_reported():
     assert parsed.reading.contacts == []
 
 
+def test_small_mistakes_do_not_throw_away_the_reading():
+    """Review giai đoạn 2, mục 7-8: lỗi nhỏ không được bắt gọi lại model (tốn tiền)."""
+    raw = {
+        "transactions": [{**READING["transactions"][0], "appears_in": ["img-4", "img-4", "img-5"], "doubts": {"x": 1}}],
+        "contacts": [{"kind": "phone", "value": {"value": "0901234567"}, "image_id": "img-999"}],
+    }
+    parsed = _parse(raw)
+    tx = parsed.reading.transactions[0]
+    assert tx.appears_in == ["img-4", "img-5"]
+    assert tx.doubts == []
+    assert parsed.reading.contacts[0].image_id is None
+    assert {"transactions[0].doubts", "contacts[0].image_id", "transactions[0].appears_in"} <= set(parsed.warnings)
+
+
 def test_too_many_items_are_truncated():
     parsed = _parse({"transactions": [{"amount_vnd": {"value": 1000}}] * 40})
     assert len(parsed.reading.transactions) == 30
