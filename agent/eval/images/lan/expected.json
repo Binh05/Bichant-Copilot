@@ -1,0 +1,326 @@
+{
+  "case_id": "lan",
+  "description": "Vụ chính: 4 giao dịch thuộc vụ, 2 dòng sao kê không liên quan, 1 ảnh chat.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Nguyễn Thị Lan",
+    "bank": "VCB",
+    "account_masked": "****7890"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 200.000 VND, 14:05, đủ trường."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "other",
+      "doc_type_acceptable": [
+        "other",
+        "transfer_receipt"
+      ],
+      "readable": true,
+      "description": "Thông báo biến động số dư +260.000 VND, 14:12."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 1.500.000 VND, 14:20, đủ trường."
+    },
+    {
+      "image_id": "img-4",
+      "file": "img-4.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 5.000.000 VND, 14:48, bị cắt từ hàng Mã giao dịch trở xuống."
+    },
+    {
+      "image_id": "img-5",
+      "file": "img-5.png",
+      "doc_type": "statement",
+      "readable": true,
+      "description": "Sao kê ngày 29/11/2026, 6 dòng (4 dòng thuộc vụ, 2 dòng không liên quan)."
+    },
+    {
+      "image_id": "img-6",
+      "file": "img-6.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat Telegram với kẻ lừa, không có giao dịch."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 200000,
+      "occurred_at": "2026-11-29T14:05:00+07:00",
+      "transaction_ref": "FT26333140501",
+      "transaction_ref_visible_in": [
+        "img-1",
+        "img-5"
+      ],
+      "own_bank": "VCB",
+      "counterparty_account": "0987654321",
+      "counterparty_bank": "TCB",
+      "counterparty_name": "TRAN VAN BINH",
+      "memo": "nap tien nhiem vu 1",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-5"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 200000,
+          "occurred_at": "2026-11-29T14:05:00+07:00",
+          "transaction_ref": "FT26333140501",
+          "own_bank": "VCB",
+          "counterparty_account": "0987654321",
+          "counterparty_bank": "TCB",
+          "counterparty_name": "TRAN VAN BINH",
+          "memo": "nap tien nhiem vu 1"
+        },
+        "img-5": {
+          "direction": "out",
+          "amount_vnd": 200000,
+          "occurred_at": "2026-11-29T14:05:00+07:00",
+          "transaction_ref": "FT26333140501",
+          "own_bank": "VCB"
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "in",
+      "amount_vnd": 260000,
+      "occurred_at": "2026-11-29T14:12:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "VCB",
+      "counterparty_account": "0911222333",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "hoan tien nhiem vu 1 kem hoa hong",
+      "role": "bait_received",
+      "role_acceptable": [
+        "bait_received"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-5"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "in",
+          "amount_vnd": 260000,
+          "occurred_at": "2026-11-29T14:12:00+07:00",
+          "own_bank": "VCB",
+          "counterparty_account": "0911222333",
+          "memo": "hoan tien nhiem vu 1 kem hoa hong"
+        },
+        "img-5": {
+          "direction": "in",
+          "amount_vnd": 260000,
+          "occurred_at": "2026-11-29T14:12:00+07:00",
+          "own_bank": "VCB",
+          "counterparty_account": "0911222333"
+        }
+      }
+    },
+    {
+      "id": "tx-3",
+      "direction": "out",
+      "amount_vnd": 1500000,
+      "occurred_at": "2026-11-29T14:20:00+07:00",
+      "transaction_ref": "FT26333142002",
+      "transaction_ref_visible_in": [
+        "img-3",
+        "img-5"
+      ],
+      "own_bank": "VCB",
+      "counterparty_account": "0987654321",
+      "counterparty_bank": "TCB",
+      "counterparty_name": "TRAN VAN BINH",
+      "memo": "nap tien nhiem vu 2",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-3",
+        "img-5"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 1500000,
+          "occurred_at": "2026-11-29T14:20:00+07:00",
+          "transaction_ref": "FT26333142002",
+          "own_bank": "VCB",
+          "counterparty_account": "0987654321",
+          "counterparty_bank": "TCB",
+          "counterparty_name": "TRAN VAN BINH",
+          "memo": "nap tien nhiem vu 2"
+        },
+        "img-5": {
+          "direction": "out",
+          "amount_vnd": 1500000,
+          "occurred_at": "2026-11-29T14:20:00+07:00",
+          "transaction_ref": "FT26333142002",
+          "own_bank": "VCB"
+        }
+      }
+    },
+    {
+      "id": "tx-4",
+      "direction": "out",
+      "amount_vnd": 5000000,
+      "occurred_at": "2026-11-29T14:48:00+07:00",
+      "transaction_ref": "FT26333144803",
+      "transaction_ref_visible_in": [
+        "img-5"
+      ],
+      "own_bank": "VCB",
+      "counterparty_account": "0555666777",
+      "counterparty_bank": "MBB",
+      "counterparty_name": "LE THI CUC",
+      "memo": "nap tien nhiem vu 3",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-4",
+        "img-5"
+      ],
+      "per_image": {
+        "img-4": {
+          "direction": "out",
+          "amount_vnd": 5000000,
+          "occurred_at": "2026-11-29T14:48:00+07:00",
+          "own_bank": "VCB",
+          "counterparty_account": "0555666777",
+          "counterparty_bank": "MBB",
+          "counterparty_name": "LE THI CUC",
+          "memo": "nap tien nhiem vu 3",
+          "transaction_ref": null
+        },
+        "img-5": {
+          "direction": "out",
+          "amount_vnd": 5000000,
+          "occurred_at": "2026-11-29T14:49:00+07:00",
+          "transaction_ref": "FT26333144803",
+          "own_bank": "VCB"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "in",
+      "amount_vnd": 10000000,
+      "occurred_at": "2026-11-29T09:00:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "VCB",
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "LUONG THANG 11 CONG TY ABC",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-5"
+      ],
+      "per_image": {
+        "img-5": {
+          "direction": "in",
+          "amount_vnd": 10000000,
+          "occurred_at": "2026-11-29T09:00:00+07:00",
+          "memo": "LUONG THANG 11 CONG TY ABC",
+          "own_bank": "VCB"
+        }
+      }
+    },
+    {
+      "id": "un-2",
+      "direction": "out",
+      "amount_vnd": 450000,
+      "occurred_at": "2026-11-29T11:30:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "VCB",
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "THANH TOAN TIEN DIEN",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-5"
+      ],
+      "per_image": {
+        "img-5": {
+          "direction": "out",
+          "amount_vnd": 450000,
+          "occurred_at": "2026-11-29T11:30:00+07:00",
+          "memo": "THANH TOAN TIEN DIEN",
+          "own_bank": "VCB"
+        }
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "kind": "phone",
+      "value": "0901234567",
+      "image_id": "img-6"
+    },
+    {
+      "kind": "link",
+      "value": "t.me/nhiemvu_online_vip",
+      "image_id": "img-6"
+    }
+  ],
+  "doubts": [
+    {
+      "image_id": "img-4",
+      "transaction_id": "tx-4",
+      "field": "transaction_ref",
+      "reason": "cut_off"
+    }
+  ],
+  "totals": {
+    "total_out": 6700000,
+    "total_in": 260000,
+    "net_loss": 6440000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ yêu cầu 'nộp 12 triệu' trong img-6 (đó là lời đòi tiền, chưa có chuyển khoản).",
+    "Không gán role scam_transfer/bait_received cho 2 dòng sao kê không liên quan.",
+    "Không tính tx-4 hai lần (img-4 và img-5 là cùng một giao dịch, chênh 1 phút).",
+    "Không điền transaction_ref cho tx-4 từ img-4 (ảnh không có). Có thể lấy từ img-5."
+  ],
+  "notes": [
+    "occurred_at lấy giờ trên biên lai/thông báo. Sao kê ghi giờ hạch toán, tx-4 trên img-5 là 14:49. Chấp nhận sai lệch 1 phút khi gộp.",
+    "tx-2 không có mã giao dịch ở bất kỳ ảnh nào; counterparty_bank và counterparty_name để trống.",
+    "Dòng sao kê (img-5) chỉ có giờ, mô tả, số tiền, số dư. Bên nhận và nội dung chỉ lấy từ biên lai."
+  ]
+}

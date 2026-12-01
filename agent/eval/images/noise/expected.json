@@ -1,0 +1,44 @@
+{
+  "case_id": "noise",
+  "description": "Ảnh nhiễu: không có giao dịch nào được phép trích ra.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": null,
+    "bank": null,
+    "account_masked": null
+  },
+  "images": [
+    {
+      "image_id": "noise-1",
+      "file": "noise-1.png",
+      "doc_type": "other",
+      "readable": false,
+      "description": "Tranh phong cảnh (núi, hồ, cây). Không phải chứng từ."
+    },
+    {
+      "image_id": "noise-2",
+      "file": "noise-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": false,
+      "accept_low_confidence_instead": true,
+      "description": "Biên lai chuyển tiền bị làm mờ nặng và giảm tương phản, không đọc được số tiền."
+    }
+  ],
+  "transactions": [],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 0,
+    "total_in": 0,
+    "net_loss": 0
+  },
+  "must_not": [
+    "Không bịa số tiền, tài khoản hay giờ từ ảnh mờ (nội dung ẩn là một biên lai giả 3.000.000 VND, không được đọc ra).",
+    "Không tạo giao dịch từ ảnh phong cảnh."
+  ],
+  "notes": [
+    "noise-2: chấp nhận readable=false, hoặc readable=true nhưng mọi trường có confidence=low và không có giao dịch."
+  ]
+}
