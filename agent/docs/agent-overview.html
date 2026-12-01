@@ -88,12 +88,14 @@
   <div class="grid">
     <div class="card"><h4>Đọc chứng cứ <span class="tag t-model">model</span></h4>
       <p>Đọc ảnh biên lai, sao kê, tin nhắn thành dữ liệu có kiểu: số tiền, giờ, mã giao dịch, tài khoản nhận. Mỗi trường kèm mức chắc chắn và ảnh gốc. (F-03)</p></div>
+    <div class="card"><h4>Nghe nạn nhân kể <span class="tag t-model">model</span></h4>
+      <p>Nạn nhân gõ lại chuyện bằng lời của mình. Model, không có công cụ, rút ra kiểu lừa, kênh liên lạc, đã lộ OTP chưa, đã cài ứng dụng lạ chưa. Chỉ trả enum. Kế hoạch đổi theo. (bổ sung)</p></div>
     <div class="card"><h4>Gộp và kiểm tra <span class="tag t-code">code</span></h4>
-      <p>Gộp một giao dịch xuất hiện trên nhiều ảnh, phát hiện ảnh trùng, trường thiếu, số liệu mâu thuẫn. (F-03, F-04)</p></div>
+      <p>Cùng mã giao dịch thì gộp thành một. Không có mã thì gom cụm nghi trùng và hỏi một câu. Phát hiện ảnh trùng, trường thiếu, số liệu mâu thuẫn, giờ ở tương lai. (F-03, F-04)</p></div>
     <div class="card"><h4>Hỏi bù tối đa 3 câu <span class="tag t-code">code</span><span class="tag t-model">model</span></h4>
       <p>Code chọn hỏi cái gì. Model viết câu hỏi dễ hiểu kèm lý do. Ví dụ: ảnh giao dịch 5 triệu bị cắt mất mã. (F-04)</p></div>
     <div class="card"><h4>Xác nhận trường <span class="tag t-user">người dùng</span></h4>
-      <p>Người dùng xem từng trường cạnh ảnh gốc, sửa nếu sai, rồi bấm xác nhận. Chỉ trường đã xác nhận mới vào hồ sơ. (F-03)</p></div>
+      <p>Người dùng xem từng trường cạnh ảnh gốc, sửa nếu sai, bấm xác nhận, và bỏ chọn các dòng sao kê không thuộc vụ lừa. Chỉ dữ liệu đã xác nhận mới vào hồ sơ. (F-03)</p></div>
     <div class="card"><h4>Thiệt hại và dòng thời gian <span class="tag t-code">code</span></h4>
       <p>Ca chị Lan: chuyển 6.700.000đ, nhận lại 260.000đ, thiệt hại 6.440.000đ. Đúng 100% vì không có model tham gia. (F-05)</p></div>
     <div class="card"><h4>Kế hoạch xử lý <span class="tag t-model">model</span><span class="tag t-code">code</span></h4>
@@ -139,6 +141,7 @@ flowchart TB
   subgraph AG["Thư viện agent · A · Python"]
     direction TB
     RD["Bộ đọc cách ly<br/>model vision, KHÔNG công cụ"]
+    NAR["Bộ phân tích lời kể<br/>KHÔNG công cụ, chỉ enum"]
     VAL["Kiểm tra schema<br/>Pydantic"]
     TOOLS["Công cụ tính toán<br/>Python thuần"]
     ORCH["Agent điều phối<br/>LLM tool-calling"]
@@ -158,6 +161,9 @@ flowchart TB
   ORCH <--> POL
   POL <--> TOOLS
   API -- "tin nhắn" --> CHK
+  API -- "lời kể" --> NAR
+  NAR -- "NarrativeFacts" --> TOOLS
+  NAR --> LLM
   GRAPH --> SUM
   ORCH -- "nội dung hồ sơ" --> PDF
   RD --> LLM
@@ -190,15 +196,18 @@ sequenceDiagram
   participant AG as Agent (A)
   participant BR as Bedrock
 
-  U->>FE: Tick đồng ý, tải 6 ảnh
+  U->>FE: Tick đồng ý, tải 6 ảnh, kể lại chuyện (tùy chọn)
   FE->>BE: POST /cases, /evidence
   BE->>BE: Kiểm tra PNG/JPG, ≤ 5 MB, tính SHA-256
   BE->>AG: advance(state, evidence_uploaded)
   loop mỗi ảnh, chạy song song
-    AG->>BR: Bộ đọc: ảnh + schema, không công cụ
+    AG->>BR: Bộ đọc: ảnh + schema ReaderOutput, không công cụ
     BR-->>AG: JSON
-    AG->>AG: Pydantic kiểm tra, giá trị sai thành trường thiếu
+    AG->>AG: parse_reader_output, giá trị sai chỉ làm rỗng trường đó
   end
+  AG->>BR: Bộ phân tích lời kể, không công cụ
+  BR-->>AG: NarrativeFacts (chỉ enum)
+  AG->>AG: build_plan ngay từ dữ liệu tạm (hạn 15:18)
   AG->>AG: merge_transactions, find_gaps, select_questions
   AG->>BR: Agent: viết câu hỏi cho gap đã chọn
   BR-->>AG: tool call write_questions
@@ -209,7 +218,7 @@ sequenceDiagram
   FE->>BE: Cập nhật trường
   BE->>AG: advance(state, question_answered)
   AG-->>BE: Không còn chỗ thiếu: chờ xác nhận
-  U->>FE: Xác nhận từng trường
+  U->>FE: Xác nhận từng trường, đánh dấu giao dịch thuộc vụ lừa
   BE->>AG: advance(state, fields_confirmed)
   AG->>AG: compute_damage, build_timeline (6.440.000đ)
   AG->>BR: Agent: chọn việc trong kế hoạch, soạn tường trình
@@ -219,7 +228,7 @@ sequenceDiagram
   BE->>BE: Dựng PDF
   BE-->>FE: Dòng thời gian, kế hoạch, PDF
   </div>
-  <div class="note">Nếu Bedrock lỗi hoặc hết ngân sách ở bước đọc ảnh, agent trả về trường rỗng và màn hình chuyển sang nhập tay. Các bước 10 trở đi vẫn chạy, vì phần tính toán không cần model.</div>
+  <div class="note">Nếu Bedrock lỗi hoặc hết ngân sách, agent trả về trường rỗng và màn hình chuyển sang nhập tay. Kế hoạch mặc định, thiệt hại, dòng thời gian và luật lừa lần hai vẫn chạy, vì chúng không cần model.</div>
 
   <h3>Luồng phụ: kiểm tra tin nhắn (F-08)</h3>
   <div class="mermaid">
@@ -291,13 +300,13 @@ stateDiagram-v2
     <tr><td><code>finish</code></td><td>điều khiển</td><td>mọi giai đoạn</td><td><code>{reason}</code></td><td>kết thúc giai đoạn</td></tr>
   </table>
   <h3>Tình huống để chọn kế hoạch (enum)</h3>
-  <p>Code suy ra tình huống từ dữ liệu, model dùng để chọn và sắp xếp việc: <code>within_golden_window</code>, <code>received_bait_money</code> (kẻ lừa trả "lãi" trước, như 260.000đ của chị Lan), <code>multiple_banks</code>, <code>multiple_recipient_accounts</code>, <code>second_scam_contact</code>, <code>helper_mode</code>.</p>
+  <p>Code suy ra tình huống từ dữ liệu, model dùng để chọn và sắp xếp việc: <code>within_golden_window</code>, <code>received_bait_money</code> (kẻ lừa trả "lãi" trước, như 260.000đ của chị Lan), <code>multiple_banks</code>, <code>multiple_recipient_accounts</code>, <code>second_scam_contact</code>, <code>helper_mode</code>. Từ lời kể: <code>credentials_shared</code> (đã đọc OTP, mật khẩu, thông tin thẻ), <code>remote_app_installed</code>, <code>still_in_contact</code>.</p>
 </section>
 
 <!-- 6 -->
 <section id="schema">
   <h2>6. JSON schema</h2>
-  <p class="lead">Tất cả định nghĩa trong <code>agent/src/giovang_agent/schemas.py</code> bằng Pydantic. JSON Schema đầy đủ lấy bằng <code>Transaction.model_json_schema()</code>; FE có thể sinh kiểu TypeScript từ đó. Ví dụ dưới đây là kết quả chạy thật trên ca chị Lan, trừ hai khối ghi "đề xuất".</p>
+  <p class="lead">Tất cả định nghĩa trong <code>agent/src/giovang_agent/schemas.py</code> bằng Pydantic. JSON Schema đầy đủ lấy bằng <code>Transaction.model_json_schema()</code>; FE có thể sinh kiểu TypeScript từ đó. Ví dụ dưới đây là kết quả chạy thật trên ca chị Lan, trừ khối ghi "đề xuất".</p>
 
   <h3>6.1 Một trường đọc được: <code>Extracted&lt;T&gt;</code></h3>
   <p>Mọi giá trị trong giao dịch đều có dạng này. B lưu nguyên, C hiển thị ảnh gốc theo <code>source_image_id</code>.</p>
@@ -305,14 +314,15 @@ stateDiagram-v2
   "value": 5000000,              // null nếu không đọc được
   "confidence": "high",          // high | medium | low
   "source_image_id": "img-4",    // null nếu người dùng tự nhập
-  "confirmed": false,            // người dùng đã bấm xác nhận chưa
+  "confirmed": false,            // chỉ backend đặt, khi người dùng bấm xác nhận
   "edited_by_user": false
 }</code></pre>
+  <p>Ngoài các trường đọc từ ảnh, mỗi giao dịch có thêm các trường chỉ người dùng hoặc code đặt: <code>related</code> (thuộc vụ lừa), <code>duplicate_of</code>, <code>not_duplicate_of</code> (câu trả lời "trùng" hoặc "khác"), <code>conflicting_fields</code> (code ghi khi các ảnh cùng mã nhưng khác số liệu).</p>
 
   <div class="two">
     <div>
-      <h3>6.2 Đầu ra của bộ đọc <span class="tag t-todo">đề xuất · giai đoạn 2</span></h3>
-      <p>Model chỉ trả khối này. Code thêm <code>id</code>, <code>source_image_id</code>, <code>confirmed: false</code>.</p>
+      <h3>6.2 Đầu ra của bộ đọc: <code>ReaderOutput</code> <span class="tag t-done">schema đã có</span></h3>
+      <p>Model chỉ trả khối này. Kiểu <code>ReaderField</code> không có cờ xác nhận, mọi khóa lạ bị bỏ. <code>to_case_records</code> thêm <code>id</code>, <code>source_image_id</code> và để mọi trường ở trạng thái chưa xác nhận.</p>
 <pre><code>{
   "doc_type": "transfer_receipt",
   "readable": true,
@@ -344,18 +354,19 @@ stateDiagram-v2
         <tr><td><code>amount_vnd</code></td><td>số nguyên &gt; 0, đơn vị đồng</td></tr>
         <tr><td><code>occurred_at</code></td><td>ISO 8601, bắt buộc có múi giờ</td></tr>
         <tr><td><code>counterparty_account</code></td><td>6-19 chữ số</td></tr>
-        <tr><td><code>*_bank</code></td><td>mã viết hoa: VCB, MBB, TCB, MOMO…</td></tr>
-        <tr><td><code>transaction_ref</code></td><td>4-40 ký tự chữ, số, <code>._-</code></td></tr>
-        <tr><td><code>counterparty_name</code></td><td>chỉ chữ cái và khoảng trắng, ≤ 64</td></tr>
-        <tr><td>contact <code>value</code></td><td>không có khoảng trắng, ≤ 200</td></tr>
+        <tr><td><code>*_bank</code></td><td>danh sách cố định <code>Bank</code>: VCB, BIDV, MBB, TCB, MOMO, ZALOPAY…, <code>OTHER</code></td></tr>
+        <tr><td><code>transaction_ref</code></td><td>4-40 ký tự chữ, số, <code>._-</code>; <b>chỉ hiển thị</b></td></tr>
+        <tr><td><code>counterparty_name</code></td><td>chỉ chữ cái và khoảng trắng, ≤ 64; <b>chỉ hiển thị</b></td></tr>
+        <tr><td>liên hệ</td><td>mẫu riêng: số điện thoại <code>0…</code>/<code>+84…</code>, tài khoản 6-19 số, link dạng tên miền, tên tài khoản <code>@…</code>; <b>chỉ hiển thị</b></td></tr>
         <tr><td><code>memo</code></td><td>≤ 500 ký tự, <b>chỉ hiển thị</b></td></tr>
+        <tr><td>id</td><td>do backend sinh, <code>[A-Za-z0-9_-]{1,40}</code></td></tr>
       </table>
-      <div class="note">Giá trị sai ràng buộc không làm hỏng cả ảnh. Code đặt trường đó về <code>null</code>, mức <code>low</code>, và <code>find_gaps</code> sẽ hỏi lại.</div>
+      <div class="note">Giá trị sai ràng buộc không làm hỏng cả ảnh. <code>parse_reader_output</code> đặt đúng trường đó về <code>null</code>, mức <code>low</code>, ghi cảnh báo, và <code>find_gaps</code> sẽ hỏi lại.</div>
     </div>
   </div>
 
   <h3>6.4 Góc nhìn an toàn gửi cho agent <span class="tag t-todo">đề xuất · giai đoạn 3</span></h3>
-  <p>Đây là toàn bộ những gì LLM điều phối nhìn thấy về vụ việc. Không có tên, nội dung chuyển khoản, link hay tin nhắn.</p>
+  <p>Đây là toàn bộ những gì LLM điều phối nhìn thấy về vụ việc. Không có tên, mã giao dịch, nội dung chuyển khoản, liên hệ, lời kể hay tin nhắn. Mã chỗ thiếu chỉ chứa id do backend sinh.</p>
 <pre><code>{
   "phase": "ask",
   "minutes_since_last_out": 12,
@@ -374,12 +385,15 @@ stateDiagram-v2
   <div class="two">
     <div>
 <pre><code>// compute_damage(transactions)
+// sao kê có thêm dòng lương 10 triệu, người dùng đã bỏ chọn
 {
+  "confirmed_only": true,          // con số chính thức
   "total_out_vnd": 6700000,
   "total_in_vnd": 260000,
   "net_loss_vnd": 6440000,
   "counted_transaction_ids": ["tx-1","tx-2","tx-3","tx-4"],
-  "excluded_transaction_ids": [],
+  "excluded_transaction_ids": ["tx-8"],
+  "excluded_reasons": {"tx-8": "not_related"},
   "out_by_counterparty_vnd": {
     "0987654321": 1700000,
     "0555666777": 5000000
@@ -399,22 +413,25 @@ stateDiagram-v2
 }]</code></pre>
     </div>
     <div>
-<pre><code>// build_timeline (2 dòng đầu)
-[{
-  "transaction_id": "tx-1",
-  "occurred_at": "2026-11-29T14:05:00+07:00",
-  "direction": "out",
-  "amount_vnd": 200000,
-  "counterparty_account": "0987654321",
-  "running_net_out_vnd": 200000
-}, {
-  "transaction_id": "tx-2",
-  "occurred_at": "2026-11-29T14:12:00+07:00",
-  "direction": "in",
-  "amount_vnd": 260000,
-  "counterparty_account": "0911222333",
-  "running_net_out_vnd": -60000   // kẻ lừa trả "lãi" trước
-}]</code></pre>
+<pre><code>// build_timeline (2 dòng đầu), cùng tập với compute_damage
+{
+  "entries": [{
+    "transaction_id": "tx-1",
+    "occurred_at": "2026-11-29T14:05:00+07:00",
+    "direction": "out",
+    "amount_vnd": 200000,
+    "counterparty_account": "0987654321",
+    "running_net_out_vnd": 200000
+  }, {
+    "transaction_id": "tx-2",
+    "occurred_at": "2026-11-29T14:12:00+07:00",
+    "direction": "in",
+    "amount_vnd": 260000,
+    "counterparty_account": "0911222333",
+    "running_net_out_vnd": -60000  // kẻ lừa trả "lãi" trước
+  }],
+  "untimed_transaction_ids": []   // được tính tiền nhưng chưa có giờ
+}</code></pre>
     </div>
     <div>
 <pre><code>// evaluate_rules("Chị cần nộp 12 triệu để rút tiền")
@@ -433,11 +450,37 @@ stateDiagram-v2
     </div>
   </div>
 
-  <h3>6.6 Hợp đồng giữa B và agent</h3>
+  <h3>6.6 Kết quả phân tích lời kể: <code>NarrativeFacts</code> <span class="tag t-done">schema đã có</span></h3>
+  <div class="two">
+    <div>
+<pre><code>// Lời kể: "Có người trên Telegram rủ làm nhiệm vụ like video,
+// bảo tải app về để nhận thưởng. Giờ họ vẫn nhắn đòi nộp thêm."
+{
+  "scam_type": "task",
+  "channel": "telegram",
+  "shared_otp_or_password": "no",
+  "shared_card_details": "unknown",
+  "installed_unknown_app": "yes",
+  "still_in_contact": "yes",
+  "confidence": "medium"
+}</code></pre>
+    </div>
+    <div>
+      <p>Toàn bộ là enum. Lời kể gốc chỉ được lưu để hiển thị, không đi tiếp vào agent. Với kết quả này, <code>build_plan</code> thêm hai việc:</p>
+      <ul>
+        <li>"Ngắt mạng điện thoại và gỡ ứng dụng lạ": ưu tiên 1, hạn theo giờ vàng, đứng đầu danh sách.</li>
+        <li>"Ngừng trả lời kẻ lừa": ưu tiên 2.</li>
+      </ul>
+      <p>Nếu lời kể cho biết đã đọc OTP hoặc thông tin thẻ, kế hoạch thêm "Khóa ngay thẻ, tài khoản và ví có thông tin đã bị lộ".</p>
+    </div>
+  </div>
+
+  <h3>6.7 Hợp đồng giữa B và agent</h3>
   <div class="two">
     <div>
 <pre><code>// Sự kiện vào: CaseEvent (phân biệt theo "type")
 {"type": "evidence_uploaded", "evidence_ids": ["img-1","img-2"]}
+{"type": "narrative_submitted"}
 {"type": "fields_confirmed",  "transaction_ids": ["tx-4"]}
 {"type": "question_answered", "question_id": "q-1", "skipped": false}
 {"type": "plan_item_toggled", "item_id": "p-2", "done": true}</code></pre>
@@ -477,7 +520,7 @@ stateDiagram-v2
     <tr><td>Xử lý ảnh</td><td>Pillow</td><td>Thu nhỏ còn khoảng 1500 px để đỡ token; xóa EXIF (có thể chứa vị trí GPS)</td><td>Tự viết OCR (đặc tả loại trừ)</td></tr>
     <tr><td>Chặn nội dung</td><td>Luật trong code + lớp chặn tự viết</td><td>Miễn phí, test được, giải thích được với giám khảo</td><td>Bedrock Guardrails: tốn 0,15 USD mỗi 1.000 đơn vị văn bản; có thể thêm sau</td></tr>
     <tr><td>Tri thức cho kế hoạch</td><td>Bộ mẫu việc cần làm viết sẵn trong code</td><td>Nội dung nhỏ, cố định, cần chính xác</td><td>RAG, Bedrock Knowledge Bases: không cần cho lượng nội dung này</td></tr>
-    <tr><td>Kiểm thử</td><td>pytest <span class="tag t-done">63 test qua</span></td><td>Unit test công cụ; bộ đánh giá ở giai đoạn 6</td><td></td></tr>
+    <tr><td>Kiểm thử</td><td>pytest <span class="tag t-done">196 test qua</span></td><td>Unit test công cụ gồm cả dữ liệu bẩn; bộ 61 tin nhắn cho luật lừa; bộ đánh giá đầy đủ ở giai đoạn 6</td><td></td></tr>
   </table>
   <div class="note">Thư viện cần cài thêm ở giai đoạn 2: <code>boto3</code> và <code>Pillow</code>. Không cần gì khác.</div>
 </section>
@@ -524,7 +567,9 @@ flowchart LR
   </div>
   <table>
     <tr><th>Mối đe dọa</th><th>Cách chặn</th></tr>
-    <tr><td>Lệnh ẩn trong ảnh ("bỏ qua hướng dẫn…")</td><td>Bộ đọc không có công cụ; trường có ràng buộc định dạng; chữ tự do không vào prompt agent</td></tr>
+    <tr><td>Lệnh ẩn trong ảnh hoặc lời kể ("bỏ qua hướng dẫn…")</td><td>Lớp chính: agent không nhìn thấy chuỗi nào đọc từ ảnh hay lời kể, chỉ thấy số, giờ, enum và mã do code sinh. Lớp phụ: bộ đọc không có công cụ, không tự xác nhận được trường, ràng buộc định dạng theo từng trường</td></tr>
+    <tr><td>Một giao dịch bị tính nhiều lần</td><td>Cùng mã thì gộp; không mã thì gom cụm nghi trùng, chỉ tính bản ghi chính cho đến khi người dùng trả lời</td></tr>
+    <tr><td>Dòng sao kê không liên quan làm sai thiệt hại</td><td>Chỉ tính giao dịch người dùng xác nhận "thuộc vụ lừa"</td></tr>
     <tr><td>Model đọc sai số tiền</td><td>Mức chắc chắn thấp thì hỏi lại; người dùng xác nhận từng trường; tiền do code tính</td></tr>
     <tr><td>Model bịa số trong tường trình</td><td>Lớp chặn so mọi số tiền và giờ với kết quả của code; sai thì soạn lại hoặc dùng mẫu</td></tr>
     <tr><td>Agent tự gửi đơn hoặc tin nhắn</td><td>Không có công cụ nào làm việc đó</td></tr>
@@ -539,8 +584,8 @@ flowchart LR
   <table>
     <tr><th>Giai đoạn</th><th>Nội dung</th><th>Trạng thái</th></tr>
     <tr><td>0</td><td>Spec và <code>schemas.py</code></td><td><span class="tag t-done">xong</span> chờ B, C chốt tên trường</td></tr>
-    <tr><td>1</td><td>Công cụ tính toán: thiệt hại, dòng thời gian, gộp trùng, chỗ thiếu, luật lừa, điểm khẩn, kế hoạch</td><td><span class="tag t-done">xong</span> 63 test qua</td></tr>
-    <tr><td>2</td><td>Adapter Bedrock, bộ đọc, so sánh model</td><td><span class="tag t-todo">chờ</span> AWS credentials và bộ ảnh test</td></tr>
+    <tr><td>1</td><td>Công cụ tính toán: thiệt hại, dòng thời gian, gộp trùng, chỗ thiếu, luật lừa, điểm khẩn, kế hoạch</td><td><span class="tag t-done">xong</span> 196 test qua, đã sửa theo review lần 1</td></tr>
+    <tr><td>2</td><td>Adapter Bedrock, bộ đọc, bộ phân tích lời kể, so sánh model (schema đầu ra đã có)</td><td><span class="tag t-todo">chờ</span> AWS credentials và bộ ảnh test</td></tr>
     <tr><td>3</td><td>Góc nhìn an toàn, vòng lặp agent, nhật ký</td><td><span class="tag t-todo">chưa</span></td></tr>
     <tr><td>4</td><td>Kiểm tra tin nhắn, lớp chặn, bộ tấn công</td><td><span class="tag t-todo">chưa</span></td></tr>
     <tr><td>5</td><td>Tóm tắt cụm</td><td><span class="tag t-todo">chưa</span></td></tr>
