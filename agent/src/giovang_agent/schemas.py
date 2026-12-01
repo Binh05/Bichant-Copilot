@@ -170,13 +170,24 @@ class Question(BaseModel):
     skipped: bool = False
 
 
+class Situation(StrEnum):
+    """Tình huống do code suy ra từ dữ liệu, dùng để chọn việc trong kế hoạch."""
+
+    WITHIN_GOLDEN_WINDOW = "within_golden_window"  # ≤ 30 phút từ lần chuyển cuối
+    RECEIVED_BAIT_MONEY = "received_bait_money"  # kẻ lừa trả "lãi" trước để tạo lòng tin
+    MULTIPLE_BANKS = "multiple_banks"  # nạn nhân chuyển từ nhiều ngân hàng
+    MULTIPLE_RECIPIENT_ACCOUNTS = "multiple_recipient_accounts"
+    SECOND_SCAM_CONTACT = "second_scam_contact"  # vừa nhận tin lừa lần hai
+    HELPER_MODE = "helper_mode"  # người thân làm hộ
+
+
 class PlanItem(BaseModel):
-    id: str
-    code: str  # ví dụ "lock_card", "report_police"
+    id: str  # ổn định giữa các lần lập lại kế hoạch, ví dụ "call_bank_hotline:VCB"
+    code: str  # mã mẫu việc, ví dụ "call_bank_hotline"
     title: DisplayText
     detail: DisplayText = ""
     due_at: AwareDatetime | None = None
-    priority: int = Field(ge=1, le=3)
+    priority: int = Field(ge=1, le=3)  # 1 là gấp nhất
     done: bool = False
 
 

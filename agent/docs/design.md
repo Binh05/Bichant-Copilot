@@ -17,6 +17,7 @@ agent/
       gaps.py       # trường thiếu, mâu thuẫn, chọn câu hỏi
       scam_rules.py # luật lừa lần hai
       urgency.py    # điểm khẩn
+      plan.py       # tình huống, mẫu việc cần làm, hạn
     llm/            # (giai đoạn 2) adapter Bedrock Converse, timeout, đếm token
     reader/         # (giai đoạn 2) bộ đọc ảnh cách ly
     orchestrator/   # (giai đoạn 3) vòng lặp agent
@@ -38,6 +39,7 @@ agent/
 | `tools.select_questions(gaps, asked_codes)` | xong | F-04 |
 | `tools.evaluate_rules(text)` | xong | F-08 |
 | `tools.case_urgency(state, now, linked_case_count)` | xong | F-10 |
+| `tools.build_plan(transactions, now, previous=...)` | xong | F-07 |
 | `extract(image_bytes, mime) -> list[Transaction], Evidence` | giai đoạn 2 | F-03 |
 | `advance(state, event) -> AgentResult` | giai đoạn 3 | F-04, F-07 |
 | `check_message(text) -> ScamVerdict` | giai đoạn 4 | F-08 |

@@ -7,6 +7,11 @@ from ..schemas import DamageSummary, Direction, Extracted, Transaction
 UNKNOWN_COUNTERPARTY = "unknown"
 
 
+def format_vnd(amount: int) -> str:
+    """6440000 -> "6.440.000đ"."""
+    return f"{amount:,}".replace(",", ".") + "đ"
+
+
 def field_ready(field: Extracted, *, confirmed_only: bool) -> bool:
     return field.value is not None and (field.confirmed or not confirmed_only)
 

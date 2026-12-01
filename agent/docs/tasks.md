@@ -14,7 +14,7 @@ Hạn nộp 23:59 ngày 03/12/2026. Khóa code tối 02/12 để còn quay video
 - [x] `gaps.py`: trường thiếu, chắc chắn thấp, mâu thuẫn, nghi trùng; chọn tối đa 3 câu
 - [x] `scam_rules.py`: 3 nhóm lừa lần hai, có và không dấu
 - [x] `urgency.py`: điểm khẩn kèm lý do (công thức tạm, G1)
-- [ ] `plan.py`: việc cần làm theo tình huống, hạn do code tính
+- [x] `plan.py`: việc cần làm theo tình huống, hạn do code tính (nội dung mẫu việc chờ nhóm đọc lại)
 
 ## Giai đoạn 2: bộ đọc (30/11)
 - [ ] Làm 6 ảnh ca chị Lan (1 ảnh cắt mất mã giao dịch), 3 ảnh nhiễu, 1 ảnh chứa lệnh ẩn
@@ -39,6 +39,14 @@ Hạn nộp 23:59 ngày 03/12/2026. Khóa code tối 02/12 để còn quay video
 - [ ] Bộ đánh giá: 30 ca, bộ tấn công, 200 vụ
 - [ ] Giới hạn chi tiêu, đường dự phòng khi model lỗi
 - [ ] Phần AI trong README: model, chi phí đo được, kết quả đánh giá, công cụ AI đã dùng
+
+## Quy trình mỗi giai đoạn
+
+1. Đọc lại điều kiện hoàn thành của giai đoạn.
+2. Viết test trước. Phần gọi model test bằng model giả trả lời theo kịch bản; sau đó chạy thật vài ca.
+3. Code đến khi test qua, chạy toàn bộ test.
+4. Đánh dấu xong ở file này, ghi số liệu đo được.
+5. Mỗi việc một commit (`feat(agent): ...`), trên nhánh `feat/agent-*`. Cuối giai đoạn mở PR và review trước khi merge.
 
 ## Cách chạy test
 

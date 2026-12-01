@@ -477,7 +477,7 @@ stateDiagram-v2
     <tr><td>Xử lý ảnh</td><td>Pillow</td><td>Thu nhỏ còn khoảng 1500 px để đỡ token; xóa EXIF (có thể chứa vị trí GPS)</td><td>Tự viết OCR (đặc tả loại trừ)</td></tr>
     <tr><td>Chặn nội dung</td><td>Luật trong code + lớp chặn tự viết</td><td>Miễn phí, test được, giải thích được với giám khảo</td><td>Bedrock Guardrails: tốn 0,15 USD mỗi 1.000 đơn vị văn bản; có thể thêm sau</td></tr>
     <tr><td>Tri thức cho kế hoạch</td><td>Bộ mẫu việc cần làm viết sẵn trong code</td><td>Nội dung nhỏ, cố định, cần chính xác</td><td>RAG, Bedrock Knowledge Bases: không cần cho lượng nội dung này</td></tr>
-    <tr><td>Kiểm thử</td><td>pytest <span class="tag t-done">55 test qua</span></td><td>Unit test công cụ; bộ đánh giá ở giai đoạn 6</td><td></td></tr>
+    <tr><td>Kiểm thử</td><td>pytest <span class="tag t-done">63 test qua</span></td><td>Unit test công cụ; bộ đánh giá ở giai đoạn 6</td><td></td></tr>
   </table>
   <div class="note">Thư viện cần cài thêm ở giai đoạn 2: <code>boto3</code> và <code>Pillow</code>. Không cần gì khác.</div>
 </section>
@@ -539,7 +539,7 @@ flowchart LR
   <table>
     <tr><th>Giai đoạn</th><th>Nội dung</th><th>Trạng thái</th></tr>
     <tr><td>0</td><td>Spec và <code>schemas.py</code></td><td><span class="tag t-done">xong</span> chờ B, C chốt tên trường</td></tr>
-    <tr><td>1</td><td>Công cụ tính toán: thiệt hại, dòng thời gian, gộp trùng, chỗ thiếu, luật lừa, điểm khẩn</td><td><span class="tag t-done">xong</span> còn <code>plan.py</code></td></tr>
+    <tr><td>1</td><td>Công cụ tính toán: thiệt hại, dòng thời gian, gộp trùng, chỗ thiếu, luật lừa, điểm khẩn, kế hoạch</td><td><span class="tag t-done">xong</span> 63 test qua</td></tr>
     <tr><td>2</td><td>Adapter Bedrock, bộ đọc, so sánh model</td><td><span class="tag t-todo">chờ</span> AWS credentials và bộ ảnh test</td></tr>
     <tr><td>3</td><td>Góc nhìn an toàn, vòng lặp agent, nhật ký</td><td><span class="tag t-todo">chưa</span></td></tr>
     <tr><td>4</td><td>Kiểm tra tin nhắn, lớp chặn, bộ tấn công</td><td><span class="tag t-todo">chưa</span></td></tr>

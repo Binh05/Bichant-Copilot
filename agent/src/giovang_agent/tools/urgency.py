@@ -9,7 +9,7 @@ Công thức tạm (giả định G1, chờ mục 9 của đặc tả), tổng t
 from datetime import datetime
 
 from ..schemas import CaseState, UrgencyFactor, UrgencyScore
-from .money import compute_damage
+from .money import compute_damage, format_vnd
 from .timeline import last_outgoing_at
 
 # (số phút tối đa, điểm)
@@ -40,7 +40,7 @@ def _time_points(last_out_at: datetime | None, now: datetime) -> UrgencyFactor:
 
 def _amount_points(net_loss_vnd: int) -> UrgencyFactor:
     points = next((p for minimum, p in AMOUNT_BANDS if net_loss_vnd >= minimum), 0)
-    return UrgencyFactor(code="net_loss", points=points, detail=f"Thiệt hại {net_loss_vnd:,}đ".replace(",", "."))
+    return UrgencyFactor(code="net_loss", points=points, detail=f"Thiệt hại {format_vnd(net_loss_vnd)}")
 
 
 def _linked_points(linked_case_count: int) -> UrgencyFactor:
