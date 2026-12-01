@@ -53,13 +53,32 @@ def ping(alias: str, region: str | None) -> int:
     return 0
 
 
+def describe_auth(region: str | None) -> None:
+    """In cách xác thực đang dùng, không in giá trị key."""
+    if os.environ.get("AWS_BEARER_TOKEN_BEDROCK"):
+        # API key của Bedrock không gọi được STS, nên không lấy được số tài khoản.
+        print(f"Xác thực: Bedrock API key (AWS_BEARER_TOKEN_BEDROCK), region {region}")
+        return
+    try:
+        account = boto3.client("sts", region_name=region).get_caller_identity()["Account"]
+        print(f"Xác thực: IAM credentials, tài khoản {account}, region {region}")
+    except Exception as exc:
+        print(f"Xác thực: không xác định được ({type(exc).__name__}). Kiểm tra lại agent/.env")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--region", default=os.environ.get("AWS_REGION"))
     parser.add_argument("--ping", nargs="*", default=[])
     args = parser.parse_args()
-    print("Tài khoản:", boto3.client("sts", region_name=args.region).get_caller_identity()["Account"], "region", args.region)
-    list_models(args.region)
+    if not args.region:
+        print("Thiếu AWS_REGION trong agent/.env")
+        return 1
+    describe_auth(args.region)
+    try:
+        list_models(args.region)
+    except Exception as exc:
+        print(f"Không liệt kê được model ({type(exc).__name__}: {exc}). Vẫn có thể thử --ping.")
     return max([ping(alias, args.region) for alias in args.ping], default=0)
 
 
