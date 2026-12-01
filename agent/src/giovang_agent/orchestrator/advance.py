@@ -17,6 +17,7 @@ from ..llm.budget import default_budget
 from ..narrative import analyze_narrative
 from ..reader import CaseImage, CaseText, read_case
 from ..schemas import (
+    EXTRACTED_TX_FIELDS,
     AgentEvent,
     AgentEventKind,
     AgentResult,
@@ -28,6 +29,7 @@ from ..schemas import (
     PlanDraftItem,
     PlanItem,
     ReadStatus,
+    Transaction,
 )
 from ..tools import build_plan, is_fully_confirmed, merge_transactions, to_case_records
 from ..tools._time import require_aware
@@ -92,6 +94,50 @@ class _Log:
             self.on_event(event)
 
 
+def _fill_from(existing: Transaction, new: Transaction, new_ids: set[str]) -> Transaction:
+    """Bổ sung bản ghi cũ bằng lần đọc mới. Không đụng trường người dùng đã xác nhận hay đã có giá trị."""
+    updates: dict = {}
+    for name in EXTRACTED_TX_FIELDS:
+        old, fresh = getattr(existing, name), getattr(new, name)
+        if not old.confirmed and old.value is None and fresh.value is not None:
+            updates[name] = fresh.model_copy()
+    unconfirmed = {n for n in EXTRACTED_TX_FIELDS if not getattr(existing, n).confirmed}
+    # Lần đọc mới nhìn cả vụ nên nghi ngờ của nó thay nghi ngờ cũ, trừ trường đã xác nhận.
+    updates["reader_doubts"] = [d for d in new.reader_doubts if (d.field or "role") in unconfirmed]
+    updates["source_image_ids"] = list(dict.fromkeys([*existing.source_image_ids,
+                                                      *(i for i in new.source_image_ids if i in new_ids)]))
+    return existing.model_copy(update=updates)
+
+
+def _same_transaction(existing: Transaction, new: Transaction, old_ids: set[str]) -> bool:
+    """Bộ đọc đặt cùng một giao dịch lên ảnh cũ và ảnh mới: khớp qua ảnh cũ chung, cùng chiều, cùng số tiền."""
+    shared = set(existing.source_image_ids) & set(new.source_image_ids) & old_ids
+    return bool(shared) and existing.direction.value == new.direction.value and \
+        existing.amount_vnd.value == new.amount_vnd.value
+
+
+def _reconcile(state: CaseState, records: list[Transaction], new_ids: set[str]) -> tuple[int, int]:
+    """Đưa lần đọc cả vụ vào trạng thái. Trả về (số giao dịch mới, số giao dịch được bổ sung)."""
+    already_read = {e.id for e in state.evidence if e.read_status in (ReadStatus.OK, ReadStatus.NOT_RELEVANT)}
+    already_read -= new_ids
+    new_id = _next_tx_number(state)
+    added, filled = 0, 0
+    for record in records:
+        sources = set(record.source_image_ids)
+        if sources and sources <= already_read:
+            continue  # chỉ nằm trên ảnh đã đọc: đã có trong vụ
+        match = next((i for i, tx in enumerate(state.transactions)
+                      if _same_transaction(tx, record, already_read)), None)
+        if match is None:
+            state.transactions.append(record.model_copy(update={"id": new_id()}))
+            added += 1
+        else:
+            state.transactions[match] = _fill_from(state.transactions[match], record, new_ids)
+            filled += 1
+    state.transactions = merge_transactions(state.transactions)
+    return added, filled
+
+
 def _read_evidence(
     state: CaseState,
     evidence_ids: list[str],
@@ -104,29 +150,33 @@ def _read_evidence(
     now: datetime,
     log: _Log,
 ) -> None:
-    wanted = set(evidence_ids)
-    images = [i for i in images if i.image_id in wanted]
-    texts = [t for t in texts if t.evidence_id in wanted]
+    """Đọc lại cả vụ (mọi ảnh B truyền vào) để model tự nối ảnh mới với giao dịch đã có."""
+    new_ids = set(evidence_ids)
+    known = {e.id for e in state.evidence}
+    images = [i for i in images if i.image_id in known | new_ids]
+    texts = [t for t in texts if t.evidence_id in known | new_ids]
     by_id = {e.id: e for e in state.evidence}
-    log(AgentEventKind.STEP, f"Đang đọc {len(images) + len(texts)} chứng cứ")
-    if client is None or not (images or texts):
+    new_count = sum(1 for i in images if i.image_id in new_ids) + sum(1 for t in texts if t.evidence_id in new_ids)
+    log(AgentEventKind.STEP, f"Đang đọc {new_count} chứng cứ mới")
+
+    def failed(message: str, kind: AgentEventKind = AgentEventKind.WARNING) -> None:
         for eid in evidence_ids:
             if eid in by_id:
                 by_id[eid].read_status = ReadStatus.FAILED
-        log(AgentEventKind.WARNING, "Chưa đọc được chứng cứ, bạn nhập giao dịch bằng tay giúp mình nhé")
+        log(kind, message, "read_case" if kind == AgentEventKind.ERROR else None)
+
+    if client is None or not new_count:
+        failed("Chưa đọc được chứng cứ, bạn nhập giao dịch bằng tay giúp mình nhé")
         return
     try:
         result = read_case(client, images, texts=texts, model=model, case_id=state.case_id, now=now, budget=budget)
     except LLMError as exc:
-        for eid in evidence_ids:
-            if eid in by_id:
-                by_id[eid].read_status = ReadStatus.FAILED
-        log(AgentEventKind.ERROR, f"Không đọc được chứng cứ ({exc.code}), bạn nhập giao dịch bằng tay giúp mình nhé",
-            "read_case")
+        failed(f"Không đọc được chứng cứ ({exc.code}), bạn nhập giao dịch bằng tay giúp mình nhé", AgentEventKind.ERROR)
         return
 
-    new_txs, contacts = to_case_records(result.reading, new_id=_next_tx_number(state))
-    state.transactions = merge_transactions([*state.transactions, *new_txs])
+    temp_ids = iter(range(1, 10_000))
+    records, contacts = to_case_records(result.reading, new_id=lambda: f"read-{next(temp_ids)}")
+    added, filled = _reconcile(state, records, new_ids)
     readable = {img.image_id: img for img in result.reading.images}
     unreadable = {w.split(":")[1] for w in result.warnings if w.startswith("image:")}
     for eid in evidence_ids:
@@ -141,16 +191,17 @@ def _read_evidence(
         else:
             evidence.read_status = ReadStatus.OK
         evidence.doc_type = img.doc_type if img is not None else evidence.doc_type
-        evidence.transaction_ids = [tx.id for tx in state.transactions if eid in tx.source_image_ids]
         evidence.contacts = [*evidence.contacts, *(c for c in contacts if c.value.source_image_id == eid)]
-    counted = [tx for tx in new_txs if is_in_case(tx)]
-    log(
-        AgentEventKind.TOOL_RESULT,
-        f"Tìm thấy {len(counted)} giao dịch và {len(new_txs) - len(counted)} dòng không liên quan",
-        "read_case",
-    )
-    if unreadable:
-        log(AgentEventKind.WARNING, f"{len(unreadable)} ảnh hỏng hoặc không đúng định dạng, bạn tải lại giúp mình")
+    for evidence in state.evidence:
+        evidence.transaction_ids = [tx.id for tx in state.transactions if evidence.id in tx.source_image_ids]
+    new_txs = state.transactions[-added:] if added else []
+    in_case = sum(1 for tx in new_txs if is_in_case(tx))
+    message = f"Tìm thấy {in_case} giao dịch và {added - in_case} dòng không liên quan"
+    if filled:
+        message += f", bổ sung {filled} giao dịch đã có"
+    log(AgentEventKind.TOOL_RESULT, message, "read_case")
+    if unreadable & new_ids:
+        log(AgentEventKind.WARNING, f"{len(unreadable & new_ids)} ảnh hỏng hoặc không đúng định dạng, bạn tải lại giúp mình")
 
 
 def advance(
@@ -170,7 +221,8 @@ def advance(
 ) -> AgentResult:
     """Xử lý một sự kiện. `client=None` thì chỉ chạy phần code (kế hoạch mặc định, trạng thái).
 
-    - `evidence_uploaded`: truyền `images`/`texts` của đúng các chứng cứ trong sự kiện.
+    - `evidence_uploaded`: truyền `images`/`texts` của CẢ VỤ (ảnh cũ và mới). Bộ đọc đọc lại cả vụ để
+      nhận ra ảnh mới là của giao dịch nào; chỉ giao dịch nằm trên ảnh mới được thêm hoặc bổ sung.
     - `narrative_submitted`: truyền `narrative_text` (lời kể gốc, không lưu trong state).
     """
     require_aware(now)

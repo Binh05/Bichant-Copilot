@@ -460,3 +460,74 @@ def test_same_field_is_asked_only_once(lan, budget):
             client=fake, budget=budget, agent_model=MODEL)
     codes = [g["code"] for g in seen["ask"]["gaps"]]
     assert not [c for c in codes if c.startswith(("missing:tx-4:transaction_ref", "uncertain:tx-4:transaction_ref"))]
+
+
+# ---------------------------------------------------------------------------
+# Tải thêm ảnh sau lần đọc đầu
+# ---------------------------------------------------------------------------
+
+
+def _reupload_reply(expected, new_id="img-7", ref="FT26333144803"):
+    raw = expected_as_reading(expected)
+    raw["images"].append({"image_id": new_id, "doc_type": "transfer_receipt", "readable": True})
+    tx4 = raw["transactions"][3]
+    tx4["appears_in"].append(new_id)
+    tx4["transaction_ref"] = {"value": ref, "confidence": "high"}
+    tx4["doubts"] = []
+    return tool_reply(READER_TOOL_NAME, raw)
+
+
+def _with_new_image(state, images, new_id="img-7"):
+    from giovang_agent.reader import CaseImage
+
+    extra = CaseImage(image_id=new_id, data=images[3].data, mime=images[3].mime)
+    evidence = Evidence(id=new_id, kind="image", sha256="f" * 64, mime=extra.mime, size_bytes=len(extra.data))
+    return state.model_copy(update={"evidence": [*state.evidence, evidence]}), [*images, extra]
+
+
+def test_clearer_image_fills_existing_transaction_instead_of_duplicating(lan, budget):
+    from giovang_agent.tools import compute_damage
+
+    state, images, expected = lan
+    first = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    first.transactions[0].amount_vnd.confirmed = True  # người dùng đã xác nhận một trường
+    state2, all_images = _with_new_image(first, images)
+    fake = FakeClient(_reupload_reply(expected), tool_reply("finish", {}))
+    result = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"), client=fake,
+                     images=all_images, budget=budget, reader_model=MODEL, agent_model=MODEL)
+    s = result.state
+    sent_images = [b for b in fake.requests[0].messages[0]["content"] if "image" in b]
+    assert len(sent_images) == 7  # đọc lại cả vụ
+    assert [tx.id for tx in s.transactions] == [tx.id for tx in first.transactions]
+    tx4 = next(tx for tx in s.transactions if tx.id == "tx-4")
+    assert tx4.transaction_ref.value == "FT26333144803" and not tx4.transaction_ref.confirmed
+    assert "img-7" in tx4.source_image_ids and tx4.reader_doubts == []
+    assert compute_damage(s.transactions, confirmed_only=False).net_loss_vnd == 6_440_000
+    assert s.transactions[0].amount_vnd.confirmed  # không mất xác nhận cũ
+    assert next(e for e in s.evidence if e.id == "img-7").transaction_ids == ["tx-4"]
+    assert "bổ sung 1 giao dịch" in next(e.message for e in result.events if e.tool == "read_case")
+
+
+def test_new_transaction_on_new_image_is_added_with_next_id(lan, budget):
+    state, images, expected = lan
+    first = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    state2, all_images = _with_new_image(first, images)
+    raw = expected_as_reading(expected)
+    raw["transactions"].append({"appears_in": ["img-7"], "direction": {"value": "out"},
+                                "amount_vnd": {"value": 700_000}, "role": {"value": "scam_transfer"}})
+    fake = FakeClient(tool_reply(READER_TOOL_NAME, raw), tool_reply("finish", {}))
+    s = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"), client=fake,
+                images=all_images, budget=budget, reader_model=MODEL, agent_model=MODEL).state
+    assert [tx.id for tx in s.transactions] == [tx.id for tx in first.transactions] + ["tx-7"]
+    assert s.transactions[-1].amount_vnd.value == 700_000
+
+
+def test_failed_first_read_is_recovered_on_next_upload(lan, budget):
+    state, images, expected = lan
+    first = upload(state, images, FakeClient(LLMThrottled("429"), LLMThrottled("429")), budget).state
+    assert first.transactions == []
+    state2, all_images = _with_new_image(first, images)
+    fake = FakeClient(_reupload_reply(expected), tool_reply("finish", {}))
+    s = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"), client=fake,
+                images=all_images, budget=budget, reader_model=MODEL, agent_model=MODEL).state
+    assert len(s.transactions) == 6

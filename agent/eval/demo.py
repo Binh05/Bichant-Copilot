@@ -20,6 +20,7 @@ load_env()
 from giovang_agent.evals.reader_eval import load_case  # noqa: E402
 from giovang_agent.llm import Budget, default_client  # noqa: E402
 from giovang_agent.orchestrator import advance, prepare_documents  # noqa: E402
+from giovang_agent.reader import CaseImage  # noqa: E402
 from giovang_agent.schemas import EXTRACTED_TX_FIELDS, CaseState, Evidence, Victim  # noqa: E402
 from giovang_agent.tools import compute_damage, format_vnd  # noqa: E402
 
@@ -58,6 +59,8 @@ def main() -> int:
     parser.add_argument("--effort", default="off", choices=["off", "low", "medium", "high"])
     parser.add_argument("--max-usd", type=float, default=0.05)
     parser.add_argument("--json", default=None, help="ghi trạng thái cuối và hồ sơ ra file")
+    parser.add_argument("--answer", default="upload", choices=["upload", "type"],
+                        help="trả lời câu hỏi mã giao dịch bằng ảnh chụp lại (upload) hay gõ mã (type)")
     args = parser.parse_args()
 
     images, _ = load_case(ROOT / "images" / args.case)
@@ -89,7 +92,20 @@ def main() -> int:
         q = pending[0]
         now += timedelta(minutes=2)
         tx = next(tx for tx in state.transactions if tx.id in q.transaction_ids)
-        if q.field == "transaction_ref":
+        if q.field == "transaction_ref" and args.answer == "upload" and args.case == "lan":
+            data = (ROOT / "images" / "lan_followup" / "img-7.png").read_bytes()
+            extra = CaseImage(image_id="img-7", data=data, mime="image/png")
+            images = [*images, extra]
+            state = state.model_copy(update={"evidence": [*state.evidence, Evidence(
+                id="img-7", kind="image", sha256="f" * 64, mime="image/png", size_bytes=len(data))]})
+            t = time.perf_counter()
+            result = advance(state, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=now, images=images,
+                             **common)
+            show(f"2a. Tải ảnh chụp lại cho {q.id}", result, t)
+            state = result.state
+            loss = compute_damage(state.transactions, confirmed_only=False).net_loss_vnd
+            print(f"  Số giao dịch: {len(state.transactions)}; thiệt hại tạm tính {format_vnd(loss)}")
+        elif q.field == "transaction_ref":
             tx.transaction_ref = tx.transaction_ref.model_copy(update={
                 "value": USER_TYPED_REF, "confirmed": True, "edited_by_user": True, "source_image_id": None})
         t = time.perf_counter()

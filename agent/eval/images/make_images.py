@@ -730,6 +730,10 @@ def main() -> None:
                        to_bank="MB Bank", ref="FT26333144803", memo="nap tien nhiem vu 3", from_text=from_lan,
                        clock="14:49")
     im.crop((0, 0, W, rows["Mã giao dịch"])).save(lan / "img-4.png")
+    # Ảnh người dùng chụp lại sau khi được hỏi mã giao dịch (demo, không thuộc ca `lan`).
+    followup = OUT / "lan_followup"
+    followup.mkdir(parents=True, exist_ok=True)
+    im.save(followup / "img-7.png")
 
     statement_image().save(lan / "img-5.png")
     chat_image().save(lan / "img-6.png")
