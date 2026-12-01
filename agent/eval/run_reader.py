@@ -11,7 +11,7 @@ import json
 import sys
 import time
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from giovang_agent.config import load_env, model_for
@@ -24,6 +24,8 @@ from giovang_agent.reader import read_case  # noqa: E402
 
 ROOT = Path(__file__).parent
 CASES = ["lan", "noise", "inject"]
+# Đồng hồ của các ca mẫu: ảnh được dựng ngày 29/11/2026, chưa ca nào muộn hơn 17:00.
+CASE_CLOCK = datetime(2026, 11, 29, 17, 0, tzinfo=timezone(timedelta(hours=7)))
 
 
 def main() -> int:
@@ -31,6 +33,7 @@ def main() -> int:
     parser.add_argument("--models", nargs="+", default=None, help="mặc định: GIOVANG_READER_MODEL")
     parser.add_argument("--cases", nargs="+", default=CASES)
     parser.add_argument("--region", default=None)
+    parser.add_argument("--effort", default="off", choices=["off", "low", "medium", "high"], help="mức suy luận")
     parser.add_argument("--max-usd", type=float, default=1.0, help="giới hạn tiền cho cả lượt chạy")
     args = parser.parse_args()
     args.models = args.models or [model_for("reader")]
@@ -43,7 +46,7 @@ def main() -> int:
             images, expected = load_case(ROOT / "images" / case)
             started = time.perf_counter()
             try:
-                read = read_case(client, images, model=model, case_id=f"eval-{case}", budget=budget)
+                read = read_case(client, images, model=model, case_id=f"eval-{case}", budget=budget, now=CASE_CLOCK, effort=args.effort)
             except LLMError as exc:
                 print(f"[{model}] {case}: LỖI {type(exc).__name__}: {exc}")
                 results.append({"model": model, "case": case, "error": f"{type(exc).__name__}: {exc}"})
@@ -51,7 +54,7 @@ def main() -> int:
             seconds = time.perf_counter() - started
             score = score_reading(read.reading, expected)
             print(
-                f"[{model}] {case}: giao dịch {score.transactions_found}/{score.transactions_expected}, "
+                f"[{model}/{args.effort}] {case}: giao dịch {score.transactions_found}/{score.transactions_expected}, "
                 f"trường đúng {score.field_correct}/{score.field_checks}, thừa {score.extra_transactions}, "
                 f"không liên quan {score.unrelated_ok}/{score.unrelated_expected}, "
                 f"nghi ngờ {score.doubts_found}/{score.doubts_expected}, liên hệ {score.contacts_found}/{score.contacts_expected}, "
