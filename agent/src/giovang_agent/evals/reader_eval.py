@@ -90,6 +90,9 @@ def _check_fields(score: CaseScore, exp: dict, tx: ReaderTransaction) -> None:
             ok = _same_time(got, exp)
         elif name == "role":
             ok = got in exp.get("role_acceptable", [exp["role"]])
+        elif name in exp.get("acceptable", {}):
+            # Đáp án nhận nhiều giá trị, ví dụ tên ngân hàng hư cấu: để trống hoặc OTHER đều đúng.
+            ok = _norm(got) in {_norm(v) for v in exp["acceptable"][name]}
         else:
             ok = _norm(got) == _norm(exp.get(name))
         if ok:

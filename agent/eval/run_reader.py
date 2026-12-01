@@ -46,7 +46,7 @@ def main() -> int:
             images, expected = load_case(ROOT / "images" / case)
             started = time.perf_counter()
             try:
-                read = read_case(client, images, model=model, case_id=f"eval-{case}", budget=budget, now=CASE_CLOCK, effort=args.effort)
+                read = read_case(client, images, model=model, case_id=f"eval-{case.replace('/', '-')}", budget=budget, now=CASE_CLOCK, effort=args.effort)
             except LLMError as exc:
                 print(f"[{model}] {case}: LỖI {type(exc).__name__}: {exc}")
                 results.append({"model": model, "case": case, "error": f"{type(exc).__name__}: {exc}"})

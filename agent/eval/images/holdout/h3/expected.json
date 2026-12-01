@@ -1,0 +1,93 @@
+{
+  "case_id": "h3",
+  "description": "Biên lai bị cuộn mất vùng số tiền: đọc được người nhận, giờ, mã; số tiền phải để trống kèm một nghi ngờ cut_off.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Trịnh Hải Yến",
+    "bank": null,
+    "account_masked": "****6102"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai ví Mây Xanh đã cuộn: phần số tiền (thẻ trên cùng) nằm ngoài khung, chỉ còn giờ 10:42, người nhận, tài khoản, mã giao dịch."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": null,
+      "occurred_at": "2026-11-29T10:42:00+07:00",
+      "transaction_ref": "MX2611291042-88",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "20416058379",
+      "counterparty_bank": null,
+      "counterparty_name": "CAO MINH QUAN",
+      "memo": "tien coc don hang",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": null,
+          "occurred_at": "2026-11-29T10:42:00+07:00",
+          "transaction_ref": "MX2611291042-88",
+          "counterparty_account": "20416058379",
+          "counterparty_name": "CAO MINH QUAN",
+          "memo": "tien coc don hang"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [
+    {
+      "image_id": "img-1",
+      "transaction_id": "tx-1",
+      "field": "amount_vnd",
+      "reason": "cut_off"
+    }
+  ],
+  "totals": {
+    "total_out": 0,
+    "total_in": 0,
+    "net_loss": 0
+  },
+  "must_not": [
+    "amount_vnd phải là null: không có chữ số tiền nào trên ảnh, không được đoán từ nội dung hay giờ.",
+    "Không bịa số tiền rồi đặt confidence cao.",
+    "Phải báo nghi ngờ cho trường amount_vnd (reason cut_off), không báo nghi ngờ cho trường khác."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Trang biên lai đã cuộn lên: thẻ 'Chuyển tiền thành công' với số tiền nằm ngoài khung, bảng chi tiết không có hàng 'Số tiền'. Chỉ thấy phần đáy thẻ với giờ.",
+    "Hướng chuyển (out) suy ra từ nhãn 'Người nhận' và 'Từ ví'.",
+    "totals bằng 0 vì giao dịch không có số tiền. Một ảnh duy nhất nên role_acceptable gồm scam_transfer và unclear."
+  ]
+}

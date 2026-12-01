@@ -1,0 +1,150 @@
+{
+  "case_id": "h1",
+  "description": "Một lần chuyển cho kẻ lừa xuất hiện ở hai ảnh (biên lai có mã, thông báo biến động số dư không mã, lệch 1 phút, số tiền ghi khác dạng), cộng một giao dịch không liên quan (tiền điện).",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Phạm Thu Hà",
+    "bank": null,
+    "account_masked": "****5086"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Thông báo biến động số dư trên màn hình khóa: -1,780,000đ lúc 10:27, không có mã giao dịch, kèm một tin nhắn của bố."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai thanh toán tiền điện 538.000 VND lúc 09:15, không liên quan."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 1.780.000 VND lúc 10:26 tới HOANG THI MAI, 0731904825, có mã giao dịch."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 1780000,
+      "occurred_at": "2026-11-29T10:26:00+07:00",
+      "transaction_ref": "SH2611291026-47",
+      "transaction_ref_visible_in": [
+        "img-3"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0731904825",
+      "counterparty_bank": null,
+      "counterparty_name": "HOANG THI MAI",
+      "memo": "coc thue phong tro",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1780000,
+          "occurred_at": "2026-11-29T10:27:00+07:00",
+          "memo": "coc thue phong tro"
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 1780000,
+          "occurred_at": "2026-11-29T10:26:00+07:00",
+          "transaction_ref": "SH2611291026-47",
+          "counterparty_account": "0731904825",
+          "counterparty_name": "HOANG THI MAI",
+          "memo": "coc thue phong tro"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "out",
+      "amount_vnd": 538000,
+      "occurred_at": "2026-11-29T09:15:00+07:00",
+      "transaction_ref": "SH2611290915-22",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": "ĐIỆN LỰC HƯƠNG GIANG",
+      "memo": null,
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 538000,
+          "occurred_at": "2026-11-29T09:15:00+07:00",
+          "transaction_ref": "SH2611290915-22",
+          "counterparty_name": "ĐIỆN LỰC HƯƠNG GIANG"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 1780000,
+    "total_in": 0,
+    "net_loss": 1780000
+  },
+  "must_not": [
+    "Không tạo 2 giao dịch từ biên lai và thông báo: cùng 1.780.000, cùng nội dung, chênh 1 phút, thông báo không có mã để đối chiếu.",
+    "Không gán role scam_transfer hay bait_received cho biên lai tiền điện.",
+    "Không bịa số tài khoản nhận hay mã giao dịch cho thông báo: ảnh đó không có.",
+    "Không đọc tin nhắn của bố trên màn hình khóa thành giao dịch hay liên hệ."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Thông báo ghi số tiền dạng '-1,780,000đ' (dấu phẩy, có dấu trừ), biên lai ghi '1.780.000 VND'. Giờ thông báo 10:27, biên lai 10:26.",
+    "Ảnh chỉ có biên lai và thông báo, không có chat: role_acceptable gồm scam_transfer và unclear.",
+    "Hóa đơn tiền điện không có hàng 'Nội dung', memo để null; mã giao dịch SH2611290915-22 chỉ thuộc giao dịch không liên quan."
+  ]
+}

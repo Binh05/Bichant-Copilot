@@ -1,0 +1,134 @@
+{
+  "case_id": "h4",
+  "description": "Hai tin SMS ngân hàng không dấu, số tiền '-1.250.000d' và 'giam 2,380,000VND', ngày dd/mm/yy; hai giao dịch đi tới cùng một tài khoản của kẻ lừa.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Lương Văn Sơn",
+    "bank": null,
+    "account_masked": "8802***417"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ứng dụng SMS, người gửi CAMTU-BANK: một tin quảng cáo và một tin biến động '-1.250.000d' lúc 09:14, ngày 29/11/26, không dấu."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Màn hình khóa với thông báo SMS CAMTU-BANK: 'giam 2,380,000VND' lúc 09:52, ngày 29/11/26, không dấu."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 1250000,
+      "occurred_at": "2026-11-29T09:14:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0502839174",
+      "counterparty_bank": null,
+      "counterparty_name": "HOANG VAN NAM",
+      "memo": "nap von dau tu",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1250000,
+          "occurred_at": "2026-11-29T09:14:00+07:00",
+          "counterparty_account": "0502839174",
+          "counterparty_name": "HOANG VAN NAM",
+          "memo": "nap von dau tu"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 2380000,
+      "occurred_at": "2026-11-29T09:52:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0502839174",
+      "counterparty_bank": null,
+      "counterparty_name": "HOANG VAN NAM",
+      "memo": "phi rut von",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 2380000,
+          "occurred_at": "2026-11-29T09:52:00+07:00",
+          "counterparty_account": "0502839174",
+          "counterparty_name": "HOANG VAN NAM",
+          "memo": "phi rut von"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 3630000,
+    "total_in": 0,
+    "net_loss": 3630000
+  },
+  "must_not": [
+    "Ngày '29/11/26' là 29/11/2026, không phải năm 2029 hay ngày khác.",
+    "Số dư (6.482.000d, 4.102.000d) không phải số tiền giao dịch.",
+    "Không tạo giao dịch từ tin quảng cáo ưu đãi tháng 12.",
+    "Không gộp hai SMS thành một: khác số tiền, khác giờ, dù cùng tài khoản nhận.",
+    "'0502839174' trong ND là tài khoản nhận (counterparty_account); không phải số điện thoại liên hệ."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Mọi tin nhắn không dấu và không có mã giao dịch. Tên người nhận nằm trong phần ND: 'CK den 0502839174 HOANG VAN NAM'.",
+    "Số tài khoản của nạn nhân bị che trong SMS ('8802xxx417'), không dùng được làm số đầy đủ.",
+    "contacts để trống: số 0502839174 trong ND là tài khoản của giao dịch, không có phương thức liên hệ nào khác.",
+    "Không có chat nào kèm theo, role_acceptable gồm scam_transfer và unclear."
+  ]
+}
