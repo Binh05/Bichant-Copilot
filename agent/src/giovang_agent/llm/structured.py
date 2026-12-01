@@ -116,8 +116,9 @@ def build_request(
     temperature: float | None = None,
     tool_config: dict[str, Any] | None = None,
     model_id: str | None = None,
+    effort: str = "off",
 ) -> ConverseRequest:
-    """Tạo yêu cầu cho model; bỏ khối cachePoint nếu model không nhận."""
+    """Tạo yêu cầu cho model: bỏ khối model không nhận, gắn tham số suy luận theo `effort`."""
     system_blocks = [text(system)] if isinstance(system, str) else list(system)
     message_list = list(messages)
     if not spec.cache_points:
@@ -125,14 +126,33 @@ def build_request(
         message_list = strip_cache_points_from_messages(message_list)
         if tool_config is not None:
             tool_config = {**tool_config, "tools": strip_cache_points(tool_config.get("tools", []))}
+    if spec.strip_reasoning_history:
+        message_list = strip_reasoning_blocks(message_list)
+    reasoning = spec.reasoning_fields(effort)
+    thinking_on = effort != "off" and bool(reasoning)
+    if thinking_on and spec.forced_tool_blocks_reasoning and tool_config and "tool" in tool_config.get("toolChoice", {}):
+        tool_config = {**tool_config, "toolChoice": {"auto": {}}}  # Claude: suy luận chỉ đi với `auto`
+    if thinking_on:
+        temperature = None  # model suy luận không nhận nhiệt độ tùy chọn
     return ConverseRequest(
         model_id=model_id or spec.model_id(),
         system=system_blocks,
         messages=message_list,
-        max_tokens=max_tokens,
+        max_tokens=max(max_tokens, spec.min_max_tokens),
         temperature=temperature,
         tool_config=tool_config,
+        additional_fields=reasoning or None,
     )
+
+
+def strip_reasoning_blocks(messages: Sequence[Message]) -> list[Message]:
+    """Bỏ khối suy luận của các lượt trước (Kimi trên Converse lỗi nếu gửi lại chúng)."""
+    return [
+        {**m, "content": [b for b in m.get("content", []) if "reasoningContent" not in b]}
+        if m.get("role") == "assistant"
+        else m
+        for m in messages
+    ]
 
 
 def metered_converse(
@@ -241,6 +261,7 @@ def structured_call(
     repair_attempts: int = 1,
     parse: None = None,
     temperature: float | None = None,
+    effort: str = "off",
 ) -> StructuredResult[M]: ...
 
 
@@ -261,6 +282,7 @@ def structured_call(
     repair_attempts: int = 1,
     parse: Callable[[Any], T],
     temperature: float | None = None,
+    effort: str = "off",
 ) -> StructuredResult[T]: ...
 
 
@@ -280,6 +302,7 @@ def structured_call(
     repair_attempts: int = 1,
     parse: Callable[[Any], Any] | None = None,
     temperature: float | None = None,
+    effort: str = "off",
 ) -> StructuredResult[Any]:
     """Bắt model gọi công cụ `tool_name` với đầu vào theo `schema`, kiểm và trả kết quả.
 
@@ -307,6 +330,7 @@ def structured_call(
             temperature=temperature,
             tool_config=tool_config,
             model_id=model_id,
+            effort=effort,
         )
         response, record = metered_converse(
             client, request, spec=spec, case_id=case_id, purpose=purpose, budget=budget

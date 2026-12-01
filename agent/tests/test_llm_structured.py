@@ -30,8 +30,8 @@ VALID = {"risk": "high", "categories": ["withdrawal_fee"], "signals": ["asks_fee
 
 @pytest.fixture(autouse=True)
 def model_ids(monkeypatch):
-    monkeypatch.setenv("GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5", "test.sonnet")
-    monkeypatch.setenv("GIOVANG_MODEL_ID_GPT_6_1_TERRA", "test.gpt")
+    monkeypatch.setenv("GIOVANG_MODEL_ID_CLAUDE_SONNET_4_6", "test.sonnet")
+    monkeypatch.setenv("GIOVANG_MODEL_ID_KIMI_K3", "test.gpt")
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def budget(tmp_path) -> Budget:
 
 def call(fake, budget, **overrides):
     kwargs = dict(
-        model="claude-sonnet-5.5",
+        model="claude-sonnet-4.6",
         system=c.system("Bạn phân loại tin nhắn.", c.cache_point()),
         messages=[c.user("Tin nhắn trong ảnh:", c.image(PNG), c.image(JPEG), c.cache_point())],
         schema=MessageVerdict,
@@ -78,7 +78,7 @@ def test_request_forces_tool_with_inlined_schema_and_images(budget):
 
 def test_model_without_specific_choice_or_cache(budget):
     fake = FakeClient(tool_reply(TOOL, {"risk": "nope"}), tool_reply(TOOL, VALID))
-    call(fake, budget, model="gpt-6.1-terra")
+    call(fake, budget, model="kimi-k3")
     first = fake.requests[0].to_api()
     assert first["toolConfig"]["toolChoice"] == {"any": {}}
     assert not any("cachePoint" in b for b in first["system"])
@@ -86,6 +86,39 @@ def test_model_without_specific_choice_or_cache(budget):
     result_block = fake.requests[1].messages[2]["content"][0]["toolResult"]
     assert "status" not in result_block  # chỉ Claude và Nova nhận `status`
     assert result_block["content"][0]["text"].startswith("ERROR: ")
+
+
+def test_reasoning_off_keeps_forced_tool_and_temperature(budget):
+    fake = FakeClient(tool_reply(TOOL, VALID))
+    call(fake, budget, effort="off")
+    api = fake.last_request.to_api()
+    assert api["toolConfig"]["toolChoice"] == {"tool": {"name": TOOL}}
+    assert api["additionalModelRequestFields"] == {"thinking": {"type": "disabled"}}
+    assert api["inferenceConfig"]["temperature"] == 0.0
+
+
+def test_claude_thinking_switches_to_auto_tool_choice(budget):
+    """Claude không nhận ép gọi một công cụ khi đang suy luận; cũng không nhận nhiệt độ tùy chọn."""
+    fake = FakeClient(tool_reply(TOOL, VALID))
+    call(fake, budget, effort="medium")
+    api = fake.last_request.to_api()
+    assert api["toolConfig"]["toolChoice"] == {"auto": {}}
+    assert api["additionalModelRequestFields"] == {"thinking": {"type": "adaptive"}, "output_config": {"effort": "medium"}}
+    assert "temperature" not in api["inferenceConfig"]
+
+
+def test_kimi_always_sets_effort_and_drops_old_reasoning(budget, monkeypatch):
+    monkeypatch.setenv("GIOVANG_MODEL_ID_KIMI_K3", "test.kimi")
+    first = tool_reply(TOOL, {"risk": "nope"})
+    first = first.model_copy(update={"content": [{"reasoningContent": {"reasoningText": {"text": "..."}}}, *first.content]})
+    fake = FakeClient(first, tool_reply(TOOL, VALID))
+    call(fake, budget, model="kimi-k3", max_tokens=8)
+    api = [r.to_api() for r in fake.requests]
+    assert api[0]["additionalModelRequestFields"] == {"reasoning_effort": "none"}
+    assert api[0]["inferenceConfig"]["maxTokens"] == 16  # Kimi đòi tối thiểu 16
+    assistant_turn = api[1]["messages"][1]
+    assert assistant_turn["role"] == "assistant"
+    assert not any("reasoningContent" in b for b in assistant_turn["content"])
 
 
 def test_repair_loop_sends_errors_back(budget):
@@ -105,7 +138,7 @@ def test_repair_loop_sends_errors_back(budget):
     assert tool_result["toolUseId"] == "tu-1" and tool_result["status"] == "error"
     assert "risk" in tool_result["content"][0]["text"] and "extreme" not in tool_result["content"][0]["text"]
     # Hai lần gọi đều được tính tiền và ghi log.
-    expected = (1000 * 2 + 100 * 10 + 1200 * 2 + 100 * 10) / 1e6
+    expected = (1000 * 3 + 100 * 15 + 1200 * 3 + 100 * 15) / 1e6  # Sonnet 4.6: 3 / 15 USD
     assert result.cost_usd == pytest.approx(expected)
     assert budget.spent_today() == pytest.approx(expected)
     assert len(budget.log_path.read_text(encoding="utf-8").splitlines()) == 2
@@ -199,7 +232,7 @@ def test_client_error_is_logged_and_raised(budget):
 
 
 def test_missing_model_id_fails_before_call(budget, monkeypatch):
-    monkeypatch.delenv("GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5")
+    monkeypatch.delenv("GIOVANG_MODEL_ID_CLAUDE_SONNET_4_6")
     fake = FakeClient()
     with pytest.raises(LLMConfigError):
         call(fake, budget)

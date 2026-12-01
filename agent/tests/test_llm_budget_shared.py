@@ -8,7 +8,7 @@ from giovang_agent.llm.structured import build_request
 
 
 def _spend(budget: Budget, usd: float, case: str = "c-1") -> None:
-    reservation = budget.reserve(case_id=case, purpose="reader", model="claude-sonnet-5.5", estimate_usd=0.0)
+    reservation = budget.reserve(case_id=case, purpose="reader", model="claude-sonnet-4.6", estimate_usd=0.0)
     budget.record(reservation, usage=Usage(), cost_usd=usd, latency_ms=1, outcome="ok")
 
 
@@ -36,11 +36,11 @@ def test_own_spending_is_not_counted_twice(tmp_path):
 
 
 def test_timeout_is_charged_at_the_reserved_amount(tmp_path, monkeypatch):
-    monkeypatch.setenv("GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5", "test-sonnet")
-    spec = get_model("claude-sonnet-5.5")
+    monkeypatch.setenv("GIOVANG_MODEL_ID_CLAUDE_SONNET_4_6", "test-sonnet")
+    spec = get_model("claude-sonnet-4.6")
     budget = Budget(daily_usd=1.0, log_path=tmp_path / "usage.jsonl")
     request = build_request(spec, system="x", messages=[content.user("y")], max_tokens=6000)
     with pytest.raises(LLMTimeout):
         metered_converse(FakeClient(LLMTimeout("read timeout")), request, spec=spec, case_id="c-1",
                          purpose="reader", budget=budget)
-    assert budget.spent_today() == pytest.approx(6000 * 10.00 / 1_000_000)
+    assert budget.spent_today() == pytest.approx(6000 * 15.00 / 1_000_000)

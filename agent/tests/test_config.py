@@ -31,9 +31,9 @@ def test_missing_file_is_fine(tmp_path):
 
 def test_model_for_defaults(monkeypatch):
     monkeypatch.delenv("GIOVANG_READER_MODEL", raising=False)
-    assert model_for("reader") == "claude-sonnet-5.5"
-    monkeypatch.setenv("GIOVANG_READER_MODEL", "gpt-6.1-terra")
-    assert model_for("reader") == "gpt-6.1-terra"
+    assert model_for("reader") == "claude-sonnet-4.6"
+    monkeypatch.setenv("GIOVANG_READER_MODEL", "kimi-k3")
+    assert model_for("reader") == "kimi-k3"
 
 
 def test_env_example_lists_every_model_alias():

@@ -1,4 +1,4 @@
-"""Bảng giá và cách tính tiền."""
+"""Bảng giá, cách tính tiền và tham số suy luận."""
 
 import logging
 
@@ -8,42 +8,42 @@ from giovang_agent.llm import MODELS, LLMConfigError, Usage, compute_cost, cost_
 from giovang_agent.llm.pricing import estimate_max_output_cost, max_price
 
 
-def test_table_has_starting_aliases():
-    assert set(MODELS) == {"claude-sonnet-5.5", "claude-haiku-5.5", "claude-opus-5.5", "gpt-6.1-terra", "nova-2-lite"}
-    sonnet = MODELS["claude-sonnet-5.5"].price
-    assert (sonnet.input_per_mtok, sonnet.output_per_mtok, sonnet.cache_read_per_mtok) == (2.0, 10.0, 0.10)
-    assert sonnet.cache_write_per_mtok == pytest.approx(2.5)  # 1.25 x input
-    assert MODELS["gpt-6.1-terra"].price.cache_write_per_mtok is None
+def test_table_only_has_models_open_for_the_account():
+    assert set(MODELS) == {"claude-sonnet-4.6", "claude-haiku-4.5", "kimi-k3", "nova-pro", "nova-2-lite"}
+    sonnet = MODELS["claude-sonnet-4.6"].price
+    assert (sonnet.input_per_mtok, sonnet.output_per_mtok, sonnet.cache_read_per_mtok) == (3.0, 15.0, 0.30)
+    assert sonnet.cache_write_per_mtok == pytest.approx(3.75)  # 1.25 x input
+    assert MODELS["kimi-k3"].price.cache_write_per_mtok is None
 
 
 def test_cost_with_cache_tokens():
     usage = Usage(input_tokens=1000, output_tokens=500, cache_read_input_tokens=2000, cache_write_input_tokens=400)
-    # 1000*2 + 500*10 + 2000*0.1 + 400*2.5 = 8200 USD / 1e6 token
-    assert cost_usd("claude-sonnet-5.5", usage) == pytest.approx(0.0082)
+    # 1000*3 + 500*15 + 2000*0.3 + 400*3.75 = 12600 USD / 1e6 token
+    assert cost_usd("claude-sonnet-4.6", usage) == pytest.approx(0.0126)
 
 
 def test_unknown_cache_price_charged_as_input():
-    usage = Usage(input_tokens=0, output_tokens=0, cache_read_input_tokens=1_000_000)
-    assert cost_usd("gpt-6.1-terra", usage) == pytest.approx(1.0)
+    usage = Usage(input_tokens=0, output_tokens=0, cache_write_input_tokens=1_000_000)
+    assert cost_usd("kimi-k3", usage) == pytest.approx(3.0)
 
 
 def test_unknown_alias_uses_highest_rate_and_warns(caplog):
     usage = Usage(input_tokens=1_000_000, output_tokens=1_000_000)
     with caplog.at_level(logging.WARNING, logger="giovang_agent.llm.pricing"):
         cost = cost_usd("model-moi-chua-co", usage)
-    assert cost == pytest.approx(4.0 + 20.0)  # đắt nhất: opus
+    assert cost == pytest.approx(3.0 + 15.0)  # đắt nhất trong bảng
     assert "model-moi-chua-co" in caplog.text
     assert price_for("model-moi-chua-co") == max_price()
 
 
 def test_estimate_reserves_output_only():
-    assert estimate_max_output_cost("claude-haiku-5.5", 2000) == pytest.approx(2000 * 0.5 / 1e6)
+    assert estimate_max_output_cost("claude-haiku-4.5", 2000) == pytest.approx(2000 * 5.0 / 1e6)
     assert compute_cost(MODELS["nova-2-lite"].price, Usage()) == 0
 
 
 def test_model_id_from_env(monkeypatch):
-    spec = get_model("claude-sonnet-5.5")
-    assert spec.model_id_env == "GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5"
+    spec = get_model("claude-sonnet-4.6")
+    assert spec.model_id_env == "GIOVANG_MODEL_ID_CLAUDE_SONNET_4_6"
     monkeypatch.delenv(spec.model_id_env, raising=False)
     with pytest.raises(LLMConfigError):
         spec.model_id()
@@ -53,4 +53,26 @@ def test_model_id_from_env(monkeypatch):
 
 def test_unknown_alias_cannot_be_called():
     with pytest.raises(LLMConfigError):
-        get_model("gpt-7")
+        get_model("claude-sonnet-5.5")  # đã bỏ: tài khoản không gọi được
+
+
+@pytest.mark.parametrize(
+    ("alias", "effort", "fields"),
+    [
+        ("claude-sonnet-4.6", "off", {"thinking": {"type": "disabled"}}),
+        ("claude-sonnet-4.6", "low", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "low"}}),
+        ("claude-sonnet-4.6", "high", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "high"}}),
+        ("kimi-k3", "off", {"reasoning_effort": "none"}),  # Kimi mặc định suy luận ở mức max
+        ("kimi-k3", "medium", {"reasoning_effort": "medium"}),
+        ("nova-2-lite", "off", {}),
+        ("nova-2-lite", "low", {"reasoningConfig": {"type": "enabled", "maxReasoningEffort": "low"}}),
+        ("claude-haiku-4.5", "high", {}),  # không cấu hình suy luận
+    ],
+)
+def test_reasoning_fields(alias, effort, fields):
+    assert get_model(alias).reasoning_fields(effort) == fields
+
+
+def test_unknown_effort_rejected():
+    with pytest.raises(LLMConfigError):
+        get_model("claude-sonnet-4.6").reasoning_fields("max")

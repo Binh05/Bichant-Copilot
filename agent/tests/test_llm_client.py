@@ -35,7 +35,7 @@ def offline_aws(monkeypatch):
     monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
     monkeypatch.delenv("AWS_PROFILE", raising=False)
     monkeypatch.setenv("AWS_EC2_METADATA_DISABLED", "true")
-    monkeypatch.setenv("GIOVANG_MODEL_ID_CLAUDE_HAIKU_5_5", "test.haiku")
+    monkeypatch.setenv("GIOVANG_MODEL_ID_CLAUDE_HAIKU_4_5", "test.haiku")
 
 
 def make_boto(max_attempts: int = 1):
@@ -195,7 +195,7 @@ def test_structured_call_through_bedrock_stub(tmp_path):
         stub.add_response("converse", raw)
         result = structured_call(
             BedrockClient(client=boto),
-            model="claude-haiku-5.5",
+            model="claude-haiku-4.5",
             system=c.system("Phân tích lời kể.", c.cache_point()),
             messages=[c.user("Ảnh:", c.image(PNG), c.image(JPEG), c.cache_point())],
             schema=NarrativeFacts,
@@ -207,5 +207,5 @@ def test_structured_call_through_bedrock_stub(tmp_path):
             budget=budget,
         )
     assert result.value.scam_type is ScamType.TASK
-    # 120*0.10 + 30*0.50 + 900*0.01 + 100*0.125 (USD / 1e6 token)
-    assert result.cost_usd == pytest.approx((12 + 15 + 9 + 12.5) / 1e6)
+    # Haiku 4.5: 120*1.00 + 30*5.00 + 900*0.10 + 100*1.25 (USD / 1e6 token)
+    assert result.cost_usd == pytest.approx((120 + 150 + 90 + 125) / 1e6)

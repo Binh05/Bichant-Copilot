@@ -31,7 +31,7 @@ def log_path(tmp_path):
 
 
 def spend(budget: Budget, cost: float, *, case_id: str | None = "case-1", outcome: str = "ok") -> None:
-    r = budget.reserve(case_id=case_id, purpose="reader", model="claude-sonnet-5.5")
+    r = budget.reserve(case_id=case_id, purpose="reader", model="claude-sonnet-4.6")
     budget.record(r, usage=Usage(input_tokens=10, output_tokens=5), cost_usd=cost, latency_ms=12, outcome=outcome)
 
 
@@ -41,7 +41,7 @@ def test_daily_cap(log_path, clock):
     spend(budget, 0.05)  # vượt trần sau lần gọi này: được phép vì kiểm trước khi gọi
     assert budget.spent_today() == pytest.approx(0.11)
     with pytest.raises(BudgetExceeded) as info:
-        budget.reserve(case_id="case-2", purpose="agent", model="claude-sonnet-5.5")
+        budget.reserve(case_id="case-2", purpose="agent", model="claude-sonnet-4.6")
     assert info.value.reason == "daily"
     assert isinstance(info.value, LLMError)  # người gọi chỉ cần bắt LLMError
 
@@ -83,7 +83,7 @@ def test_log_lines_hold_only_numbers_and_codes(log_path, clock):
         "cache_write_input_tokens", "cost_usd", "latency_ms", "outcome",
     }
     assert row["ts"].endswith("+07:00")
-    assert (row["case_id"], row["purpose"], row["model"], row["cost_usd"]) == ("case-1", "reader", "claude-sonnet-5.5", 0.0123)
+    assert (row["case_id"], row["purpose"], row["model"], row["cost_usd"]) == ("case-1", "reader", "claude-sonnet-4.6", 0.0123)
 
 
 def test_free_text_cannot_reach_the_log(log_path, clock):

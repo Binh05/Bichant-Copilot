@@ -1,16 +1,17 @@
 """Bảng giá và khả năng của từng model, theo bí danh ngắn.
 
 Model id không viết cứng: đọc từ biến môi trường của từng bí danh (xem `ModelSpec.model_id_env`),
-ví dụ `GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5`. Id có thể là inference profile (`global.`, `us.`...).
+ví dụ `GIOVANG_MODEL_ID_CLAUDE_SONNET_4_6`. Id có thể là inference profile (`global.`, `us.`...).
 
-GIÁ CHƯA KIỂM: lấy từ tổng hợp của bên thứ ba cho endpoint global. Phải đối chiếu với trang
-giá Amazon Bedrock trước khi mở cho giám khảo. Đơn vị: USD cho một triệu token.
+Chỉ giữ model đã gọi thử được trên tài khoản của nhóm (01/12/2026). Đơn vị: USD cho một triệu token.
 """
 
 import logging
 import os
 import re
 import threading
+
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -33,6 +34,10 @@ class ModelPrice(BaseModel):
     cache_write_per_mtok: float | None = Field(default=None, ge=0)
 
 
+Effort = Literal["off", "low", "medium", "high"]
+EFFORTS: tuple[str, ...] = ("off", "low", "medium", "high")
+
+
 class ModelSpec(BaseModel):
     """Bí danh, giá và các khả năng Converse ảnh hưởng tới dạng yêu cầu."""
 
@@ -44,10 +49,34 @@ class ModelSpec(BaseModel):
     tool_choice: str = Field(default="any", pattern=r"^(tool|any)$")
     tool_result_status: bool = False  # trường `status` của toolResult
     cache_points: bool = False  # khối cachePoint trong Converse
+    # Cách bật suy luận qua `additionalModelRequestFields`:
+    # - "claude_adaptive": `thinking.type=adaptive` + `output_config.effort` (Claude 4.6 trở lên)
+    # - "kimi": `reasoning_effort`, mặc định của model là `max` nên luôn phải đặt
+    # - "nova": `reasoningConfig`
+    reasoning: Literal["claude_adaptive", "kimi", "nova"] | None = None
+    # Claude không cho ép gọi một công cụ cụ thể khi đang suy luận.
+    forced_tool_blocks_reasoning: bool = False
+    # Kimi trên Converse lỗi nếu lượt trước còn khối suy luận: phải bỏ đi trước khi gửi lại.
+    strip_reasoning_history: bool = False
+    min_max_tokens: int = Field(default=1, ge=1)
 
     @property
     def model_id_env(self) -> str:
         return _MODEL_ID_PREFIX + re.sub(r"[^A-Z0-9]", "_", self.alias.upper())
+
+    def reasoning_fields(self, effort: str) -> dict:
+        """Tham số suy luận cho mức `effort`. Rỗng khi model không có chế độ này."""
+        if effort not in EFFORTS:
+            raise LLMConfigError(f"mức suy luận lạ: {effort!r} (có: {', '.join(EFFORTS)})")
+        if self.reasoning == "claude_adaptive":  # Sonnet 4.6: mặc định tắt, `disabled` được nhận
+            if effort == "off":
+                return {"thinking": {"type": "disabled"}}
+            return {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
+        if self.reasoning == "kimi":
+            return {"reasoning_effort": "none" if effort == "off" else effort}
+        if self.reasoning == "nova" and effort != "off":
+            return {"reasoningConfig": {"type": "enabled", "maxReasoningEffort": effort}}
+        return {}
 
     def model_id(self) -> str:
         value = os.environ.get(self.model_id_env, "").strip()
@@ -66,17 +95,23 @@ def _price(inp: float, out: float, cache_read: float | None = None, *, cache_wri
 
 
 _CLAUDE = {"tool_choice": "tool", "tool_result_status": True, "cache_points": True}
+_CLAUDE_THINKING = {**_CLAUDE, "reasoning": "claude_adaptive", "forced_tool_blocks_reasoning": True}
 
-# TODO(verify against AWS pricing page): mọi con số dưới đây.
+# Giá Kimi K3 lấy từ model card của AWS; các giá khác lấy từ bảng tổng hợp, cần đối chiếu
+# trang giá Amazon Bedrock trước khi mở cho giám khảo.
 MODELS: dict[str, ModelSpec] = {
     spec.alias: spec
     for spec in (
-        ModelSpec(alias="claude-sonnet-5.5", price=_price(2.00, 10.00, 0.10, cache_write=True), **_CLAUDE),
-        ModelSpec(alias="claude-haiku-5.5", price=_price(0.10, 0.50, 0.01, cache_write=True), **_CLAUDE),
-        ModelSpec(alias="claude-opus-5.5", price=_price(4.00, 20.00, 0.20, cache_write=True), **_CLAUDE),
-        # Tài liệu AWS: Converse không hỗ trợ cache tường minh cho model GPT; chọn công cụ cụ thể
-        # và `status` của toolResult chỉ ghi cho Claude và Nova. Giá cache chưa rõ.
-        ModelSpec(alias="gpt-6.1-terra", price=_price(1.00, 5.00)),
+        ModelSpec(alias="claude-sonnet-4.6", price=_price(3.00, 15.00, 0.30, cache_write=True), **_CLAUDE_THINKING),
+        ModelSpec(alias="claude-haiku-4.5", price=_price(1.00, 5.00, 0.10, cache_write=True), **_CLAUDE),
+        ModelSpec(
+            alias="kimi-k3",  # AWS model card: 3,00 / 15,00 / đọc cache 0,30
+            price=_price(3.00, 15.00, 0.30),
+            reasoning="kimi",
+            strip_reasoning_history=True,
+            min_max_tokens=16,
+        ),
+        ModelSpec(alias="nova-pro", price=_price(0.80, 3.20), tool_choice="tool", tool_result_status=True),
         # Nova: cachePoint trong system và messages, không trong tools. Giá cache chưa rõ.
         ModelSpec(
             alias="nova-2-lite",
@@ -84,6 +119,7 @@ MODELS: dict[str, ModelSpec] = {
             tool_choice="tool",
             tool_result_status=True,
             cache_points=True,
+            reasoning="nova",
         ),
     )
 }

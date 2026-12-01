@@ -137,6 +137,8 @@ class ConverseRequest(BaseModel):
     max_tokens: int = Field(gt=0)
     temperature: float | None = Field(default=None, ge=0, le=1)
     tool_config: dict[str, Any] | None = None
+    # Tham số riêng của từng model, ví dụ chế độ suy luận (`thinking`, `reasoning_effort`).
+    additional_fields: dict[str, Any] | None = None
 
     def to_api(self) -> dict[str, Any]:
         inference: dict[str, Any] = {"maxTokens": self.max_tokens}
@@ -151,6 +153,8 @@ class ConverseRequest(BaseModel):
             kwargs["system"] = self.system
         if self.tool_config is not None:
             kwargs["toolConfig"] = self.tool_config
+        if self.additional_fields:
+            kwargs["additionalModelRequestFields"] = self.additional_fields
         return kwargs
 
 
