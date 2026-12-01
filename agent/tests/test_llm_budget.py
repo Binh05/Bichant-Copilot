@@ -180,7 +180,7 @@ def test_defaults(monkeypatch):
     for name in ("GIOVANG_DAILY_BUDGET_USD", "GIOVANG_MAX_CALLS_PER_CASE", "GIOVANG_USAGE_LOG"):
         monkeypatch.delenv(name, raising=False)
     budget = Budget(log_path="unused.jsonl")
-    assert (budget.daily_usd, budget.max_calls_per_case) == (1.0, 20)
+    assert (budget.daily_usd, budget.max_calls_per_case) == (1.0, 40)
     from giovang_agent.llm.budget import DEFAULT_USAGE_LOG
 
     assert DEFAULT_USAGE_LOG.parts[-3:] == ("agent", ".usage", "usage.jsonl")

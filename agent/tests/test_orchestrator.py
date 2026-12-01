@@ -531,3 +531,56 @@ def test_failed_first_read_is_recovered_on_next_upload(lan, budget):
     s = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"), client=fake,
                 images=all_images, budget=budget, reader_model=MODEL, agent_model=MODEL).state
     assert len(s.transactions) == 6
+
+
+
+def test_amounts_in_words_and_compound_amounts():
+    allowed = {5_500_000, 2026}
+    assert unknown_numbers("Tôi chuyển 5 triệu 500 nghìn đồng", allowed) == []
+    assert unknown_numbers("tổng cộng bảy triệu đồng", allowed) == ["bảy triệu"]
+    assert unknown_numbers("(bằng chữ: năm triệu năm trăm nghìn đồng)", allowed)
+    assert unknown_numbers("trong 72 giờ, năm 2026, lúc 14:48, sau 30 phút", allowed) == []
+
+
+def test_reconcile_matches_closest_time_among_equal_amounts(lan, budget):
+    # Sao kê có hai lần chuyển cùng số tiền: biên lai mới gắn vào đúng lần có giờ gần nhất.
+    state, images, expected = lan
+    raw = expected_as_reading(expected)
+    twin = json.loads(json.dumps(raw["transactions"][3]))
+    twin["occurred_at"] = {"value": "2026-11-29T14:10:00+07:00", "confidence": "high"}
+    twin["appears_in"] = ["img-5"]
+    twin["counterparty_account"] = {"value": "0555666778", "confidence": "high"}
+    raw["transactions"].insert(0, twin)
+    first = upload(state, images, FakeClient(tool_reply(READER_TOOL_NAME, raw), tool_reply("finish", {})), budget).state
+    state2, all_images = _with_new_image(first, images)
+    raw2 = json.loads(json.dumps(raw))
+    tx = raw2["transactions"][4]  # lần 14:48
+    tx["appears_in"].append("img-7")
+    tx["transaction_ref"] = {"value": "FT26333144803", "confidence": "high"}
+    fake = FakeClient(tool_reply(READER_TOOL_NAME, raw2), tool_reply("finish", {}))
+    s = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"), client=fake,
+                images=all_images, budget=budget, reader_model=MODEL, agent_model=MODEL).state
+    by_time = {t.occurred_at.value.strftime("%H:%M"): t for t in s.transactions if t.amount_vnd.value == 5_000_000}
+    assert by_time["14:48"].transaction_ref.value == "FT26333144803" and "img-7" in by_time["14:48"].source_image_ids
+    assert by_time["14:10"].transaction_ref.value is None and "img-7" not in by_time["14:10"].source_image_ids
+    assert len(s.transactions) == len(first.transactions)
+
+
+def test_three_uploads_after_failed_first_read_do_not_double_count(lan, budget):
+    from giovang_agent.tools import compute_damage
+
+    state, images, expected = lan
+    first = upload(state, images, FakeClient(LLMThrottled("429"), LLMThrottled("429")), budget).state
+    second_state, imgs = _with_new_image(first, images, "img-7")
+    second = advance(second_state, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"),
+                     client=FakeClient(_reupload_reply(expected), tool_reply("finish", {})), images=imgs,
+                     budget=budget, reader_model=MODEL, agent_model=MODEL).state
+    assert all(e.read_status == ReadStatus.OK for e in second.evidence)
+    third_state, imgs = _with_new_image(second, imgs, "img-8")
+    raw = expected_as_reading(expected)
+    raw["transactions"][3]["appears_in"] += ["img-7", "img-8"]
+    third = advance(third_state, {"type": "evidence_uploaded", "evidence_ids": ["img-8"]}, now=at("15:06"),
+                    client=FakeClient(tool_reply(READER_TOOL_NAME, raw), tool_reply("finish", {})), images=imgs,
+                    budget=budget, reader_model=MODEL, agent_model=MODEL).state
+    assert len(third.transactions) == 6
+    assert compute_damage(third.transactions, confirmed_only=False).net_loss_vnd == 6_440_000

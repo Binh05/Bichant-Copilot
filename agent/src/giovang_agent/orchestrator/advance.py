@@ -6,7 +6,7 @@ sang nhập tay, kế hoạch mặc định vẫn có.
 """
 
 from collections.abc import Callable, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from pydantic import TypeAdapter
@@ -109,25 +109,45 @@ def _fill_from(existing: Transaction, new: Transaction, new_ids: set[str]) -> Tr
     return existing.model_copy(update=updates)
 
 
-def _same_transaction(existing: Transaction, new: Transaction, old_ids: set[str]) -> bool:
-    """Bộ đọc đặt cùng một giao dịch lên ảnh cũ và ảnh mới: khớp qua ảnh cũ chung, cùng chiều, cùng số tiền."""
+MATCH_TIME_TOLERANCE = timedelta(minutes=10)
+
+
+def _match_distance(existing: Transaction, new: Transaction, old_ids: set[str]) -> timedelta | None:
+    """Bộ đọc đặt cùng một giao dịch lên ảnh cũ và ảnh mới: khớp qua ảnh cũ chung, cùng chiều, cùng số tiền,
+    giờ gần nhau. Trả về độ lệch giờ (càng nhỏ càng khớp), hoặc None khi không phải cùng giao dịch."""
     shared = set(existing.source_image_ids) & set(new.source_image_ids) & old_ids
-    return bool(shared) and existing.direction.value == new.direction.value and \
-        existing.amount_vnd.value == new.amount_vnd.value
+    if not shared or existing.direction.value != new.direction.value:
+        return None
+    if existing.amount_vnd.value != new.amount_vnd.value:
+        return None
+    a, b = existing.occurred_at.value, new.occurred_at.value
+    if a is None or b is None:
+        return MATCH_TIME_TOLERANCE  # khớp được nhưng kém hơn mọi cặp có giờ
+    gap = abs(a - b)
+    return gap if gap <= MATCH_TIME_TOLERANCE else None
 
 
 def _reconcile(state: CaseState, records: list[Transaction], new_ids: set[str]) -> tuple[int, int]:
     """Đưa lần đọc cả vụ vào trạng thái. Trả về (số giao dịch mới, số giao dịch được bổ sung)."""
+    # Ảnh đã đọc: trạng thái tốt, hoặc đã sinh ra giao dịch (kể cả khi trạng thái chưa được cập nhật).
     already_read = {e.id for e in state.evidence if e.read_status in (ReadStatus.OK, ReadStatus.NOT_RELEVANT)}
+    already_read |= {s for tx in state.transactions for s in tx.source_image_ids}
     already_read -= new_ids
     new_id = _next_tx_number(state)
     added, filled = 0, 0
+    used: set[int] = set()  # mỗi giao dịch cũ chỉ được khớp một lần trong một lần đọc
     for record in records:
         sources = set(record.source_image_ids)
         if sources and sources <= already_read:
             continue  # chỉ nằm trên ảnh đã đọc: đã có trong vụ
-        match = next((i for i, tx in enumerate(state.transactions)
-                      if _same_transaction(tx, record, already_read)), None)
+        candidates = [
+            (distance, i)
+            for i, tx in enumerate(state.transactions)
+            if i not in used and (distance := _match_distance(tx, record, already_read)) is not None
+        ]
+        match = min(candidates)[1] if candidates else None
+        if match is not None:
+            used.add(match)
         if match is None:
             state.transactions.append(record.model_copy(update={"id": new_id()}))
             added += 1
@@ -179,10 +199,13 @@ def _read_evidence(
     added, filled = _reconcile(state, records, new_ids)
     readable = {img.image_id: img for img in result.reading.images}
     unreadable = {w.split(":")[1] for w in result.warnings if w.startswith("image:")}
-    for eid in evidence_ids:
+    sent = [i.image_id for i in images] + [t.evidence_id for t in texts]
+    for eid in sent:
         evidence = by_id.get(eid)
         if evidence is None:
             continue
+        if eid not in new_ids and evidence.read_status in (ReadStatus.OK, ReadStatus.NOT_RELEVANT):
+            continue  # ảnh cũ đã đọc tốt: giữ kết quả cũ
         img = readable.get(eid)
         if eid in unreadable:
             evidence.read_status = ReadStatus.FAILED
@@ -191,7 +214,8 @@ def _read_evidence(
         else:
             evidence.read_status = ReadStatus.OK
         evidence.doc_type = img.doc_type if img is not None else evidence.doc_type
-        evidence.contacts = [*evidence.contacts, *(c for c in contacts if c.value.source_image_id == eid)]
+        evidence.contacts = [*evidence.contacts, *(c for c in contacts if c.value.source_image_id == eid
+                                                   and c not in evidence.contacts)]
     for evidence in state.evidence:
         evidence.transaction_ids = [tx.id for tx in state.transactions if evidence.id in tx.source_image_ids]
     new_txs = state.transactions[-added:] if added else []

@@ -14,35 +14,61 @@ from ..tools import build_timeline, case_facts, compute_damage
 from ..tools._time import to_vn
 from ..tools.money import is_in_case
 
-SMALL_NUMBER_LIMIT = 60
+SMALL_NUMBER_LIMIT = 100
 
 # "5.000.000" hoặc "5,000,000" (nhóm nghìn), "1,5" hoặc "1.5" (thập phân), "2026".
 _NUMBER = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?)(?![\d])")
 _SCALE = re.compile(r"\s*(tỷ|tỉ|triệu|tr|nghìn|ngàn|k)(?![a-zà-ỹ])", re.IGNORECASE)
 _SCALES = {"tỷ": 10**9, "tỉ": 10**9, "triệu": 10**6, "tr": 10**6, "nghìn": 10**3, "ngàn": 10**3, "k": 10**3}
+# Số tiền viết bằng chữ ("bảy triệu", "hai trăm nghìn"): không kiểm được nên coi là số lạ.
+_DIGIT_WORDS = "một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|trăm|linh|lẻ|mốt|rưỡi"
+_WORD_AMOUNT = re.compile(
+    rf"(?<![a-zà-ỹ])(?:{_DIGIT_WORDS})(?:\s+(?:{_DIGIT_WORDS}))*\s+(?:tỷ|tỉ|triệu|nghìn|ngàn)(?![a-zà-ỹ])",
+    re.IGNORECASE,
+)
+
+
+def _parse(text: str, m: re.Match) -> tuple[str, float, int, int]:
+    """(chuỗi, giá trị, vị trí kết thúc, đơn vị) của một con số và đơn vị đi sau nó."""
+    token = m.group(1)
+    if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", token):
+        value: float = int(re.sub(r"[.,]", "", token))
+    else:
+        value = float(token.replace(",", "."))
+    scale = _SCALE.match(text, m.end())
+    if not scale:
+        return token, value, m.end(), 1
+    unit = _SCALES[scale.group(1).lower()]
+    return token + scale.group(0), value * unit, scale.end(), unit
 
 
 def number_values(text: str) -> list[tuple[str, int]]:
-    """Các con số trong văn bản và giá trị của chúng, đã nhân đơn vị ("1,5 triệu" -> 1.500.000)."""
+    """Các con số trong văn bản và giá trị của chúng, đã nhân đơn vị ("1,5 triệu" -> 1.500.000).
+
+    Số ghép như "5 triệu 500 nghìn" được cộng thành một số.
+    """
+    matches = list(_NUMBER.finditer(text))
     found: list[tuple[str, int]] = []
-    for m in _NUMBER.finditer(text):
-        token = m.group(1)
-        if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", token):
-            value: float = int(re.sub(r"[.,]", "", token))
-        else:
-            value = float(token.replace(",", "."))
-        scale = _SCALE.match(text, m.end())
-        if scale:
-            value *= _SCALES[scale.group(1).lower()]
-            token += scale.group(0)
+    i = 0
+    while i < len(matches):
+        start = matches[i].start()
+        token, value, end, unit = _parse(text, matches[i])
+        while unit > 1 and i + 1 < len(matches) and not text[end:matches[i + 1].start()].strip():
+            _, more, more_end, more_unit = _parse(text, matches[i + 1])
+            if more_unit >= unit:
+                break
+            value, end, unit, i = value + more, more_end, more_unit, i + 1
+            token = text[start:end]
         found.append((token.strip(), round(value)))
+        i += 1
     return found
 
 
 def unknown_numbers(text: str, allowed: Iterable[int]) -> list[str]:
-    """Các con số lớn hơn `SMALL_NUMBER_LIMIT` không có trong `allowed`."""
+    """Các con số lớn hơn `SMALL_NUMBER_LIMIT` không có trong `allowed`, và mọi số tiền viết bằng chữ."""
     allowed_set = set(allowed)
-    return [token for token, value in number_values(text) if value > SMALL_NUMBER_LIMIT and value not in allowed_set]
+    bad = [token for token, value in number_values(text) if value > SMALL_NUMBER_LIMIT and value not in allowed_set]
+    return bad + [m.group(0) for m in _WORD_AMOUNT.finditer(text)]
 
 
 def allowed_numbers(transactions: Iterable[Transaction], *, now: datetime, confirmed_only: bool) -> set[int]:

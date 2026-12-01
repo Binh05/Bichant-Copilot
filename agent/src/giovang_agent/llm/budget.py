@@ -30,7 +30,7 @@ ENV_DAILY_BUDGET = "GIOVANG_DAILY_BUDGET_USD"
 ENV_MAX_CALLS_PER_CASE = "GIOVANG_MAX_CALLS_PER_CASE"
 ENV_USAGE_LOG = "GIOVANG_USAGE_LOG"
 DEFAULT_DAILY_BUDGET_USD = 1.0
-DEFAULT_MAX_CALLS_PER_CASE = 20
+DEFAULT_MAX_CALLS_PER_CASE = 40  # một vụ trọn vẹn (đọc, 3 câu hỏi, kể lại, tường trình) đo thật hết 22-23 lần
 DEFAULT_USAGE_LOG = Path(__file__).resolve().parents[3] / ".usage" / "usage.jsonl"  # agent/.usage/
 
 # Mã ngắn: chặn việc vô tình ghi nội dung vào log.

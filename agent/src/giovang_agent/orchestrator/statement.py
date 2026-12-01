@@ -30,11 +30,14 @@ the transfers in time order, and when they realised it was a scam if known. Do n
 transactions: the system adds an exact table after your text.
 
 Rules:
-- Use only amounts and times from the facts, written like 5.000.000 đồng and 14:48 ngày 29/11/2026.
+- Use only amounts and times from the facts, written in digits like 5.000.000 đồng and 14:48 ngày 29/11/2026.
+  Never write an amount in words.
 - Never invent names, phone numbers, account numbers, links, places or platforms not given in the facts.
 - No heading, no greeting, no signature, no request paragraph: the system adds those. The system has already
   written the introduction ("Tôi xin trình bày sự việc..."), so start directly with the events.
-- When a fact is unknown, leave it out instead of guessing.
+- When a fact is unknown, leave it out instead of guessing. Never state actions the facts do not show, such as
+  having already reported to the police or the bank.
+- Check spelling: this is an official document, every Vietnamese word must have correct diacritics.
 """
 
 
@@ -100,7 +103,7 @@ def write_statement(
         case_id=state.case_id,
         purpose="statement",
         budget=budget,
-        temperature=0.3,
+        temperature=0,
         effort=effort,
     )
     allowed = allowed_numbers(state.transactions, now=now, confirmed_only=True)
