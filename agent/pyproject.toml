@@ -3,7 +3,7 @@ name = "giovang-agent"
 version = "0.1.0"
 description = "Giờ Vàng: phần AI agent"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.7,<3"]
+dependencies = ["pydantic>=2.7,<3", "boto3>=1.35", "pillow>=10"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov>=5"]

@@ -120,6 +120,52 @@ class Direction(StrEnum):
     IN = "in"  # nạn nhân nhận về
 
 
+class TxRole(StrEnum):
+    """Vai trò của một dòng giao dịch trong vụ. Bộ đọc (LLM) gợi ý, người dùng xác nhận."""
+
+    SCAM_TRANSFER = "scam_transfer"  # nạn nhân chuyển cho kẻ lừa
+    BAIT_RECEIVED = "bait_received"  # kẻ lừa chuyển "lãi" cho nạn nhân để tạo lòng tin
+    UNRELATED = "unrelated"  # dòng sao kê không thuộc vụ (lương, tiền điện)
+    DUPLICATE = "duplicate"  # bản trùng của một dòng khác (cùng lần chuyển trên hai ảnh)
+    UNCLEAR = "unclear"  # bộ đọc không chắc
+
+
+# Chỉ các vai trò này được tính vào thiệt hại.
+COUNTED_ROLES: frozenset[TxRole] = frozenset({TxRole.SCAM_TRANSFER, TxRole.BAIT_RECEIVED})
+# Các vai trò này bị bỏ khỏi vụ, kể cả ở con số tạm tính.
+EXCLUDED_ROLES: frozenset[TxRole] = frozenset({TxRole.UNRELATED, TxRole.DUPLICATE})
+
+ConflictField = Literal[
+    "direction", "amount_vnd", "counterparty_account", "occurred_at", "own_bank", "counterparty_bank", "role"
+]
+DoubtField = Literal[
+    "direction",
+    "amount_vnd",
+    "occurred_at",
+    "transaction_ref",
+    "own_bank",
+    "counterparty_account",
+    "counterparty_bank",
+    "role",
+]
+
+
+class DoubtReason(StrEnum):
+    """Lý do bộ đọc không chắc. Là enum để chữ trong ảnh không lọt vào chỗ thiếu."""
+
+    CUT_OFF = "cut_off"  # phần ảnh chứa trường này bị cắt
+    BLURRY = "blurry"
+    CONFLICTING_IMAGES = "conflicting_images"  # các ảnh ghi khác nhau
+    UNSURE_SAME_TRANSACTION = "unsure_same_transaction"  # không chắc hai ảnh là một giao dịch
+    UNSURE_RELATED = "unsure_related"  # không chắc dòng này thuộc vụ lừa
+    OTHER = "other"
+
+
+class ReaderDoubt(BaseModel):
+    field: DoubtField | None = None  # None: nghi ngờ cả dòng
+    reason: DoubtReason
+
+
 class Transaction(BaseModel):
     id: EntityId
     direction: Extracted[Direction] = Field(default_factory=Extracted[Direction])
@@ -131,19 +177,16 @@ class Transaction(BaseModel):
     counterparty_bank: Extracted[Bank] = Field(default_factory=Extracted[Bank])
     counterparty_name: Extracted[PersonName] = Field(default_factory=Extracted[PersonName])  # chỉ hiển thị
     memo: Extracted[DisplayText] = Field(default_factory=Extracted[DisplayText])  # chỉ hiển thị
-    # Người dùng xác nhận giao dịch này thuộc vụ lừa. Bộ đọc không đặt được.
-    # Sao kê thường có dòng không liên quan (lương, tiền điện): chỉ dòng `related` mới được tính.
-    related: Extracted[bool] = Field(default_factory=Extracted[bool])
-    # Người dùng xác nhận đây là bản trùng của giao dịch khác (cùng một lần chuyển trên hai ảnh).
-    duplicate_of: EntityId | None = None
-    # Người dùng xác nhận đây là giao dịch khác hẳn các giao dịch này (dù cùng số tiền).
-    not_duplicate_of: list[EntityId] = Field(default_factory=list)
+    # Màn xác nhận hiện vai trò thành ô "Tính vào thiệt hại". Con số chính thức chỉ tính dòng
+    # người dùng đã xác nhận có vai trò thuộc COUNTED_ROLES.
+    role: Extracted[TxRole] = Field(default_factory=Extracted[TxRole])
+    reader_doubts: list[ReaderDoubt] = Field(default_factory=list, max_length=8)
     # Code đặt khi gộp các bản ghi cùng mã giao dịch mà số liệu khác nhau.
-    conflicting_fields: list[str] = Field(default_factory=list)
+    conflicting_fields: list[ConflictField] = Field(default_factory=list)
     source_image_ids: list[EntityId] = Field(default_factory=list)
 
 
-# Các trường có dạng `Extracted`, dùng khi gộp bản ghi.
+# Các trường có dạng `Extracted`, dùng khi gộp bản ghi. Bộ đọc được gợi ý mọi trường này.
 EXTRACTED_TX_FIELDS: tuple[str, ...] = (
     "direction",
     "amount_vnd",
@@ -154,14 +197,15 @@ EXTRACTED_TX_FIELDS: tuple[str, ...] = (
     "counterparty_bank",
     "counterparty_name",
     "memo",
-    "related",
+    "role",
 )
-
-# Các trường bộ đọc được phép trả về.
-READER_TX_FIELDS: tuple[str, ...] = tuple(f for f in EXTRACTED_TX_FIELDS if f != "related")
+READER_TX_FIELDS: tuple[str, ...] = EXTRACTED_TX_FIELDS
 
 
 class ReaderTransaction(BaseModel):
+    """Một giao dịch bộ đọc thấy trên một hoặc nhiều ảnh của vụ."""
+
+    appears_in: list[EntityId] = Field(default_factory=list, max_length=10)  # id các ảnh có giao dịch này
     direction: ReaderField[Direction] = Field(default_factory=ReaderField[Direction])
     amount_vnd: ReaderField[AmountVnd] = Field(default_factory=ReaderField[AmountVnd])
     occurred_at: ReaderField[AwareDatetime] = Field(default_factory=ReaderField[AwareDatetime])
@@ -171,6 +215,8 @@ class ReaderTransaction(BaseModel):
     counterparty_bank: ReaderField[Bank] = Field(default_factory=ReaderField[Bank])
     counterparty_name: ReaderField[PersonName] = Field(default_factory=ReaderField[PersonName])
     memo: ReaderField[DisplayText] = Field(default_factory=ReaderField[DisplayText])
+    role: ReaderField[TxRole] = Field(default_factory=ReaderField[TxRole])
+    doubts: list[ReaderDoubt] = Field(default_factory=list, max_length=8)
 
 
 # ---------------------------------------------------------------------------
@@ -234,6 +280,7 @@ class Contact(BaseModel):
 class ReaderContact(BaseModel):
     kind: ContactKind
     value: ReaderField[Token]
+    image_id: EntityId | None = None
 
     @model_validator(mode="after")
     def _value_matches_kind(self) -> "ReaderContact":
@@ -241,11 +288,20 @@ class ReaderContact(BaseModel):
         return self
 
 
-class ReaderOutput(BaseModel):
-    """Toàn bộ những gì bộ đọc ảnh được phép trả về. Dùng làm schema ép JSON cho model."""
-
+class ReaderImage(BaseModel):
+    image_id: EntityId
     doc_type: DocType = DocType.OTHER
-    readable: bool = False  # False: ảnh mờ hoặc không phải chứng cứ giao dịch
+    readable: bool = False  # False: ảnh mờ hoặc không phải chứng cứ
+
+
+class CaseReading(BaseModel):
+    """Toàn bộ những gì bộ đọc được phép trả về sau khi nhìn mọi ảnh của vụ trong một lần gọi.
+
+    Bộ đọc tự gộp một giao dịch xuất hiện trên nhiều ảnh (`appears_in`), gợi ý vai trò của
+    từng dòng và báo chỗ không chắc. Mọi thứ ở đây chỉ là gợi ý: người dùng xác nhận sau.
+    """
+
+    images: list[ReaderImage] = Field(default_factory=list, max_length=MAX_IMAGES_PER_CASE)
     transactions: list[ReaderTransaction] = Field(default_factory=list, max_length=MAX_READER_ITEMS)
     contacts: list[ReaderContact] = Field(default_factory=list, max_length=MAX_READER_ITEMS)
 
@@ -323,8 +379,8 @@ class NarrativeFacts(BaseModel):
 class GapKind(StrEnum):
     MISSING = "missing"
     LOW_CONFIDENCE = "low_confidence"
+    UNCERTAIN = "uncertain"  # bộ đọc tự báo không chắc (ảnh cắt, mờ, không rõ cùng giao dịch...)
     CONFLICT = "conflict"  # các ảnh cùng mã giao dịch nhưng khác số liệu
-    POSSIBLE_DUPLICATE = "possible_duplicate"  # có thể cùng một giao dịch trên nhiều ảnh
     IMPLAUSIBLE = "implausible"  # ví dụ giờ giao dịch ở tương lai
     DUPLICATE_IMAGE = "duplicate_image"  # chỉ báo cho người dùng, không hỏi
 
@@ -351,27 +407,52 @@ class Question(BaseModel):
     skipped: bool = False
 
 
-class Situation(StrEnum):
-    """Tình huống do code suy ra từ dữ liệu, dùng để chọn việc trong kế hoạch."""
+class CaseFacts(BaseModel):
+    """Dữ kiện do code tính từ giao dịch, đưa cho LLM khi lập kế hoạch. Chỉ có số, giờ và enum."""
 
-    WITHIN_GOLDEN_WINDOW = "within_golden_window"  # ≤ 30 phút từ lần chuyển cuối
-    RECEIVED_BAIT_MONEY = "received_bait_money"  # kẻ lừa trả "lãi" trước khi nạn nhân chuyển tiếp
-    MULTIPLE_BANKS = "multiple_banks"  # nạn nhân chuyển từ nhiều ngân hàng
-    MULTIPLE_RECIPIENT_ACCOUNTS = "multiple_recipient_accounts"
-    SECOND_SCAM_CONTACT = "second_scam_contact"  # vừa nhận tin lừa lần hai
-    HELPER_MODE = "helper_mode"  # người thân làm hộ
-    CREDENTIALS_SHARED = "credentials_shared"  # đã đọc OTP, mật khẩu hoặc thông tin thẻ
-    REMOTE_APP_INSTALLED = "remote_app_installed"  # đã cài ứng dụng lạ theo hướng dẫn
-    STILL_IN_CONTACT = "still_in_contact"  # kẻ lừa vẫn đang nhắn
+    minutes_since_last_transfer: int | None
+    within_golden_window: bool
+    transfer_count: int
+    recipient_account_count: int
+    own_banks: list[Bank]
+    received_money_before_last_transfer: bool  # dấu hiệu "lãi mồi"
+    provisional_loss_vnd: int
+    confirmed_loss_vnd: int | None  # None khi chưa xác nhận đủ
+
+
+class Urgency(StrEnum):
+    """Mức gấp do LLM chọn. Code đổi thành giờ cụ thể, LLM không tự viết giờ."""
+
+    NOW = "now"  # trong khung giờ vàng, hoặc 30 phút tới nếu đã quá
+    TODAY = "today"  # trong 24 giờ
+    LATER = "later"  # không có hạn
+
+
+PlanCode = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{2,39}$")]
+
+
+class PlanDraftItem(BaseModel):
+    code: PlanCode  # LLM đặt, ví dụ "remove_remote_app"; trùng mã việc bắt buộc thì bị bỏ
+    title: Annotated[str, StringConstraints(min_length=3, max_length=120)]
+    detail: Annotated[str, StringConstraints(max_length=400)] = ""
+    urgency: Urgency
+    bank: Bank | None = None  # việc riêng cho một ngân hàng
+
+
+class PlanDraft(BaseModel):
+    """Kế hoạch LLM đề xuất. Code thêm việc bắt buộc, tính hạn và lọc nội dung trước khi dùng."""
+
+    items: list[PlanDraftItem] = Field(default_factory=list, max_length=12)
 
 
 class PlanItem(BaseModel):
     id: str  # ổn định giữa các lần lập lại kế hoạch, ví dụ "call_bank_hotline:VCB"
-    code: str  # mã mẫu việc, ví dụ "call_bank_hotline"
+    code: str
     title: DisplayText
     detail: DisplayText = ""
     due_at: AwareDatetime | None = None
     priority: int = Field(ge=1, le=3)  # 1 là gấp nhất
+    source: Literal["core", "model"] = "core"  # core: việc bắt buộc do code bảo đảm
     done: bool = False
 
 
@@ -430,7 +511,7 @@ class FieldsConfirmed(BaseModel):
 
 
 class QuestionAnswered(BaseModel):
-    """B đã cập nhật trường, đánh dấu trùng hoặc thêm ảnh trước khi gửi sự kiện này."""
+    """B đã cập nhật trường (kể cả vai trò) hoặc thêm ảnh trước khi gửi sự kiện này."""
 
     type: Literal["question_answered"] = "question_answered"
     question_id: EntityId
@@ -481,10 +562,8 @@ class AgentResult(BaseModel):
 
 class ExclusionReason(StrEnum):
     MISSING_DATA = "missing_data"  # thiếu chiều hoặc số tiền
-    UNCONFIRMED = "unconfirmed"  # chưa xác nhận số tiền, chiều hoặc "thuộc vụ lừa"
-    NOT_RELATED = "not_related"  # người dùng nói không thuộc vụ lừa
-    DUPLICATE = "duplicate"  # người dùng xác nhận là bản trùng
-    POSSIBLE_DUPLICATE = "possible_duplicate"  # nghi trùng, chờ người dùng trả lời
+    UNCONFIRMED = "unconfirmed"  # chưa xác nhận chiều, số tiền, hoặc chưa xác nhận "tính vào thiệt hại"
+    NOT_COUNTED = "not_counted"  # vai trò không liên quan hoặc bản trùng
 
 
 class DamageSummary(BaseModel):
@@ -529,20 +608,26 @@ class ScamCategory(StrEnum):
     WITHDRAWAL_FEE = "withdrawal_fee"  # đòi nộp phí để rút tiền
     RECOVERY_SERVICE = "recovery_service"  # "dịch vụ thu hồi tiền"
     REFUND_OTHER_ACCOUNT = "refund_other_account"  # "chuyển nhầm", hoàn sang tài khoản khác
+    IMPERSONATION = "impersonation"  # giả công an, ngân hàng, nhà mạng
+    OTP_OR_CREDENTIALS = "otp_or_credentials"  # đòi OTP, mật khẩu, thông tin thẻ
+    PHISHING_LINK = "phishing_link"
+    FAKE_LOAN = "fake_loan"
+    PRIZE = "prize"
+    OTHER = "other"
 
 
-class RuleStrength(StrEnum):
-    STRONG = "strong"
-    WEAK = "weak"
+class ScamSignal(StrEnum):
+    """Dấu hiệu LLM thấy trong tin nhắn. Dùng để giải thích, không để tính điểm."""
 
-
-class RuleHit(BaseModel):
-    rule_id: str
-    category: ScamCategory
-    strength: RuleStrength
-    start: int
-    end: int
-    matched_text: DisplayText  # văn bản của kẻ lừa: chỉ hiển thị
+    ASKS_MONEY = "asks_money"
+    ASKS_FEE_BEFORE_PAYOUT = "asks_fee_before_payout"
+    ASKS_OTP_OR_PASSWORD = "asks_otp_or_password"
+    REDIRECT_TO_OTHER_ACCOUNT = "redirect_to_other_account"
+    PROMISES_RECOVERY = "promises_recovery"
+    CLAIMS_AUTHORITY = "claims_authority"
+    URGENCY_PRESSURE = "urgency_pressure"
+    SUSPICIOUS_LINK = "suspicious_link"
+    TOO_GOOD_TO_BE_TRUE = "too_good_to_be_true"
 
 
 class RiskLevel(StrEnum):
@@ -551,10 +636,29 @@ class RiskLevel(StrEnum):
     HIGH = "high"
 
 
+class MessageVerdict(BaseModel):
+    """Đầu ra của bộ phân loại tin nhắn (LLM không công cụ)."""
+
+    risk: RiskLevel
+    categories: list[ScamCategory] = Field(default_factory=list, max_length=4)
+    signals: list[ScamSignal] = Field(default_factory=list, max_length=9)
+    advice: Annotated[str, StringConstraints(max_length=600)] = ""  # lời khuyên cho người dùng, chỉ hiển thị
+
+
+class RuleHit(BaseModel):
+    rule_id: str
+    category: ScamCategory
+    start: int
+    end: int
+    matched_text: DisplayText  # văn bản của kẻ lừa: chỉ hiển thị
+
+
 class ScamVerdict(BaseModel):
+    """Kết quả cuối cho người dùng, gộp luật sàn và LLM."""
+
     risk: RiskLevel
     categories: list[ScamCategory]
-    hits: list[RuleHit]
-    # Văn bản có dạng lời cảnh báo ("đó là lừa đảo"): luật mạnh bị hạ xuống MEDIUM.
-    warning_context: bool = False
-    source: Literal["rules", "rules+model"] = "rules"
+    hits: list[RuleHit] = Field(default_factory=list)
+    signals: list[ScamSignal] = Field(default_factory=list)
+    advice: DisplayText = ""
+    source: Literal["rules", "model", "rules+model"] = "rules"
