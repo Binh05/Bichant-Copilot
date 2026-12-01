@@ -108,3 +108,12 @@ def tool_result(
     if status is not None:
         result["status"] = status
     return {"toolResult": result}
+
+
+def neutralize_tags(untrusted: str) -> str:
+    """Đổi `<` `>` trong văn bản không tin cậy thành dấu trông giống nhưng không phải thẻ.
+
+    Prompt bọc văn bản người dùng dán vào trong một thẻ; văn bản không được tự đóng thẻ đó,
+    kể cả bằng cách lồng (`</van_</van_ban>ban>`) hay đổi hoa thường.
+    """
+    return untrusted.replace("<", "\u2039").replace(">", "\u203a")

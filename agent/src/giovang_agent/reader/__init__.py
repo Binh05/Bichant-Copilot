@@ -118,7 +118,7 @@ def build_messages(
         parts.append(content.image_from_mime(data, mime))
         sent.append(image.image_id)
     for item in texts:
-        body = item.text.strip()[:MAX_TEXT_CHARS].replace("</van_ban>", "")
+        body = content.neutralize_tags(item.text.strip()[:MAX_TEXT_CHARS])
         if not body:
             continue
         parts.append(f'Văn bản người dùng dán vào, id {item.evidence_id}:\n<van_ban id="{item.evidence_id}">\n{body}\n</van_ban>')

@@ -11,6 +11,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ValidationError
 
 from ..schemas import (
+    ContactKind,
     MAX_IMAGES_PER_CASE,
     MAX_READER_ITEMS,
     READER_TX_FIELDS,
@@ -104,6 +105,11 @@ def parse_case_reading(raw: object, *, image_ids: Iterable[str]) -> ParsedReadin
         if contact.image_id is not None and contact.image_id not in known:
             warnings.append(f"contacts[{i}].image_id")
             contact.image_id = None
+    # Tài khoản nhận tiền đã nằm trong giao dịch: liệt kê lại thành liên hệ chỉ làm tố giác bị lặp.
+    counterparties = {tx.counterparty_account.value for tx in transactions if tx.counterparty_account.value}
+    contacts = [
+        c for c in contacts if not (c.kind is ContactKind.ACCOUNT and c.value.value in counterparties)
+    ]
     reading = CaseReading(images=images, transactions=transactions, contacts=contacts)
     return ParsedReading(reading=reading, warnings=warnings)
 

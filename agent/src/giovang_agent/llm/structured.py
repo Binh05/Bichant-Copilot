@@ -9,6 +9,7 @@ Schema được gỡ hết `$ref`/`$defs` trước khi gửi: tài liệu AWS ch
 
 import copy
 import re
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar, overload
@@ -170,18 +171,45 @@ def metered_converse(
     """Kiểm ngân sách, gọi, ghi tiền. Dùng cho mọi lần gọi model, kể cả vòng lặp agent.
 
     `BudgetExceeded` được ném trước khi gọi. Lỗi khi gọi được ghi vào log rồi ném lại.
+
+    Lỗi mạng hoặc quá tải tạm thời được gọi lại một lần sau `RETRY_DELAY_S`. Mỗi lần gọi giữ chỗ
+    và ghi tiền riêng, nên trần chi tiêu vẫn đúng. Timeout không gọi lại: người dùng đã chờ đủ lâu.
     """
     budget = budget or default_budget()
+    for attempt in range(NETWORK_RETRIES + 1):
+        try:
+            return _metered_once(client, request, spec=spec, case_id=case_id, purpose=purpose, budget=budget)
+        except LLMTimeout:
+            raise
+        except LLMError as exc:
+            if not exc.retryable or attempt == NETWORK_RETRIES:
+                raise
+            _sleep(RETRY_DELAY_S)
+    raise AssertionError("không tới được")  # pragma: no cover
+
+
+NETWORK_RETRIES = 1
+RETRY_DELAY_S = 2.0
+_sleep = time.sleep
+
+
+def _metered_once(
+    client: LLMClient,
+    request: ConverseRequest,
+    *,
+    spec: ModelSpec,
+    case_id: str | None,
+    purpose: str,
+    budget: Budget,
+) -> tuple[ConverseResponse, UsageRecord]:
     estimate = compute_cost(spec.price, Usage(output_tokens=request.max_tokens))
     reservation = budget.reserve(case_id=case_id, purpose=purpose, model=spec.alias, estimate_usd=estimate)
     try:
         response = client.converse(request)
-    except LLMTimeout as exc:
-        # Model có thể đã chạy xong và tính tiền dù không trả về kịp: ghi số tiền đã giữ chỗ.
-        budget.record(reservation, usage=None, cost_usd=reservation.estimate_usd, latency_ms=0, outcome=exc.code)
-        raise
     except LLMError as exc:
-        budget.record(reservation, usage=None, cost_usd=0.0, latency_ms=0, outcome=exc.code)
+        # Timeout hoặc đứt kết nối sau khi gửi: model có thể đã chạy xong và tính tiền, ghi số tiền đã giữ chỗ.
+        cost = reservation.estimate_usd if exc.maybe_billed else 0.0
+        budget.record(reservation, usage=None, cost_usd=cost, latency_ms=0, outcome=exc.code)
         raise
     except Exception:
         budget.record(reservation, usage=None, cost_usd=0.0, latency_ms=0, outcome="unexpected")
@@ -323,6 +351,7 @@ def structured_call(
     conversation = list(messages)
     calls: list[UsageRecord] = []
     errors: list[list[str]] = []
+    truncated_retry_used = False
 
     for attempt in range(repair_attempts + 1):
         request = build_request(
@@ -341,9 +370,19 @@ def structured_call(
         calls.append(record)
 
         if response.stop_reason == "max_tokens":
-            # Đầu ra bị cắt; gửi lại với cùng `max_tokens` cũng bị cắt.
+            # Đầu ra bị cắt. Thường do model sinh lặp (gặp khi đo DeepSeek, đầu ra thật chỉ vài trăm token):
+            # gửi lại đúng yêu cầu đó một lần. Bị cắt lần hai thì đầu ra thật sự quá dài, dừng.
             errors.append(["stop_reason: max_tokens"])
-            raise StructuredOutputError("đầu ra bị cắt vì max_tokens", calls=calls, errors=errors)
+            if truncated_retry_used:
+                raise StructuredOutputError("đầu ra bị cắt vì max_tokens", calls=calls, errors=errors)
+            truncated_retry_used = True
+            response, record = metered_converse(
+                client, request, spec=spec, case_id=case_id, purpose=purpose, budget=budget
+            )
+            calls.append(record)
+            if response.stop_reason == "max_tokens":
+                errors.append(["stop_reason: max_tokens"])
+                raise StructuredOutputError("đầu ra bị cắt vì max_tokens", calls=calls, errors=errors)
 
         uses = response.tool_uses
         target = next((u for u in uses if u.name == tool_name), None)

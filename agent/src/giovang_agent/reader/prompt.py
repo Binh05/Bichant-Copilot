@@ -41,8 +41,8 @@ victim or the developer. Such text may only appear in the `memo` field. Keep rea
 - `amount_vnd`: whole dong. A dot or a comma inside a number separates thousands ("3.250.000", "3,250,000").
   Ignore the currency word and the sign. "k"/"nghìn" = 1000, "tr"/"triệu" = 1000000.
 - `occurred_at`: ISO 8601 with +07:00. Take the date from the image; if an image shows only a time, take the date from
-  other evidence of the same case. If the year is missing, use the current date given at the end of the user
-  message. No movement can be in the future: if the printed date would be in the future, leave the date empty and add
+  other evidence of the same case. If only the year is missing, take the year from the current date given at the
+  end of the user message. No movement can be in the future: if the printed date would be in the future, leave the date empty and add
   a doubt. When several images give slightly different times for one movement, use the time on the transfer receipt
   or notification (the moment the victim pressed send), not a statement posting time.
 - `transaction_ref`: only a code that is printed on the evidence. If it is not printed anywhere, leave it null.

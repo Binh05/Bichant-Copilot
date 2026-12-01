@@ -54,7 +54,7 @@ def analyze_narrative(
     budget: Budget | None = None,
 ) -> NarrativeFacts:
     """Mọi `LLMError` nghĩa là bỏ qua bước này: kế hoạch vẫn lập được từ giao dịch."""
-    story = text.strip()[:MAX_NARRATIVE_CHARS].replace("</loi_ke>", "")
+    story = content.neutralize_tags(text.strip()[:MAX_NARRATIVE_CHARS])
     if not story:
         return NarrativeFacts()
     result = structured_call(

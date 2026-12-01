@@ -31,6 +31,9 @@ class LLMError(Exception):
 
     code: str = "llm_error"
     retryable: bool = False
+    # True khi yêu cầu có thể đã tới model: lỗi xảy ra lúc chờ hoặc lúc nhận câu trả lời.
+    # Khi đó trần chi tiêu ghi số tiền đã giữ chỗ thay vì 0.
+    maybe_billed: bool = False
 
     def __init__(self, message: str = "", *, aws_code: str | None = None) -> None:
         super().__init__(message[:_MAX_ERROR_MESSAGE])
@@ -65,6 +68,7 @@ class LLMValidationError(LLMError):
 class LLMTimeout(LLMError):
     code = "timeout"
     retryable = True
+    maybe_billed = True
 
 
 class LLMUnavailable(LLMError):
@@ -72,6 +76,13 @@ class LLMUnavailable(LLMError):
 
     code = "unavailable"
     retryable = True
+
+
+class LLMConnectionLost(LLMUnavailable):
+    """Kết nối đứt sau khi yêu cầu đã gửi đi: model có thể đã chạy và tính tiền."""
+
+    code = "connection_lost"
+    maybe_billed = True
 
 
 _AWS_ERROR_MAP: dict[str, type[LLMError]] = {
@@ -116,6 +127,8 @@ def translate_error(exc: BaseException) -> LLMError:
         return LLMConfigError("thiếu vùng AWS")
     if isinstance(exc, bx.ParamValidationError):
         return LLMValidationError(str(exc))
+    if isinstance(exc, bx.ConnectionClosedError):
+        return LLMConnectionLost(type(exc).__name__)
     if isinstance(exc, (bx.EndpointConnectionError, bx.ConnectionError, bx.HTTPClientError)):
         return LLMUnavailable(type(exc).__name__)
     return LLMUnavailable(type(exc).__name__)

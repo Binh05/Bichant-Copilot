@@ -165,11 +165,15 @@ def test_text_answer_is_asked_to_use_the_tool(budget):
     assert fake.requests[1].messages[2]["content"] == [{"text": f"Answer only by calling the tool {TOOL}."}]
 
 
-def test_max_tokens_fails_fast(budget):
-    fake = FakeClient(tool_reply(TOOL, {"risk": "hi"}, stop_reason="max_tokens"), tool_reply(TOOL, VALID))
+def test_truncated_output_is_retried_once_with_same_request(budget):
+    cut = tool_reply(TOOL, {"risk": "hi"}, stop_reason="max_tokens")
+    fake = FakeClient(cut, tool_reply(TOOL, VALID))
+    assert call(fake, budget).value.risk is RiskLevel.HIGH
+    assert fake.calls == 2 and fake.requests[0].messages == fake.requests[1].messages
+    fake = FakeClient(cut, cut, tool_reply(TOOL, VALID))
     with pytest.raises(StructuredOutputError):
         call(fake, budget)
-    assert fake.calls == 1
+    assert fake.calls == 2
 
 
 def test_parse_override_is_used_instead_of_schema(budget):
@@ -222,13 +226,24 @@ def test_case_cap_stops_repair_loop(tmp_path):
     assert fake.calls == 1
 
 
-def test_client_error_is_logged_and_raised(budget):
-    fake = FakeClient(LLMThrottled("429"))
+def test_client_error_is_logged_and_raised_after_one_retry(budget):
+    fake = FakeClient(LLMThrottled("429"), LLMThrottled("429"))
     with pytest.raises(LLMThrottled):
         call(fake, budget)
-    row = json.loads(budget.log_path.read_text(encoding="utf-8"))
-    assert (row["outcome"], row["cost_usd"]) == ("throttled", 0.0)
-    assert budget.calls_for_case("case-1") == 1
+    rows = [json.loads(r) for r in budget.log_path.read_text(encoding="utf-8").splitlines()]
+    assert [(r["outcome"], r["cost_usd"]) for r in rows] == [("throttled", 0.0)] * 2
+    assert budget.calls_for_case("case-1") == 2
+
+
+def test_transient_error_then_success_returns_result(budget):
+    from giovang_agent.llm import LLMAccessDenied
+
+    fake = FakeClient(LLMThrottled("429"), tool_reply(TOOL, VALID))
+    assert call(fake, budget).value is not None and fake.calls == 2
+    fake = FakeClient(LLMAccessDenied("no"))
+    with pytest.raises(LLMAccessDenied):
+        call(fake, budget)
+    assert fake.calls == 1  # lỗi quyền không gọi lại
 
 
 def test_missing_model_id_fails_before_call(budget, monkeypatch):

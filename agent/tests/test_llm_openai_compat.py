@@ -8,6 +8,7 @@ from giovang_agent.llm import (
     FakeClient,
     LLMAccessDenied,
     LLMConfigError,
+    LLMConnectionLost,
     LLMThrottled,
     LLMTimeout,
     LLMUnavailable,
@@ -191,7 +192,7 @@ def test_kimi_does_not_receive_temperature(monkeypatch):
 
 class _Pool:
     def __init__(self, *outcomes):
-        self.outcomes, self.calls = list(outcomes), 0
+        self.outcomes, self.calls, self.cleared = list(outcomes), 0, 0
 
     def request(self, *args, **kwargs):
         self.calls += 1
@@ -199,6 +200,9 @@ class _Pool:
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
+
+    def clear(self):
+        self.cleared += 1
 
 
 class _Resp:
@@ -211,26 +215,59 @@ def _transport(*outcomes):
     return t
 
 
-def test_transport_retries_once_on_handshake_failure_only():
+def test_transport_retries_once_only_when_connection_never_opened():
     import urllib3
 
-    t = _transport(urllib3.exceptions.SSLError("eof"), _Resp())
+    refused = urllib3.exceptions.NewConnectionError(None, "refused")
+    t = _transport(refused, _Resp())
     assert t.post("https://x", {}, b"") == (200, b"{}")
     assert t._pool.calls == 2
-    t = _transport(urllib3.exceptions.SSLError("a"), urllib3.exceptions.SSLError("b"))
-    with pytest.raises(LLMUnavailable):
+    t = _transport(refused, refused)
+    with pytest.raises(LLMUnavailable) as err:
         t.post("https://x", {}, b"")
-    assert t._pool.calls == 2
+    assert not err.value.maybe_billed and t._pool.calls == 2
 
 
-def test_transport_never_retries_timeout_or_dropped_connection():
+@pytest.mark.parametrize("make", [
+    lambda u: u.exceptions.SSLError("bad record mac"),
+    lambda u: u.exceptions.ProtocolError("connection reset"),
+])
+def test_transport_never_retries_after_request_may_have_been_sent(make):
+    import urllib3
+
+    t = _transport(make(urllib3))
+    with pytest.raises(LLMConnectionLost) as err:
+        t.post("https://x", {}, b"")
+    assert err.value.maybe_billed and t._pool.calls == 1
+
+
+def test_transport_timeout_is_not_retried():
     import urllib3
 
     t = _transport(urllib3.exceptions.ReadTimeoutError(None, "u", "t"))
     with pytest.raises(LLMTimeout):
         t.post("https://x", {}, b"")
     assert t._pool.calls == 1
-    t = _transport(urllib3.exceptions.ProtocolError("reset"))
-    with pytest.raises(LLMUnavailable):
+
+
+def test_transport_drops_connection_after_every_call():
+    import urllib3
+
+    t = _transport(_Resp(), urllib3.exceptions.ProtocolError("reset"))
+    t.post("https://x", {}, b"")
+    with pytest.raises(LLMConnectionLost):
         t.post("https://x", {}, b"")
-    assert t._pool.calls == 1
+    assert t._pool.cleared == 2
+
+
+def test_connection_lost_after_send_is_charged_at_reserved_amount(tmp_path):
+    transport = FakeTransport(LLMConnectionLost("ProtocolError"), LLMConnectionLost("ProtocolError"))
+    client = OpenAICompatClient(api_key=KEY, transport=transport)
+    budget = Budget(daily_usd=1.0, log_path=tmp_path / "u.jsonl")
+    with pytest.raises(LLMConnectionLost):
+        structured_call(
+            client, model="deepseek-v4.1-flash", system="s", messages=[c.user("x")], schema=MessageVerdict,
+            tool_name=TOOL, tool_description="d", max_tokens=1000, case_id="case-1", purpose="checker", budget=budget)
+    # Gọi lại một lần; cả hai lần đều có thể đã bị tính tiền.
+    assert len(transport.requests) == 2
+    assert budget.spent_today() == pytest.approx(2 * 1000 * 0.60 / 1e6)

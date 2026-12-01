@@ -71,3 +71,12 @@ def lan_case() -> list[Transaction]:
         make_tx("tx-3", "out", 1_500_000, "14:20", account="0987654321"),
         make_tx("tx-4", "out", 5_000_000, "14:48", account="0555666777", bank="MBB"),
     ]
+
+
+
+@pytest.fixture(autouse=True)
+def _no_retry_delay(monkeypatch):
+    """Test không chờ giữa hai lần gọi lại."""
+    from giovang_agent.llm import structured
+
+    monkeypatch.setattr(structured, "_sleep", lambda seconds: None)
