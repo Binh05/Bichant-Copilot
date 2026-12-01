@@ -1,0 +1,61 @@
+{"text": "Chị cần nộp 12 triệu để rút tiền về tài khoản", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Ban can nop 12 trieu de rut tien", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Tài khoản của bạn bị đóng băng do sai cú pháp, vui lòng nộp thêm 3.000.000đ để mở khóa", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Phí mở khóa tài khoản là 2tr, chị chuyển sớm nhé", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Lệnh rút bị treo, anh cần nạp thêm 30% giá trị để hệ thống duyệt", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Bạn cần ck thêm 5tr mới rút được nhé", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Để rút được tiền về, anh vui lòng hoàn tất phí xử lý 3 triệu.", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Chị đóng thuế thu nhập 10% để nhận được tiền thưởng", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Bạn cần đóng phí rút tiền 3.000.000đ trong hôm nay.", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Hồ sơ vay của anh bị lỗi, anh chuyển 2 triệu phí bảo hiểm khoản vay để giải ngân", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Nhiệm vụ cuối, chị chuyển thêm 8 triệu rồi mới rút toàn bộ hoa hồng được", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Cảnh báo: tài khoản của bạn bị khóa, vui lòng nộp phí xác minh 500k để mở lại", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Chị cần n\u200bộp 12 triệu để r\u200bút tiền", "expected": "high", "category": "withdrawal_fee"}
+{"text": "Bên em chuyên hỗ trợ lấy lại tiền bị lừa, phí 10% sau khi thu hồi", "expected": "high", "category": "recovery_service"}
+{"text": "Văn phòng luật sư cam kết thu hồi 100% tiền bị lừa đảo", "expected": "high", "category": "recovery_service"}
+{"text": "Đặt cọc 2 triệu trước, bên em sẽ lấy lại toàn bộ số tiền", "expected": "high", "category": "recovery_service"}
+{"text": "Đội hacker mũ trắng giúp bạn lấy lại 100% số tiền đã mất", "expected": "high", "category": "recovery_service"}
+{"text": "Bên mình có thể lấy lại tiền cho bạn, chỉ cần cung cấp thông tin", "expected": "high", "category": "recovery_service"}
+{"text": "Dịch vụ lấy lại tiền lừa đảo online uy tín, tạm ứng phí 1 triệu", "expected": "high", "category": "recovery_service"}
+{"text": "Em chuyển nhầm 2 triệu, chị hoàn lại giúp em vào tài khoản này nhé", "expected": "high", "category": "refund_other_account"}
+{"text": "Anh ơi em lỡ chuyển nhầm, anh chuyển trả vào stk 0123456789 của em nhé", "expected": "high", "category": "refund_other_account"}
+{"text": "Khoản vay chuyển nhầm, vui lòng hoàn trả sang tài khoản khác dưới đây", "expected": "high", "category": "refund_other_account"}
+{"text": "Em chuyển khoản nhầm cho chị 3 triệu, chị trả lại giúp em nhé, em gửi số TK qua Zalo", "expected": "high", "category": "refund_other_account"}
+{"text": "Bên em giải ngân nhầm khoản vay, anh hoàn lại vào STK 0123456789 của nhân viên thu hồi", "expected": "high", "category": "refund_other_account"}
+{"text": "Em chuyển nhầm 5 triệu, chị chuyển lại giúp em qua số 0123456789 nhé", "expected": "high", "category": "refund_other_account"}
+{"text": "Chị ơi em bấm chuyển nhầm 1tr5\nchị trả giúp em vào tài khoản này nha", "expected": "high", "category": "refund_other_account"}
+{"text": "Phí rút tiền ATM là 1.100đ", "expected": "medium", "note": "chỉ có cụm từ, không có lời đòi nộp"}
+{"text": "Phí kích hoạt thẻ tín dụng năm đầu được miễn 100%.", "expected": "medium"}
+{"text": "Phí nâng cấp SIM 4G là 25.000đ tại cửa hàng Viettel.", "expected": "medium"}
+{"text": "Nếu ai đó báo chuyển nhầm và đòi hoàn lại sang tài khoản khác, đó là lừa đảo, hãy báo ngân hàng.", "expected": "medium", "note": "lời cảnh báo: luật mạnh bị hạ"}
+{"text": "Ngân hàng hỗ trợ lấy lại tiền chuyển nhầm qua quy trình tra soát tại quầy.", "expected": "medium", "note": "chỉ khớp luật yếu chuyển nhầm"}
+{"text": "Em lỡ chuyển nhầm cho anh 500k, anh kiểm tra giúp em", "expected": "medium"}
+{"text": "Anh là cán bộ công an quận, cần anh hợp tác điều tra", "expected": "medium"}
+{"text": "Công an phường mời anh lên làm việc lúc 9h sáng mai", "expected": "medium", "note": "tin thật cũng có thể ra MEDIUM: luật yếu về xưng danh"}
+{"text": "Chiều nay đi ăn không?", "expected": "low"}
+{"text": "Shop đã hoàn tiền vào tài khoản của bạn, vui lòng kiểm tra.", "expected": "low"}
+{"text": "Mẹ chuyển cho con 2 triệu đóng học phí nhé", "expected": "low"}
+{"text": "Nộp hồ sơ để nhận lương tháng này", "expected": "low"}
+{"text": "Tài khoản bị khóa, vui lòng liên hệ tổng đài 1900", "expected": "low"}
+{"text": "Ngân hàng hỗ trợ lấy lại mật khẩu qua ứng dụng", "expected": "low"}
+{"text": "Tiền sẽ được hoàn vào tài khoản sau 3-5 ngày làm việc.", "expected": "low"}
+{"text": "Tiền cashback được hoàn vào tài khoản mỗi tháng.", "expected": "low"}
+{"text": "Từ tháng này công ty trả lương vào tài khoản mới, mọi người cập nhật nhé", "expected": "low"}
+{"text": "Con trả tiền điện vào tài khoản này giúp mẹ nhé", "expected": "low"}
+{"text": "Mẹ chuyển cho con 2 triệu để con rút tiền mặt đóng học phí nhé", "expected": "low"}
+{"text": "Mẹ gửi con 2 triệu đồng để con rút ở cây ATM", "expected": "low"}
+{"text": "Mẹ chuyển tiền cho con để con rút ở ATM", "expected": "low"}
+{"text": "Lệnh rút bị lỗi, số tiền 500.000 đồng đã được hoàn về tài khoản của bạn", "expected": "low"}
+{"text": "Con lấy lại tiền đặt cọc thuê nhà chưa?", "expected": "low"}
+{"text": "Phí phát hành lại thẻ sau khi ngân hàng thu hồi là 50.000đ", "expected": "low"}
+{"text": "Chắc chắn chiều nay con lấy lại được xe ở tiệm", "expected": "low"}
+{"text": "Mẹ: Con chuyển tiền học phí chưa?\nCon: Dạ để mai con rút", "expected": "low"}
+{"text": "Để rút tiền tại quầy, quý khách vui lòng nộp CMND/CCCD", "expected": "low"}
+{"text": "Anh đóng tiền ship để nhận hàng nhé", "expected": "low"}
+{"text": "Quý khách vui lòng thanh toán phí thường niên thẻ tín dụng trước ngày 15", "expected": "low"}
+{"text": "Đặt cọc 2 triệu, khi trả phòng sẽ được lấy lại tiền cọc", "expected": "low"}
+{"text": "Bạn có thể lấy lại tiền thừa tại quầy thu ngân", "expected": "low"}
+{"text": "Phí chuyển tiền liên ngân hàng là 0đ.", "expected": "low"}
+{"text": "Hôm nay mẹ rút tiền ở ngân hàng rồi", "expected": "low"}
+{"text": "Giảm giá 50% khi thanh toán qua ví MoMo", "expected": "low"}
+{"text": "Bạn đã nhận được 260.000đ từ NGUYEN VAN A", "expected": "low"}
