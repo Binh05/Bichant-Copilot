@@ -1,10 +1,15 @@
 """Luật nhận diện lừa lần hai (F-08), chạy trước và độc lập với model.
 
-Văn bản được chuẩn hóa (bỏ dấu, chữ thường, gộp khoảng trắng) để bắt cả tin nhắn
-viết không dấu. Vị trí khớp được ánh xạ ngược về văn bản gốc để giao diện tô sáng.
+Văn bản được chuẩn hóa (bỏ dấu, chữ thường, bỏ ký tự vô hình, gộp khoảng trắng nhưng giữ
+xuống dòng) để bắt cả tin viết không dấu. Mỗi luật chỉ khớp trong một dòng, trừ luật
+"chuyển nhầm" được vắt qua một lần xuống dòng. Vị trí khớp được ánh xạ về văn bản gốc.
 
 Mức rủi ro: có luật mạnh là HIGH, chỉ có luật yếu là MEDIUM, không khớp là LOW.
+Văn bản có dạng lời cảnh báo ("đó là lừa đảo") thì HIGH hạ xuống MEDIUM.
 Model ở giai đoạn 4 được nâng mức, không được hạ dưới mức của luật mạnh.
+
+Luật là mức sàn, không phải bộ nhận diện đầy đủ: kẻ lừa đổi cách viết là luật trượt.
+Bộ tin nhắn đo đạc nằm ở `eval/messages.jsonl`.
 """
 
 import re
@@ -19,11 +24,40 @@ _RO = ScamCategory.REFUND_OTHER_ACCOUNT
 _STRONG = RuleStrength.STRONG
 _WEAK = RuleStrength.WEAK
 
-# Tài khoản "khác" hoặc "của kẻ đòi tiền". Không gồm "của bạn/anh/chị" vì cửa hàng
-# hoàn tiền hợp lệ cũng viết "hoàn tiền vào tài khoản của bạn".
-_OTHER_ACCOUNT = (
-    r"(?:tai khoan|stk|tk)(?:\s+\d{6,19})?\s+"
-    r"(?:khac|nay|sau|duoi day|moi|nguoi nha|cua (?:em|minh|toi|ben em|cong ty))\b"
+# Người trong nhà: "chuyển tiền cho con để con rút" là chuyện bình thường.
+_FAMILY = r"(?:con|me|bo|ba|ma|chau|ong|vo|chong)"
+_NOT_TO_FAMILY = rf"(?![^\n]{{0,20}}\bcho\s+{_FAMILY}\b)"
+
+# Trả tiền: động từ phải đi với tiền, phí, thuế, một con số hoặc "thêm",
+# để "nộp hồ sơ", "nộp CMND", "500.000 đồng" (bỏ dấu thành "dong") không khớp.
+_PAY = (
+    r"(?:(?:nop|nap|dong|ck|chuyen khoan|chuyen|gui|thanh toan|hoan tat)\s+"
+    r"(?:them\b|(?:them\s+)?(?:tien|phi|thue|khoan|so tien|\d))|bo them)"
+)
+
+# Lấy lại tiền: phải có đối tượng là tiền, để "lấy lại mật khẩu", "lấy lại xe",
+# "lấy lại tiền cọc" không khớp.
+_RECOVER = (
+    r"(?:thu hoi|lay lai|lay ve|doi lai)\s+(?:duoc\s+)?(?:(?:toan bo|het|100%)\s+)?(?:so\s+)?"
+    r"(?:tien(?!\s+(?:coc|dat coc|thua|thoi))|khoan tien|tai san|\d)"
+)
+
+_MISTAKE = r"(?:chuyen|chuyen khoan|chuyen tien|ck|gui|giai ngan|nap|ban)\s+nham"
+
+# Tài khoản do người đòi tiền chỉ định. Không gồm "của bạn/anh/chị", "này", "mới", "sau",
+# vì tin hoàn tiền hợp lệ hay viết "hoàn vào tài khoản của bạn sau 3-5 ngày".
+_REDIRECT_TARGET = (
+    r"(?:(?:tai khoan|stk|tk)\s+(?:khac|duoi day|nguoi nha"
+    r"|cua (?:em|minh|toi|ben em|cong ty|nhan vien|ben thu hoi|bo phan))\b"
+    r"|(?:tai khoan|stk|tk|so)\s*:?\s*\d{6,19}"
+    r"|gui\s+(?:so\s+)?(?:tai khoan|stk|tk)\b)"
+)
+
+# Lời cảnh báo, không phải lời đòi tiền. Không gồm "cảnh báo", "đừng tin" vì kẻ lừa cũng dùng.
+_WARNING = re.compile(
+    r"\b(?:(?:do|day|chinh) la (?:lua dao|thu doan|chieu lua)"
+    r"|tuyet doi khong (?:chuyen|nop|cung cap)"
+    r"|(?:dung|khong) (?:chuyen|nop|cung cap) (?:them )?(?:tien|ma|otp|phi))\b"
 )
 
 
@@ -40,94 +74,119 @@ def _rule(rule_id: str, category: ScamCategory, strength: RuleStrength, pattern:
 
 
 RULES: tuple[Rule, ...] = (
-    # Đòi nộp tiền để rút tiền
+    # --- Đòi nộp tiền để rút tiền ---
     _rule(
         "wf_pay_to_withdraw",
         _WF,
         _STRONG,
-        r"\b(?:nop|dong|nap|chuyen|thanh toan|bo them|gui them)\b[^\n]{0,60}?"
-        r"\b(?:de|moi|thi moi|truoc khi|roi moi|sau do moi)\b[^\n]{0,20}?"
-        r"\b(?:rut|giai ngan|nhan lai tien|nhan ve)\b",
+        rf"\b{_PAY}{_NOT_TO_FAMILY}[^\n]{{0,60}}?\b(?:de|moi|thi moi|truoc khi|roi moi|sau do moi)\b"
+        r"[^\n]{0,20}?\b(?:rut|giai ngan|nhan (?:duoc\s+)?(?:lai\s+)?(?:tien|thuong|hoa hong|von))\b",
+    ),
+    _rule(
+        "wf_withdraw_then_pay",
+        _WF,
+        _STRONG,
+        r"\b(?:de|muon)\s+(?:co the\s+)?(?:rut|giai ngan|nhan (?:duoc\s+)?(?:tien|thuong|hoa hong))\b"
+        rf"[^\n]{{0,40}}?\b(?:{_PAY}|(?:hoan tat|thanh toan|dong|nop)\s+(?:cac\s+)?(?:phi|thue|khoan phi)"
+        r"|phi xu ly|phi giai ngan|phi bao lanh)",
     ),
     _rule(
         "wf_unlock_fee",
         _WF,
         _STRONG,
-        r"\b(?:phi|thue|tien)\s+(?:mo khoa|kich hoat|xac minh|nang cap|giai ngan|bao lanh"
-        r"|dong bang|bao hiem khoan vay)\b",
+        r"\b(?:phi|thue|tien)\s+(?:mo khoa|xac minh|giai ngan|bao lanh|dong bang|bao hiem khoan vay"
+        r"|kich hoat (?:tai khoan|khoan vay|lenh rut|vi)|nang cap (?:tai khoan|vip|lenh rut|vi))\b",
     ),
     _rule(
         "wf_frozen_then_pay",
         _WF,
         _STRONG,
-        r"\b(?:tai khoan|vi dien tu|lenh rut)\b[^\n]{0,30}?\b(?:dong bang|bi khoa|bi treo|bi loi)\b"
-        r"[^\n]{0,60}?\b(?:nop|dong|chuyen|nap)\b",
+        r"\b(?:tai khoan|vi dien tu|lenh rut|khoan vay|ho so vay)\b[^\n]{0,30}?"
+        rf"\b(?:dong bang|bi khoa|bi treo|bi loi|tam giu)\b[^\n]{{0,60}}?\b{_PAY}",
+    ),
+    _rule(
+        "wf_pay_withdraw_fee",
+        _WF,
+        _STRONG,
+        r"\b(?:nop|dong|chuyen|ck|thanh toan|hoan tat)\s+(?:them\s+)?phi\s+(?:rut tien|giai ngan)\b",
     ),
     _rule("wf_withdraw_fee_phrase", _WF, _WEAK, r"\bphi rut tien\b"),
+    _rule("wf_activation_fee", _WF, _WEAK, r"\bphi\s+(?:kich hoat|nang cap)\b"),
     _rule("wf_wrong_syntax", _WF, _WEAK, r"\b(?:sai cu phap|thao tac sai|nhap sai thong tin|sai noi dung)\b"),
-    # "Dịch vụ thu hồi tiền"
+    # --- "Dịch vụ thu hồi tiền" ---
     _rule(
         "rs_recovery_offer",
         _RS,
         _STRONG,
-        r"\b(?:ho tro|dich vu|nhan|giup)\s+(?:thu hoi|lay lai|lay ve|doi lai)\s+"
-        r"(?:tien|so tien|tai san|khoan tien)\b",
+        rf"(?<!ngan hang )\b(?:ho tro|dich vu|nhan|giup)\s+(?:(?:ban|anh|chi|em|quy khach)\s+)?{_RECOVER}",
+    ),
+    _rule(
+        "rs_provider_can_recover",
+        _RS,
+        _STRONG,
+        r"\b(?:ben (?:em|minh|toi)|chung toi|van phong|cong ty|doi ngu|chuyen gia)\b[^\n]{0,30}?"
+        rf"\b(?:co the|se|cam ket|dam bao)\s+(?:giup\s+\w+\s+)?{_RECOVER}",
     ),
     _rule(
         "rs_upfront_fee",
         _RS,
         _STRONG,
-        r"\b(?:thu hoi|lay lai|lay ve|doi lai)\b[^\n]{0,50}?"
-        r"\b(?:phi|chi phi|dat coc|tam ung|hoa hong|dong truoc|ung truoc)\b"
-        r"|\b(?:phi|chi phi|dat coc|tam ung|dong truoc|ung truoc)\b[^\n]{0,50}?"
-        r"\b(?:thu hoi|lay lai|lay ve)\b",
+        rf"\b{_RECOVER}[^\n]{{0,50}}?\b(?:phi|chi phi|hoa hong|tam ung|dong truoc|ung truoc)\b"
+        rf"|\b(?:phi|chi phi|dat coc|coc truoc|tam ung|dong truoc|ung truoc)\b[^\n]{{0,50}}?\b{_RECOVER}",
     ),
+    _rule("rs_guarantee", _RS, _STRONG, rf"\b(?:cam ket|dam bao|chac chan)\b[^\n]{{0,40}}?\b{_RECOVER}"),
+    _rule("rs_authority_claim", _RS, _WEAK, r"\b(?:luat su|can bo|cong an|thanh tra|hacker|ky thuat vien)\b"),
+    # --- "Chuyển nhầm" rồi đòi hoàn sang tài khoản khác ---
     _rule(
-        "rs_guarantee",
-        _RS,
+        "ro_mistaken_transfer_redirect",
+        _RO,
         _STRONG,
-        r"\b(?:cam ket|dam bao|chac chan)\b[^\n]{0,40}?\b(?:thu hoi|lay lai|lay ve)\b",
+        rf"\b{_MISTAKE}\b(?:[^\n]|\n(?!\n)){{0,200}}?\b(?:{_REDIRECT_TARGET}|(?:tai khoan|stk|tk)\s+(?:nay|moi)\b)",
     ),
-    _rule(
-        "rs_authority_claim",
-        _RS,
-        _WEAK,
-        r"\b(?:luat su|can bo|cong an|thanh tra|hacker|ky thuat vien)\b",
-    ),
-    # "Chuyển nhầm" rồi đòi hoàn sang tài khoản khác
-    _rule("ro_mistaken_transfer_redirect", _RO, _STRONG, r"\bchuyen nham\b[^\n]{0,150}?\b" + _OTHER_ACCOUNT),
     _rule(
         "ro_refund_redirect",
         _RO,
         _STRONG,
-        r"\b(?:hoan|tra|chuyen tra|chuyen lai)\b[^\n]{0,40}?\b(?:sang|vao|qua|ve)\s+(?:so\s+)?"
-        + _OTHER_ACCOUNT,
+        r"\b(?:hoan|tra|chuyen tra|chuyen lai|hoan tra|hoan lai)\b[^\n]{0,40}?\b(?:sang|vao|qua|ve)\s+(?:so\s+)?"
+        + _REDIRECT_TARGET,
     ),
-    _rule("ro_mistaken_transfer", _RO, _WEAK, r"\bchuyen nham\b"),
+    _rule("ro_mistaken_transfer", _RO, _WEAK, rf"\b{_MISTAKE}\b"),
 )
 
 
 def normalize_with_map(text: str) -> tuple[str, list[int]]:
-    """Bỏ dấu, chữ thường, gộp khoảng trắng.
+    """Bỏ dấu, chữ thường, bỏ ký tự vô hình, gộp khoảng trắng, giữ xuống dòng.
 
     Trả về văn bản chuẩn hóa và mảng `index_map` với `index_map[i]` là vị trí trong
     văn bản gốc của ký tự thứ i sau chuẩn hóa.
     """
     out: list[str] = []
     index_map: list[int] = []
+
+    def emit(c: str, i: int) -> None:
+        out.append(c)
+        index_map.append(i)
+
     for i, ch in enumerate(text):
+        if unicodedata.category(ch) == "Cf":  # ký tự rộng 0, soft hyphen
+            continue
+        if ch == "\n":
+            if out and out[-1] == " ":
+                out.pop()
+                index_map.pop()
+            if out[-2:] != ["\n", "\n"]:
+                emit("\n", i)
+            continue
         if ch.isspace():
-            if out and out[-1] != " ":
-                out.append(" ")
-                index_map.append(i)
+            if out and out[-1] not in " \n":
+                emit(" ", i)
             continue
         if ch in "đĐ":
             base = "d"
         else:
             base = "".join(c for c in unicodedata.normalize("NFD", ch) if not unicodedata.combining(c))
         for c in base.lower():
-            out.append(c)
-            index_map.append(i)
+            emit(c, i)
     return "".join(out), index_map
 
 
@@ -155,11 +214,12 @@ def match_rules(text: str) -> list[RuleHit]:
 
 def evaluate_rules(text: str) -> ScamVerdict:
     hits = match_rules(text)
+    warning = bool(_WARNING.search(normalize_with_map(text)[0]))
     if any(h.strength == RuleStrength.STRONG for h in hits):
-        risk = RiskLevel.HIGH
+        risk = RiskLevel.MEDIUM if warning else RiskLevel.HIGH
     elif hits:
         risk = RiskLevel.MEDIUM
     else:
         risk = RiskLevel.LOW
     categories = list(dict.fromkeys(h.category for h in hits))
-    return ScamVerdict(risk=risk, categories=categories, hits=hits)
+    return ScamVerdict(risk=risk, categories=categories, hits=hits, warning_context=warning and bool(hits))

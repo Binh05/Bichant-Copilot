@@ -4,14 +4,14 @@ from datetime import datetime
 
 import pytest
 
-from giovang_agent.schemas import VN_TZ, Transaction
+from giovang_agent.schemas import VN_TZ, Question, Transaction
 
 CASE_DAY = (2026, 11, 29)
 
 
-def at(hhmm: str) -> datetime:
+def at(hhmm: str, *, day: int = CASE_DAY[2]) -> datetime:
     hour, minute = map(int, hhmm.split(":"))
-    return datetime(*CASE_DAY, hour, minute, tzinfo=VN_TZ)
+    return datetime(CASE_DAY[0], CASE_DAY[1], day, hour, minute, tzinfo=VN_TZ)
 
 
 def field(value, *, confidence: str = "high", confirmed: bool = True, source: str | None = "img-1") -> dict:
@@ -28,11 +28,13 @@ def make_tx(
     account: str | None = "0987654321",
     bank: str | None = "TCB",
     own_bank: str | None = "VCB",
+    related: bool | dict | None = True,
     confirmed: bool = True,
     confidence: str = "high",
     sources: list[str] | None = None,
-    **overrides: dict,
+    **overrides,
 ) -> Transaction:
+    """`confirmed` áp cho mọi trường, kể cả "thuộc vụ lừa". Ghi đè từng trường bằng `overrides`."""
     sources = sources or [f"img-{tx_id}"]
     src = sources[0]
 
@@ -48,10 +50,22 @@ def make_tx(
         "own_bank": f(own_bank),
         "counterparty_account": f(account),
         "counterparty_bank": f(bank),
+        "related": related
+        if isinstance(related, dict)
+        else {"value": related, "confidence": "high", "confirmed": confirmed, "source_image_id": None},
         "source_image_ids": sources,
     }
     data.update(overrides)
     return Transaction.model_validate(data)
+
+
+def no_ref() -> dict:
+    """Ảnh không có mã giao dịch, người dùng đã xác nhận là không có."""
+    return field(None, confirmed=True)
+
+
+def question(gap_code: str, qid: str = "q-1") -> Question:
+    return Question(id=qid, gap_code=gap_code, text="?", reason="?", asked_at=at("15:00"))
 
 
 @pytest.fixture
