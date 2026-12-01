@@ -17,7 +17,7 @@ load_env()  # phải chạy trước khi boto3 đọc credentials
 
 import boto3  # noqa: E402
 
-from giovang_agent.llm import BedrockClient, Budget, LLMError, content, get_model, metered_converse  # noqa: E402
+from giovang_agent.llm import Budget, LLMError, content, default_client, get_model, metered_converse  # noqa: E402
 from giovang_agent.llm.structured import build_request
 
 KEYWORDS = ("sonnet", "haiku", "opus", "kimi", "nova")
@@ -44,7 +44,7 @@ def ping(alias: str, region: str | None) -> int:
     request = build_request(spec, system="Answer with one word.", messages=[content.user("Say OK.")], max_tokens=10)
     try:
         response, record = metered_converse(
-            BedrockClient(region=region), request, spec=spec, case_id="ping", purpose="ping", budget=Budget(daily_usd=0.05)
+            default_client(region=region), request, spec=spec, case_id="ping", purpose="ping", budget=Budget(daily_usd=0.05)
         )
     except LLMError as exc:
         print(f"  LỖI {type(exc).__name__}: {exc}")

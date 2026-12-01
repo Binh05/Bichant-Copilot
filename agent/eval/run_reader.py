@@ -19,7 +19,7 @@ from giovang_agent.config import load_env, model_for
 load_env()
 
 from giovang_agent.evals.reader_eval import load_case, score_reading  # noqa: E402
-from giovang_agent.llm import BedrockClient, Budget, LLMError  # noqa: E402
+from giovang_agent.llm import Budget, LLMError, default_client  # noqa: E402
 from giovang_agent.reader import read_case  # noqa: E402
 
 ROOT = Path(__file__).parent
@@ -38,7 +38,7 @@ def main() -> int:
     args = parser.parse_args()
     args.models = args.models or [model_for("reader")]
 
-    client = BedrockClient(region=args.region)
+    client = default_client(region=args.region)
     budget = Budget(daily_usd=args.max_usd, max_calls_per_case=50)
     results = []
     for model in args.models:

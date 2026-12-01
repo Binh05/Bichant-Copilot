@@ -56,13 +56,21 @@ class Urllib3Transport:
 
     def post(self, url: str, headers: dict[str, str], body: bytes) -> tuple[int, bytes]:
         ex = self._urllib3.exceptions
-        try:
-            response = self._pool.request("POST", url, body=body, headers=headers)
-        except ex.TimeoutError as exc:
-            raise LLMTimeout(type(exc).__name__) from exc
-        except ex.HTTPError as exc:
-            raise LLMUnavailable(type(exc).__name__) from exc
-        return response.status, response.data
+        # Lỗi bắt tay (SSL) hoặc không mở được kết nối xảy ra trước khi yêu cầu được gửi,
+        # nên gọi lại một lần không bị tính phí hai lần. Timeout và ngắt giữa chừng thì không gọi lại.
+        for attempt in range(2):
+            try:
+                response = self._pool.request("POST", url, body=body, headers=headers)
+            except ex.TimeoutError as exc:
+                raise LLMTimeout(type(exc).__name__) from exc
+            except (ex.SSLError, ex.NewConnectionError) as exc:
+                if attempt == 0:
+                    continue
+                raise LLMUnavailable(type(exc).__name__) from exc
+            except ex.HTTPError as exc:
+                raise LLMUnavailable(type(exc).__name__) from exc
+            return response.status, response.data
+        raise AssertionError("không tới được")  # pragma: no cover
 
 
 # ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ from giovang_agent.llm import (
     structured_call,
     tool_reply,
 )
-from giovang_agent.llm.openai_compat import build_body, parse_response
+from giovang_agent.llm.openai_compat import Urllib3Transport, build_body, parse_response
 from giovang_agent.llm.structured import build_request
 from giovang_agent.schemas import MessageVerdict
 
@@ -187,3 +187,50 @@ def test_kimi_does_not_receive_temperature(monkeypatch):
     monkeypatch.setenv("GIOVANG_MODEL_ID_KIMI_K3", "test.kimi")
     req = build_request(get_model("kimi-k3"), system="s", messages=[c.user("x")], max_tokens=50, temperature=0.0)
     assert "temperature" not in req.to_api()["inferenceConfig"]
+
+
+class _Pool:
+    def __init__(self, *outcomes):
+        self.outcomes, self.calls = list(outcomes), 0
+
+    def request(self, *args, **kwargs):
+        self.calls += 1
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+
+class _Resp:
+    status, data = 200, b"{}"
+
+
+def _transport(*outcomes):
+    t = Urllib3Transport()
+    t._pool = _Pool(*outcomes)
+    return t
+
+
+def test_transport_retries_once_on_handshake_failure_only():
+    import urllib3
+
+    t = _transport(urllib3.exceptions.SSLError("eof"), _Resp())
+    assert t.post("https://x", {}, b"") == (200, b"{}")
+    assert t._pool.calls == 2
+    t = _transport(urllib3.exceptions.SSLError("a"), urllib3.exceptions.SSLError("b"))
+    with pytest.raises(LLMUnavailable):
+        t.post("https://x", {}, b"")
+    assert t._pool.calls == 2
+
+
+def test_transport_never_retries_timeout_or_dropped_connection():
+    import urllib3
+
+    t = _transport(urllib3.exceptions.ReadTimeoutError(None, "u", "t"))
+    with pytest.raises(LLMTimeout):
+        t.post("https://x", {}, b"")
+    assert t._pool.calls == 1
+    t = _transport(urllib3.exceptions.ProtocolError("reset"))
+    with pytest.raises(LLMUnavailable):
+        t.post("https://x", {}, b"")
+    assert t._pool.calls == 1
