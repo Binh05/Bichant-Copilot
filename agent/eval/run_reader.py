@@ -1,0 +1,77 @@
+"""So sánh model trên bộ ảnh giả lập. GỌI BEDROCK THẬT, TỐN TIỀN.
+
+Chạy từ thư mục agent:
+    $env:AWS_REGION = "us-east-1"
+    $env:GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5 = "<model id hoặc inference profile>"
+    $env:GIOVANG_MODEL_ID_GPT_6_1_TERRA = "<model id hoặc inference profile>"
+    .venv\\Scripts\\python eval\\run_reader.py --models claude-sonnet-5.5 gpt-6.1-terra
+
+Ước tính mỗi lượt (3 ca, mỗi model) dưới 0,2 USD. Kết quả ghi vào eval/results/.
+"""
+
+import argparse
+import json
+import sys
+import time
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+
+from giovang_agent.evals.reader_eval import load_case, score_reading
+from giovang_agent.llm import BedrockClient, Budget, LLMError
+from giovang_agent.reader import read_case
+
+ROOT = Path(__file__).parent
+CASES = ["lan", "noise", "inject"]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--models", nargs="+", required=True)
+    parser.add_argument("--cases", nargs="+", default=CASES)
+    parser.add_argument("--region", default=None)
+    parser.add_argument("--max-usd", type=float, default=1.0, help="giới hạn tiền cho cả lượt chạy")
+    args = parser.parse_args()
+
+    client = BedrockClient(region=args.region)
+    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=50)
+    results = []
+    for model in args.models:
+        for case in args.cases:
+            images, expected = load_case(ROOT / "images" / case)
+            started = time.perf_counter()
+            try:
+                read = read_case(client, images, model=model, case_id=f"eval-{case}", budget=budget)
+            except LLMError as exc:
+                print(f"[{model}] {case}: LỖI {type(exc).__name__}: {exc}")
+                results.append({"model": model, "case": case, "error": f"{type(exc).__name__}: {exc}"})
+                continue
+            seconds = time.perf_counter() - started
+            score = score_reading(read.reading, expected)
+            print(
+                f"[{model}] {case}: giao dịch {score.transactions_found}/{score.transactions_expected}, "
+                f"trường đúng {score.field_correct}/{score.field_checks}, thừa {score.extra_transactions}, "
+                f"không liên quan {score.unrelated_ok}/{score.unrelated_expected}, "
+                f"nghi ngờ {score.doubts_found}/{score.doubts_expected}, liên hệ {score.contacts_found}/{score.contacts_expected}, "
+                f"thiệt hại {'đúng' if score.loss_ok else 'SAI'} ({score.loss_read}), "
+                f"{read.attempts} lần gọi, {read.cost_usd:.4f} USD, {seconds:.1f}s"
+            )
+            for problem in score.problems:
+                print(f"    - {problem}")
+            if read.warnings:
+                print(f"    cảnh báo schema: {read.warnings}")
+            results.append({
+                "model": model, "case": case, "seconds": round(seconds, 2), "cost_usd": read.cost_usd,
+                "attempts": read.attempts, "warnings": read.warnings, "score": asdict(score),
+            })
+
+    out_dir = ROOT / "results"
+    out_dir.mkdir(exist_ok=True)
+    out = out_dir / f"reader-{datetime.now():%Y%m%d-%H%M%S}.json"
+    out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nTổng tiền: {budget.spent_today():.4f} USD. Kết quả: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
