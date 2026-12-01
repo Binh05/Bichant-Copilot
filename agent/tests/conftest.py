@@ -28,18 +28,19 @@ def make_tx(
     account: str | None = "0987654321",
     bank: str | None = "TCB",
     own_bank: str | None = "VCB",
-    related: bool | dict | None = True,
+    role: str | dict | None = None,
     confirmed: bool = True,
     confidence: str = "high",
     sources: list[str] | None = None,
     **overrides,
 ) -> Transaction:
-    """`confirmed` áp cho mọi trường, kể cả "thuộc vụ lừa". Ghi đè từng trường bằng `overrides`."""
+    """`confirmed` áp cho mọi trường kể cả vai trò. Vai trò mặc định theo chiều giao dịch."""
     sources = sources or [f"img-{tx_id}"]
-    src = sources[0]
+    if role is None and direction is not None:
+        role = "scam_transfer" if direction == "out" else "bait_received"
 
     def f(value):
-        return field(value, confidence=confidence, confirmed=confirmed, source=src)
+        return field(value, confidence=confidence, confirmed=confirmed, source=sources[0])
 
     data = {
         "id": tx_id,
@@ -50,18 +51,11 @@ def make_tx(
         "own_bank": f(own_bank),
         "counterparty_account": f(account),
         "counterparty_bank": f(bank),
-        "related": related
-        if isinstance(related, dict)
-        else {"value": related, "confidence": "high", "confirmed": confirmed, "source_image_id": None},
+        "role": role if isinstance(role, dict) else f(role),
         "source_image_ids": sources,
     }
     data.update(overrides)
     return Transaction.model_validate(data)
-
-
-def no_ref() -> dict:
-    """Ảnh không có mã giao dịch, người dùng đã xác nhận là không có."""
-    return field(None, confirmed=True)
 
 
 def question(gap_code: str, qid: str = "q-1") -> Question:

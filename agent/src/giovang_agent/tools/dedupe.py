@@ -1,26 +1,29 @@
-"""Ảnh trùng và giao dịch trùng.
+"""Ảnh trùng và bản ghi cùng mã giao dịch.
 
-Một lần chuyển tiền thường xuất hiện trên nhiều ảnh (biên lai, tin báo số dư, sao kê).
-Nếu không xử lý, tiền bị tính nhiều lần. Có hai trường hợp:
-
-- Cùng mã giao dịch: luôn gộp thành một bản ghi, vì mã do ngân hàng cấp là duy nhất.
-  Trường nào khác nhau được ghi vào `conflicting_fields` để hỏi lại.
-- Không có mã để phân biệt: không tự gộp. Các bản ghi giống nhau được gom thành cụm
-  nghi trùng. Cho đến khi người dùng trả lời, chỉ bản ghi chính của cụm được tính tiền.
+Phần nhận ra "hai ảnh là cùng một lần chuyển" do bộ đọc (LLM) làm khi nhìn cả vụ.
+Code chỉ giữ hai quy tắc không cần phán đoán:
+- Cùng nội dung ảnh (SHA-256) là ảnh trùng.
+- Cùng mã giao dịch là một giao dịch, vì mã do ngân hàng cấp là duy nhất. Lưới an toàn này
+  bắt trường hợp bộ đọc tách một giao dịch thành hai dòng, hoặc ảnh được tải lên ở hai lần.
 """
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from datetime import timedelta
 
-from ..schemas import EXTRACTED_TX_FIELDS, Confidence, Evidence, Extracted, Gap, GapKind, Transaction
+from ..schemas import (
+    EXTRACTED_TX_FIELDS,
+    Confidence,
+    Evidence,
+    Extracted,
+    Gap,
+    GapKind,
+    Transaction,
+    TxRole,
+)
 
-# Cùng mã giao dịch: giờ lệch trong mức này coi là khớp (biên lai và sao kê hay lệch vài giây).
 TIME_TOLERANCE = timedelta(minutes=2)
-# Không có mã: hai bản ghi cùng chiều, cùng số tiền, cách nhau trong mức này thì nghi trùng.
-NEAR_DUPLICATE_WINDOW = timedelta(minutes=10)
 
-# Các trường phải khớp giữa những bản ghi cùng mã; khác nhau thì hỏi lại.
 CONFLICT_FIELDS: tuple[str, ...] = (
     "direction",
     "amount_vnd",
@@ -28,6 +31,7 @@ CONFLICT_FIELDS: tuple[str, ...] = (
     "occurred_at",
     "own_bank",
     "counterparty_bank",
+    "role",
 )
 
 _CONFIDENCE_RANK = {Confidence.LOW: 0, Confidence.MEDIUM: 1, Confidence.HIGH: 2}
@@ -39,7 +43,6 @@ def ref_key(tx: Transaction) -> str | None:
 
 
 def values_disagree(field_name: str, values: Sequence) -> bool:
-    """So sánh các giá trị đã có của cùng một trường. Thời gian được lệch tối đa 2 phút."""
     present = [v for v in values if v is not None]
     if len(present) < 2:
         return False
@@ -65,43 +68,52 @@ def find_duplicate_images(evidence: Iterable[Evidence]) -> list[Gap]:
     ]
 
 
-# ---------------------------------------------------------------------------
-# Cùng mã giao dịch
-# ---------------------------------------------------------------------------
+def _rank(field: Extracted, index: int) -> tuple:
+    return (field.confirmed, field.value is not None, _CONFIDENCE_RANK[field.confidence], -index)
 
 
 def _best(fields: list[Extracted]) -> Extracted:
-    """Ưu tiên trường đã xác nhận, rồi trường có giá trị, rồi mức chắc chắn cao, rồi bản ghi đầu."""
-    ranked = sorted(
-        enumerate(fields),
-        key=lambda item: (
-            item[1].confirmed,
-            item[1].value is not None,
-            _CONFIDENCE_RANK[item[1].confidence],
-            -item[0],
-        ),
-        reverse=True,
-    )
-    return ranked[0][1]
+    return max(enumerate(fields), key=lambda item: _rank(item[1], item[0]))[1]
 
 
-def _unique(values: Iterable[str]) -> list[str]:
-    return list(dict.fromkeys(values))
+def _earliest_time(fields: list[Extracted]) -> Extracted:
+    """Tiền đi lúc bấm lệnh: biên lai ghi giờ sớm hơn sao kê. Giờ đã xác nhận luôn thắng."""
+    confirmed = [f for f in fields if f.confirmed and f.value is not None]
+    if confirmed:
+        return _best(confirmed)
+    present = [f for f in fields if f.value is not None]
+    if not present:
+        return _best(fields)
+    return min(present, key=lambda f: f.value)
+
+
+def _merged_role(fields: list[Extracted]) -> Extracted:
+    """Một bản sao bị bỏ chọn không được làm mất cả giao dịch: ưu tiên vai trò được tính tiền."""
+    counted = [f for f in fields if f.value in (TxRole.SCAM_TRANSFER, TxRole.BAIT_RECEIVED)]
+    candidates = counted or [f for f in fields if f.value != TxRole.DUPLICATE] or fields
+    return _best(candidates)
 
 
 def _merge_group(group: list[Transaction]) -> Transaction:
-    updates: dict = {
-        name: _best([getattr(tx, name) for tx in group]).model_copy() for name in EXTRACTED_TX_FIELDS
-    }
+    updates: dict = {}
+    for name in EXTRACTED_TX_FIELDS:
+        fields = [getattr(tx, name) for tx in group]
+        if name == "occurred_at":
+            chosen = _earliest_time(fields)
+        elif name == "role":
+            chosen = _merged_role(fields)
+        else:
+            chosen = _best(fields)
+        updates[name] = chosen.model_copy()
+
     conflicts = [
-        name for name in CONFLICT_FIELDS if values_disagree(name, [getattr(tx, name).value for tx in group])
+        name
+        for name in CONFLICT_FIELDS
+        if name != "role" and values_disagree(name, [getattr(tx, name).value for tx in group])
     ]
-    updates["conflicting_fields"] = _unique([*conflicts, *(f for tx in group for f in tx.conflicting_fields)])
-    updates["source_image_ids"] = _unique(s for tx in group for s in tx.source_image_ids)
-    merged_ids = {tx.id for tx in group}
-    updates["not_duplicate_of"] = _unique(
-        i for tx in group for i in tx.not_duplicate_of if i not in merged_ids
-    )
+    updates["conflicting_fields"] = list(dict.fromkeys([*conflicts, *(f for tx in group for f in tx.conflicting_fields)]))
+    updates["source_image_ids"] = list(dict.fromkeys(s for tx in group for s in tx.source_image_ids))
+    updates["reader_doubts"] = [d for tx in group for d in tx.reader_doubts][:8]
     return group[0].model_copy(update=updates)
 
 
@@ -119,101 +131,3 @@ def merge_transactions(transactions: Iterable[Transaction]) -> list[Transaction]
             groups[key] = [tx]
             ordered.append(groups[key])
     return [group[0] if len(group) == 1 else _merge_group(group) for group in ordered]
-
-
-# ---------------------------------------------------------------------------
-# Không có mã: cụm nghi trùng
-# ---------------------------------------------------------------------------
-
-
-def is_active(tx: Transaction) -> bool:
-    """Giao dịch còn nằm trong vụ: chưa bị đánh dấu trùng, chưa bị nói là không liên quan."""
-    return tx.duplicate_of is None and tx.related.value is not False
-
-
-def _maybe_same(a: Transaction, b: Transaction) -> bool:
-    if a.id in b.not_duplicate_of or b.id in a.not_duplicate_of:
-        return False
-    ra, rb = ref_key(a), ref_key(b)
-    if ra is not None and rb is not None:
-        return ra == rb  # khác mã là hai giao dịch; cùng mã mà chưa gộp thì coi là trùng
-    if a.direction.value is None or a.direction.value != b.direction.value:
-        return False
-    if a.amount_vnd.value is None or a.amount_vnd.value != b.amount_vnd.value:
-        return False
-    acc_a, acc_b = a.counterparty_account.value, b.counterparty_account.value
-    if acc_a is not None and acc_b is not None and acc_a != acc_b:
-        return False
-    ta, tb = a.occurred_at.value, b.occurred_at.value
-    if ta is not None and tb is not None and abs(ta - tb) > NEAR_DUPLICATE_WINDOW:
-        return False
-    return True
-
-
-def possible_duplicate_clusters(transactions: Iterable[Transaction]) -> list[list[Transaction]]:
-    """Gom các bản ghi có thể là cùng một giao dịch. Mỗi cụm có ít nhất 2 bản ghi."""
-    txs = [tx for tx in transactions if is_active(tx)]
-    parent = list(range(len(txs)))
-
-    def find(i: int) -> int:
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for i in range(len(txs)):
-        for j in range(i + 1, len(txs)):
-            if _maybe_same(txs[i], txs[j]):
-                parent[find(j)] = find(i)
-
-    clusters: dict[int, list[Transaction]] = defaultdict(list)
-    for i, tx in enumerate(txs):
-        clusters[find(i)].append(tx)
-    return [members for _, members in sorted(clusters.items()) if len(members) > 1]
-
-
-def cluster_primary(cluster: Sequence[Transaction]) -> Transaction:
-    """Bản ghi được tính tiền trong lúc chờ trả lời: có mã, đã xác nhận, có giờ, xuất hiện trước."""
-    return max(
-        enumerate(cluster),
-        key=lambda item: (
-            ref_key(item[1]) is not None,
-            item[1].amount_vnd.confirmed,
-            item[1].occurred_at.value is not None,
-            -item[0],
-        ),
-    )[1]
-
-
-def unresolved_duplicate_ids(transactions: Iterable[Transaction]) -> set[str]:
-    """Id các bản ghi phụ trong cụm nghi trùng: tạm không tính tiền."""
-    ids: set[str] = set()
-    for cluster in possible_duplicate_clusters(transactions):
-        primary = cluster_primary(cluster)
-        ids.update(tx.id for tx in cluster if tx.id != primary.id)
-    return ids
-
-
-# ---------------------------------------------------------------------------
-# Ghi câu trả lời của người dùng (backend gọi)
-# ---------------------------------------------------------------------------
-
-
-def mark_duplicates(
-    transactions: Iterable[Transaction], *, keep_id: str, duplicate_ids: Iterable[str]
-) -> list[Transaction]:
-    """Người dùng xác nhận các bản ghi `duplicate_ids` là cùng giao dịch với `keep_id`."""
-    dupes = set(duplicate_ids) - {keep_id}
-    return [tx.model_copy(update={"duplicate_of": keep_id}) if tx.id in dupes else tx for tx in transactions]
-
-
-def mark_distinct(transactions: Iterable[Transaction], ids: Iterable[str]) -> list[Transaction]:
-    """Người dùng xác nhận các bản ghi `ids` là những giao dịch khác nhau."""
-    group = set(ids)
-    result = []
-    for tx in transactions:
-        if tx.id in group:
-            others = _unique([*tx.not_duplicate_of, *sorted(group - {tx.id})])
-            tx = tx.model_copy(update={"not_duplicate_of": others})
-        result.append(tx)
-    return result

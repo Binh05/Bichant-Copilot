@@ -1,8 +1,11 @@
-"""Tìm chỗ thiếu và chọn câu hỏi bù (F-04).
+"""Chỗ thiếu của một vụ và giới hạn câu hỏi bù (F-04).
 
-Code quyết định thiếu gì và hỏi gì. Model chỉ viết lời cho câu hỏi đã được chọn.
-Mã chỗ thiếu chỉ chứa id do backend sinh và tên trường do code đặt, không chứa giá trị
-đọc từ ảnh, nên có thể đưa vào prompt của agent.
+Code liệt kê chỗ thiếu từ ba nguồn không cần phán đoán: trường bắt buộc còn trống hoặc
+chắc chắn thấp, bộ đọc tự báo không chắc, các ảnh cùng mã giao dịch ghi khác nhau.
+LLM chọn hỏi chỗ nào và viết lời. Code chỉ giữ giới hạn 3 câu.
+
+Mã chỗ thiếu chỉ chứa id do backend sinh và tên trường hoặc lý do dạng enum, không chứa
+giá trị đọc từ ảnh, nên có thể đưa vào prompt của agent.
 """
 
 from collections.abc import Iterable, Sequence
@@ -19,19 +22,21 @@ from ..schemas import (
     Transaction,
 )
 from ._time import is_future, require_aware
-from .dedupe import find_duplicate_images, is_active, possible_duplicate_clusters
+from .dedupe import find_duplicate_images
+from .money import is_in_case
 
 FIELD_SEVERITY: dict[str, int] = {
     "direction": 3,
     "amount_vnd": 3,
     "occurred_at": 3,
+    "role": 3,
     "transaction_ref": 2,
     "counterparty_account": 2,
     "counterparty_bank": 2,
     "own_bank": 2,
 }
 
-# Ba trường này không được phép "xác nhận là không có": thiếu thì không tính được tiền và hạn.
+# Không được phép "xác nhận là không có": thiếu thì không tính được tiền và hạn.
 MUST_HAVE_FIELDS: tuple[str, ...] = ("direction", "amount_vnd", "occurred_at")
 
 # Giả định G7: ngân hàng cần những trường này để tra soát giao dịch chuyển đi.
@@ -46,12 +51,11 @@ REQUIRED_BY_DIRECTION: dict[Direction, tuple[str, ...]] = {
     ),
     Direction.IN: ("amount_vnd", "occurred_at"),
 }
-REQUIRED_WHEN_DIRECTION_UNKNOWN: tuple[str, ...] = MUST_HAVE_FIELDS
 
 _KIND_ORDER = {
     GapKind.CONFLICT: 0,
-    GapKind.POSSIBLE_DUPLICATE: 1,
-    GapKind.IMPLAUSIBLE: 2,
+    GapKind.IMPLAUSIBLE: 1,
+    GapKind.UNCERTAIN: 2,
     GapKind.MISSING: 3,
     GapKind.LOW_CONFIDENCE: 4,
     GapKind.DUPLICATE_IMAGE: 5,
@@ -62,10 +66,10 @@ def _sort_key(gap: Gap) -> tuple:
     return (-gap.severity, _KIND_ORDER[gap.kind], gap.code)
 
 
-def _gap(kind: GapKind, tx: Transaction, field: str, severity: int) -> Gap:
+def _gap(kind: GapKind, tx: Transaction, field: str, severity: int, code_tail: str | None = None) -> Gap:
     return Gap(
         kind=kind,
-        code=f"{kind}:{tx.id}:{field}",
+        code=f"{kind}:{tx.id}:{code_tail or field}",
         severity=severity,
         field=field,
         transaction_ids=[tx.id],
@@ -74,15 +78,14 @@ def _gap(kind: GapKind, tx: Transaction, field: str, severity: int) -> Gap:
 
 
 def _field_gaps(tx: Transaction, now: datetime) -> list[Gap]:
-    required = REQUIRED_BY_DIRECTION.get(tx.direction.value, REQUIRED_WHEN_DIRECTION_UNKNOWN)
+    required = REQUIRED_BY_DIRECTION.get(tx.direction.value, ("direction", "amount_vnd", "occurred_at"))
     gaps: list[Gap] = []
     for name in required:
         field = getattr(tx, name)
         severity = FIELD_SEVERITY[name]
         if field.value is None:
-            # "Không có mã giao dịch" là câu trả lời hợp lệ; "không có số tiền" thì không.
             if field.confirmed and name not in MUST_HAVE_FIELDS:
-                continue
+                continue  # "không có mã giao dịch" là câu trả lời hợp lệ
             gaps.append(_gap(GapKind.MISSING, tx, name, severity))
         elif field.confirmed:
             continue
@@ -93,68 +96,57 @@ def _field_gaps(tx: Transaction, now: datetime) -> list[Gap]:
     return gaps
 
 
+def _doubt_gaps(tx: Transaction) -> list[Gap]:
+    gaps = []
+    for doubt in tx.reader_doubts:
+        field = doubt.field or "role"
+        if getattr(tx, field).confirmed:
+            continue  # người dùng đã xem và xác nhận
+        severity = FIELD_SEVERITY.get(field, 2)
+        gaps.append(_gap(GapKind.UNCERTAIN, tx, field, severity, code_tail=f"{field}:{doubt.reason}"))
+    return gaps
+
+
 def _conflict_gaps(tx: Transaction) -> list[Gap]:
-    gaps = []
-    for name in tx.conflicting_fields:
-        if getattr(tx, name).confirmed:
-            continue  # người dùng đã chọn giá trị đúng
-        severity = FIELD_SEVERITY.get(name, 2)
-        if name == "occurred_at":
-            severity = 2  # sao kê hay ghi giờ hạch toán, lệch giờ ít ảnh hưởng tiền
-        gaps.append(_gap(GapKind.CONFLICT, tx, name, severity))
-    return gaps
+    return [
+        _gap(GapKind.CONFLICT, tx, name, FIELD_SEVERITY.get(name, 2))
+        for name in tx.conflicting_fields
+        if not getattr(tx, name).confirmed
+    ]
 
 
-def _duplicate_gaps(transactions: Sequence[Transaction]) -> list[Gap]:
-    gaps = []
-    for cluster in possible_duplicate_clusters(transactions):
-        ids = [tx.id for tx in cluster]
-        gaps.append(
-            Gap(
-                kind=GapKind.POSSIBLE_DUPLICATE,
-                code=f"possible_duplicate:{'+'.join(ids)}",
-                severity=3,
-                transaction_ids=ids,
-                evidence_ids=list(dict.fromkeys(s for tx in cluster for s in tx.source_image_ids)),
-            )
-        )
-    return gaps
-
-
-def find_gaps(
-    transactions: Iterable[Transaction],
-    evidence: Iterable[Evidence] = (),
-    *,
-    now: datetime,
-) -> list[Gap]:
-    """Mọi chỗ thiếu của một vụ. Gọi sau `merge_transactions`.
-
-    Bỏ qua giao dịch đã đánh dấu trùng hoặc không liên quan.
-    """
+def find_gaps(transactions: Iterable[Transaction], evidence: Iterable[Evidence] = (), *, now: datetime) -> list[Gap]:
+    """Mọi chỗ thiếu của một vụ, gấp nhất trước. Bỏ qua dòng không liên quan hoặc bản trùng."""
     require_aware(now)
-    txs = [tx for tx in transactions if is_active(tx)]
     gaps: list[Gap] = []
-    for tx in txs:
+    for tx in transactions:
+        if not is_in_case(tx):
+            continue
         gaps.extend(_field_gaps(tx, now))
+        gaps.extend(_doubt_gaps(tx))
         gaps.extend(_conflict_gaps(tx))
-    gaps.extend(_duplicate_gaps(txs))
     gaps.extend(find_duplicate_images(evidence))
-    return sorted(gaps, key=_sort_key)
+    unique = {gap.code: gap for gap in gaps}
+    return sorted(unique.values(), key=_sort_key)
 
 
-def select_questions(
-    gaps: Iterable[Gap],
-    asked: Sequence[Question] = (),
-    *,
-    limit: int = MAX_QUESTIONS_PER_CASE,
-) -> list[Gap]:
-    """Chọn chỗ thiếu cần hỏi.
+def questions_left(asked: Sequence[Question], *, limit: int = MAX_QUESTIONS_PER_CASE) -> int:
+    return max(0, limit - len(asked))
 
-    `asked` là toàn bộ câu hỏi đã tạo cho vụ (`CaseState.questions`), kể cả câu đã trả lời
-    hoặc bỏ qua. Tổng số câu của một vụ không vượt `limit` (R4).
-    """
+
+def askable_gaps(gaps: Iterable[Gap], asked: Sequence[Question] = ()) -> list[Gap]:
+    """Chỗ thiếu LLM được chọn để hỏi: chưa hỏi, hỏi được. Rỗng khi đã hết lượt (R4)."""
+    if questions_left(asked) == 0:
+        return []
     asked_codes = {q.gap_code for q in asked}
-    remaining = max(0, limit - len(asked))
-    candidates = [g for g in gaps if g.askable and g.code not in asked_codes]
-    candidates.sort(key=_sort_key)
-    return candidates[:remaining]
+    return [g for g in gaps if g.askable and g.code not in asked_codes]
+
+
+def accept_questions(chosen_codes: Sequence[str], gaps: Iterable[Gap], asked: Sequence[Question] = ()) -> list[str]:
+    """Lớp chặn cho lựa chọn của LLM: chỉ giữ mã hợp lệ, không trùng, trong số lượt còn lại."""
+    allowed = {g.code for g in askable_gaps(gaps, asked)}
+    accepted: list[str] = []
+    for code in chosen_codes:
+        if code in allowed and code not in accepted:
+            accepted.append(code)
+    return accepted[: questions_left(asked)]

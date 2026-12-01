@@ -1,19 +1,18 @@
-"""Dòng thời gian giao dịch (F-05)."""
+"""Dòng thời gian giao dịch (F-05) và dữ kiện thời gian cho kế hoạch."""
 
 from collections.abc import Iterable
 from datetime import datetime
 
 from ..schemas import Direction, Timeline, TimelineEntry, Transaction
 from ._time import is_future, require_aware, to_vn
-from .dedupe import is_active
-from .money import counterparty_key, field_ready, select_counted
+from .money import counterparty_key, field_ready, is_in_case, select_counted
 
 
 def build_timeline(transactions: Iterable[Transaction], *, confirmed_only: bool = True) -> Timeline:
     """Sắp các giao dịch được tính tiền theo giờ, kèm số tiền ròng đã mất tính đến lúc đó.
 
     Dùng đúng tập giao dịch của `compute_damage`. Giao dịch được tính nhưng chưa có giờ
-    (hoặc giờ chưa xác nhận) nằm trong `untimed_transaction_ids`, không bị bỏ lặng lẽ.
+    (hoặc giờ chưa xác nhận) nằm trong `untimed_transaction_ids`.
     """
     counted, _ = select_counted(transactions, confirmed_only=confirmed_only)
     timed = [tx for tx in counted if field_ready(tx.occurred_at, confirmed_only=confirmed_only)]
@@ -44,7 +43,7 @@ def last_outgoing_at(
     now: datetime,
     include_unknown_direction: bool = True,
 ) -> datetime | None:
-    """Thời điểm có thể là lần chuyển tiền đi gần nhất. Dùng cho kế hoạch và điểm khẩn.
+    """Thời điểm có thể là lần chuyển tiền đi gần nhất, theo giờ Việt Nam.
 
     Dùng cả dữ liệu chưa xác nhận, vì việc gấp phải hiện trước khi người dùng xác nhận xong.
     Giao dịch chưa rõ chiều được coi là có thể chuyển đi. Giờ ở tương lai bị bỏ qua (đọc nhầm).
@@ -53,7 +52,7 @@ def last_outgoing_at(
     times = [
         tx.occurred_at.value
         for tx in transactions
-        if is_active(tx)
+        if is_in_case(tx)
         and tx.occurred_at.value is not None
         and not is_future(tx.occurred_at.value, now)
         and (
@@ -61,4 +60,4 @@ def last_outgoing_at(
             or (include_unknown_direction and tx.direction.value is None)
         )
     ]
-    return max(times, default=None)
+    return to_vn(max(times)) if times else None

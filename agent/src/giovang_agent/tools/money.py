@@ -1,16 +1,23 @@
 """Tính thiệt hại (F-05). Tiền do code tính, không do model.
 
-Một giao dịch được tính khi:
-- còn trong vụ (chưa bị đánh dấu trùng, không bị nói là không liên quan),
-- có chiều và số tiền,
-- không phải bản ghi phụ của một cụm nghi trùng chưa được trả lời,
-- ở chế độ chính thức (`confirmed_only=True`): chiều, số tiền và "thuộc vụ lừa" đã được xác nhận.
+Một giao dịch được tính khi có chiều, số tiền và vai trò thuộc `COUNTED_ROLES`.
+- Con số chính thức (`confirmed_only=True`): chiều, số tiền và vai trò đều đã được người dùng
+  xác nhận. Đây là con số duy nhất được vào hồ sơ.
+- Con số tạm tính: dùng gợi ý của bộ đọc. Vai trò chưa rõ vẫn được tính, chỉ bỏ dòng mà
+  bộ đọc hoặc người dùng đã nói là không liên quan hoặc bản trùng.
 """
 
 from collections.abc import Iterable
 
-from ..schemas import DamageSummary, Direction, ExclusionReason, Extracted, Transaction
-from .dedupe import unresolved_duplicate_ids
+from ..schemas import (
+    COUNTED_ROLES,
+    EXCLUDED_ROLES,
+    DamageSummary,
+    Direction,
+    ExclusionReason,
+    Extracted,
+    Transaction,
+)
 
 UNKNOWN_COUNTERPARTY = "unknown"
 
@@ -24,22 +31,21 @@ def field_ready(field: Extracted, *, confirmed_only: bool) -> bool:
     return field.value is not None and (field.confirmed or not confirmed_only)
 
 
-def exclusion_reason(
-    tx: Transaction, *, confirmed_only: bool, pending_duplicates: set[str]
-) -> ExclusionReason | None:
-    if tx.duplicate_of is not None:
-        return ExclusionReason.DUPLICATE
-    if tx.related.value is False:
-        return ExclusionReason.NOT_RELATED
+def is_in_case(tx: Transaction) -> bool:
+    """Dòng chưa bị bỏ khỏi vụ (không liên quan, bản trùng)."""
+    return tx.role.value not in EXCLUDED_ROLES
+
+
+def exclusion_reason(tx: Transaction, *, confirmed_only: bool) -> ExclusionReason | None:
+    if not is_in_case(tx):
+        return ExclusionReason.NOT_COUNTED
     if tx.direction.value is None or tx.amount_vnd.value is None:
         return ExclusionReason.MISSING_DATA
-    if tx.id in pending_duplicates:
-        return ExclusionReason.POSSIBLE_DUPLICATE
     if confirmed_only and not (
         tx.direction.confirmed
         and tx.amount_vnd.confirmed
-        and tx.related.confirmed
-        and tx.related.value is True
+        and tx.role.confirmed
+        and tx.role.value in COUNTED_ROLES
     ):
         return ExclusionReason.UNCONFIRMED
     return None
@@ -49,12 +55,10 @@ def select_counted(
     transactions: Iterable[Transaction], *, confirmed_only: bool
 ) -> tuple[list[Transaction], dict[str, ExclusionReason]]:
     """Tập giao dịch được tính tiền. Dùng chung cho thiệt hại, dòng thời gian và lớp chặn."""
-    txs = list(transactions)
-    pending = unresolved_duplicate_ids(txs)
     counted: list[Transaction] = []
     excluded: dict[str, ExclusionReason] = {}
-    for tx in txs:
-        reason = exclusion_reason(tx, confirmed_only=confirmed_only, pending_duplicates=pending)
+    for tx in transactions:
+        reason = exclusion_reason(tx, confirmed_only=confirmed_only)
         if reason is None:
             counted.append(tx)
         else:
@@ -68,13 +72,8 @@ def counterparty_key(tx: Transaction, *, confirmed_only: bool) -> str | None:
     return field.value if field_ready(field, confirmed_only=confirmed_only) else None
 
 
-def compute_damage(
-    transactions: Iterable[Transaction], *, confirmed_only: bool = True
-) -> DamageSummary:
-    """Thiệt hại = tổng chuyển đi - tổng nhận về của các giao dịch được tính, không âm (G5).
-
-    Mặc định là con số chính thức cho hồ sơ. `confirmed_only=False` cho con số tạm tính.
-    """
+def compute_damage(transactions: Iterable[Transaction], *, confirmed_only: bool = True) -> DamageSummary:
+    """Thiệt hại = tổng chuyển đi - tổng nhận về của các giao dịch được tính, không âm (G5)."""
     counted, excluded = select_counted(transactions, confirmed_only=confirmed_only)
     total_out = 0
     total_in = 0
@@ -98,3 +97,9 @@ def compute_damage(
         excluded_reasons=excluded,
         out_by_counterparty_vnd=out_by_counterparty,
     )
+
+
+def is_fully_confirmed(transactions: Iterable[Transaction]) -> bool:
+    """Mọi dòng còn trong vụ đều đã đủ điều kiện vào con số chính thức."""
+    _, excluded = select_counted(transactions, confirmed_only=True)
+    return all(reason == ExclusionReason.NOT_COUNTED for reason in excluded.values())
