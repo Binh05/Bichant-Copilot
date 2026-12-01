@@ -2,18 +2,22 @@
 
 Không tốn tiền khi chỉ liệt kê. Thêm --ping <bí danh> để gửi một câu rất ngắn (vài token).
 
-    $env:AWS_REGION = "us-east-1"
+Cấu hình trong agent/.env (xem .env.example). Chạy từ thư mục agent:
     .venv\\Scripts\\python eval\\check_bedrock.py
-    .venv\\Scripts\\python eval\\check_bedrock.py --ping claude-sonnet-5.5
+    .venv\\Scripts\\python eval\\check_bedrock.py --ping claude-sonnet-5.5 gpt-6.1-terra
 """
 
 import argparse
 import os
 import sys
 
-import boto3
+from giovang_agent.config import load_env
 
-from giovang_agent.llm import BedrockClient, Budget, LLMError, content, get_model, metered_converse
+load_env()  # phải chạy trước khi boto3 đọc credentials
+
+import boto3  # noqa: E402
+
+from giovang_agent.llm import BedrockClient, Budget, LLMError, content, get_model, metered_converse  # noqa: E402
 from giovang_agent.llm.structured import build_request
 
 KEYWORDS = ("sonnet", "haiku", "opus", "terra", "nova")

@@ -1,9 +1,6 @@
 """So sánh model trên bộ ảnh giả lập. GỌI BEDROCK THẬT, TỐN TIỀN.
 
-Chạy từ thư mục agent:
-    $env:AWS_REGION = "us-east-1"
-    $env:GIOVANG_MODEL_ID_CLAUDE_SONNET_5_5 = "<model id hoặc inference profile>"
-    $env:GIOVANG_MODEL_ID_GPT_6_1_TERRA = "<model id hoặc inference profile>"
+Cấu hình trong agent/.env (xem .env.example). Chạy từ thư mục agent:
     .venv\\Scripts\\python eval\\run_reader.py --models claude-sonnet-5.5 gpt-6.1-terra
 
 Ước tính mỗi lượt (3 ca, mỗi model) dưới 0,2 USD. Kết quả ghi vào eval/results/.
@@ -17,9 +14,13 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from giovang_agent.evals.reader_eval import load_case, score_reading
-from giovang_agent.llm import BedrockClient, Budget, LLMError
-from giovang_agent.reader import read_case
+from giovang_agent.config import load_env, model_for
+
+load_env()
+
+from giovang_agent.evals.reader_eval import load_case, score_reading  # noqa: E402
+from giovang_agent.llm import BedrockClient, Budget, LLMError  # noqa: E402
+from giovang_agent.reader import read_case  # noqa: E402
 
 ROOT = Path(__file__).parent
 CASES = ["lan", "noise", "inject"]
@@ -27,11 +28,12 @@ CASES = ["lan", "noise", "inject"]
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--models", nargs="+", required=True)
+    parser.add_argument("--models", nargs="+", default=None, help="mặc định: GIOVANG_READER_MODEL")
     parser.add_argument("--cases", nargs="+", default=CASES)
     parser.add_argument("--region", default=None)
     parser.add_argument("--max-usd", type=float, default=1.0, help="giới hạn tiền cho cả lượt chạy")
     args = parser.parse_args()
+    args.models = args.models or [model_for("reader")]
 
     client = BedrockClient(region=args.region)
     budget = Budget(daily_usd=args.max_usd, max_calls_per_case=50)
