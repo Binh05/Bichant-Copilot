@@ -10,11 +10,11 @@ Phần agent (người phụ trách: A) là một thư viện Python. Backend (B
 |---|---|---|
 | F-02 Tải chứng cứ | Kiểm tra ảnh trùng bằng SHA-256 | Tối đa 10 ảnh, mỗi ảnh ≤ 5 MB (B kiểm tra kích thước) |
 | F-03 Đọc và xác nhận trường | Bộ đọc ảnh cách ly: ảnh thành JSON có kiểu, kèm mức chắc chắn và ảnh nguồn. Giá trị sai định dạng chỉ làm rỗng đúng trường đó | Mỗi trường có ảnh gốc bên cạnh, sửa được, phải bấm xác nhận |
-| F-04 Hỏi bù | Code tìm trường thiếu, mâu thuẫn, cụm nghi trùng, giờ vô lý; agent diễn đạt câu hỏi | Tối đa 3 câu, mỗi câu có lý do |
-| F-05 Dòng thời gian và thiệt hại | Code tính tiền và sắp thứ tự. Một giao dịch trên nhiều ảnh chỉ tính một lần | Đúng 100% trên ca mẫu và các ca trùng, lệch giờ, dòng không liên quan |
+| F-04 Hỏi bù | Code liệt kê chỗ thiếu (trường bắt buộc, bộ đọc báo không chắc, mâu thuẫn cùng mã, giờ vô lý); agent chọn hỏi gì và viết lời | Tối đa 3 câu, mỗi câu có lý do |
+| F-05 Dòng thời gian và thiệt hại | Bộ đọc nhận ra một giao dịch trên nhiều ảnh; code gộp cùng mã và tính tiền | Đúng 100% trên ca mẫu sau khi người dùng xác nhận |
 | F-06 Hồ sơ PDF | Soạn nội dung tường trình và đơn tra soát từ trường đã xác nhận | B dựng PDF |
-| F-07 Kế hoạch xử lý | Việc cần làm theo tình huống và lời kể, có hạn | Tự cập nhật khi có chứng cứ mới: việc đã xong giữ nguyên, hạn được kéo sớm lại khi cần |
-| F-08 Chặn lừa lần hai | Luật bằng code và bộ phân loại model không công cụ | Gắn HIGH cho "nộp phí để rút tiền" (kể cả "phí rút tiền" kèm lời đòi nộp), "dịch vụ thu hồi", "chuyển nhầm rồi đòi hoàn sang tài khoản khác" trên `eval/messages.jsonl`; không gắn HIGH cho tin bình thường trong bộ đó |
+| F-07 Kế hoạch xử lý | Agent lập kế hoạch theo dữ kiện và lời kể; code bảo đảm 4 việc bắt buộc, tính hạn, lọc số điện thoại và link | Tự cập nhật khi có chứng cứ mới: việc đã xong giữ nguyên, hạn được kéo sớm lại khi cần |
+| F-08 Chặn lừa lần hai | Bộ phân loại LLM không công cụ là chính; 4 luật sàn bằng code làm mức sàn và dự phòng | Nhận ra "phí rút tiền", "dịch vụ thu hồi", "hoàn tiền sang tài khoản khác". Tỷ lệ bắt đúng và báo nhầm đo trên bộ giữ lại `eval/messages_holdout.jsonl` |
 | F-10 Hàng đợi ưu tiên | Hàm tính điểm khẩn kèm lý do | Xếp theo điểm khẩn |
 | F-12 Tóm tắt cụm, soạn đề nghị | Agent soạn, code kiểm tra số liệu | Mọi con số khớp dữ liệu cụm |
 | Nghe kể (bổ sung) | Bộ phân tích lời kể cách ly: lời kể thành `NarrativeFacts` (chỉ enum) | Kế hoạch đổi theo lời kể: lộ OTP, cài ứng dụng lạ, còn liên lạc |
@@ -41,7 +41,7 @@ Ngoài phạm vi phần agent: F-01 (checklist tĩnh, không gọi AI), dựng P
 | G2 | Agent là thư viện trong cùng repo, B gọi trực tiếp, không qua HTTP | Phải thêm một lớp API |
 | G3 | Model mặc định là Claude Haiku 5.5 trên Bedrock; chốt sau buổi thử 8 ảnh | Đổi model ID trong adapter |
 | G4 | Người dùng trả lời câu hỏi bù bằng cách sửa trường, chọn "trùng" hoặc "khác", hoặc tải thêm ảnh. Không gõ chat tự do vào agent | Phải thêm bước làm sạch câu trả lời |
-| G5 | Thiệt hại = tổng chuyển đi trừ tổng nhận về của các giao dịch **thuộc vụ lừa**, không âm. Màn xác nhận có ô "thuộc vụ lừa" cho từng giao dịch, mặc định bật | Sửa `tools/money.py` và màn xác nhận |
+| G5 | Thiệt hại = tổng chuyển đi trừ tổng nhận về của các dòng có vai trò "chuyển cho kẻ lừa" hoặc "lãi mồi", không âm. Màn xác nhận hiện ô "Tính vào thiệt hại" cho từng dòng, **mặc định theo gợi ý của bộ đọc** (dòng lương bộ đọc gắn "không liên quan" thì ô tắt sẵn) | Sửa `tools/money.py` và màn xác nhận |
 | G6 | A làm 6 ảnh giả của ca chị Lan, dùng làm dữ liệu test cho bộ đọc | Chậm giai đoạn 2 |
 | G7 | Giao dịch chuyển đi cần đủ: số tiền, thời gian, mã giao dịch, tài khoản nhận, ngân hàng nhận, ngân hàng của nạn nhân. Giao dịch nhận về chỉ cần số tiền và thời gian | Sửa `tools/gaps.py` |
 | G8 | Danh sách ngân hàng và ví cố định trong `schemas.Bank`. Không có trong danh sách thì người dùng chọn "Khác" | Thêm mã vào `Bank` |
