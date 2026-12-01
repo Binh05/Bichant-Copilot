@@ -574,57 +574,10 @@ class AgentEvent(BaseModel):
     tool: str | None = None
 
 
-class StatementSection(BaseModel):
-    heading: Annotated[str, StringConstraints(min_length=1, max_length=80)]
-    text: Annotated[str, StringConstraints(min_length=1, max_length=1500)]
-
-
-class StatementDraft(BaseModel):
-    """Bản tường trình do LLM viết. Mọi số tiền, giờ, ngày trong đó phải khớp kết quả của code."""
-
-    sections: list[StatementSection] = Field(min_length=1, max_length=6)
-
-
-class Statement(BaseModel):
-    sections: list[StatementSection]
-    source: Literal["model", "template"]  # template: code tự dựng khi model lỗi hoặc viết sai số
-
-
-class DisputeLine(BaseModel):
-    occurred_at: AwareDatetime
-    amount_vnd: int
-    counterparty_account: str | None = None
-    counterparty_bank: Bank | None = None
-    transaction_ref: str | None = None
-
-
-class DisputeForm(BaseModel):
-    """Dữ liệu cho một đơn tra soát: mỗi ngân hàng của nạn nhân một đơn. Chỉ dùng trường đã xác nhận."""
-
-    own_bank: Bank | None
-    lines: list[DisputeLine]
-    total_vnd: int
-
-
-class QuestionDraft(BaseModel):
-    gap_code: str
-    text: Annotated[str, StringConstraints(min_length=5, max_length=300)]
-    reason: Annotated[str, StringConstraints(min_length=3, max_length=200)]
-
-
-class AskQuestions(BaseModel):
-    questions: list[QuestionDraft] = Field(min_length=1, max_length=MAX_QUESTIONS_PER_CASE)
-
-
-class FinishInput(BaseModel):
-    note: Annotated[str, StringConstraints(max_length=200)] = ""
-
-
 class AgentResult(BaseModel):
     state: CaseState
     events: list[AgentEvent] = Field(default_factory=list)
     new_questions: list[Question] = Field(default_factory=list)
-    statement: Statement | None = None
 
 
 # ---------------------------------------------------------------------------

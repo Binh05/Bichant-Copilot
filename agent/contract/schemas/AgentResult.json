@@ -873,53 +873,6 @@
       "title": "ScamType",
       "type": "string"
     },
-    "Statement": {
-      "properties": {
-        "sections": {
-          "items": {
-            "$ref": "#/$defs/StatementSection"
-          },
-          "title": "Sections",
-          "type": "array"
-        },
-        "source": {
-          "enum": [
-            "model",
-            "template"
-          ],
-          "title": "Source",
-          "type": "string"
-        }
-      },
-      "required": [
-        "sections",
-        "source"
-      ],
-      "title": "Statement",
-      "type": "object"
-    },
-    "StatementSection": {
-      "properties": {
-        "heading": {
-          "maxLength": 80,
-          "minLength": 1,
-          "title": "Heading",
-          "type": "string"
-        },
-        "text": {
-          "maxLength": 1500,
-          "minLength": 1,
-          "title": "Text",
-          "type": "string"
-        }
-      },
-      "required": [
-        "heading",
-        "text"
-      ],
-      "title": "StatementSection",
-      "type": "object"
-    },
     "Transaction": {
       "properties": {
         "id": {
@@ -1336,17 +1289,6 @@
       },
       "title": "New Questions",
       "type": "array"
-    },
-    "statement": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Statement"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
     }
   },
   "required": [
