@@ -15,12 +15,15 @@ Hướng làm: LLM là phần cốt lõi; code chỉ giữ bất biến (xem `de
 Số liệu: 149 test qua, độ phủ nhánh 99%.
 
 ## Bước 1: lớp gọi LLM và bộ đọc (30/11)
-- [ ] `llm/`: Bedrock Converse, timeout, thử lại, đếm token và tiền, ngân sách, `structured_call`, `FakeClient` (subagent `llm-layer`)
-- [ ] `eval/images/`: ảnh giả lập ca chị Lan, ảnh nhiễu, ảnh lệnh ẩn, `expected.json` (subagent `test-images`)
-- [ ] `eval/messages_holdout.jsonl`: bộ tin nhắn giữ lại, viết độc lập (subagent `holdout-messages`)
-- [ ] `reader/`: chuẩn bị ảnh, prompt đọc cả vụ, gọi `CaseReading`
-- [ ] `narrative/`: lời kể thành `NarrativeFacts`
-- [ ] **Cần API:** so sánh Sonnet 5.5 và GPT-6.1 Terra trên bộ ảnh; chốt model
+- [x] `llm/`: Bedrock Converse, đếm token và tiền, ngân sách dùng chung qua file log, `structured_call`, `FakeClient` (subagent `llm-layer`)
+- [x] `eval/images/`: ảnh giả lập ca chị Lan, ảnh nhiễu, ảnh lệnh ẩn, `expected.json` (subagent `test-images`)
+- [x] `eval/messages_holdout.jsonl`: 80 tin, viết độc lập (subagent `holdout-messages`)
+- [x] `reader/`: chuẩn bị ảnh an toàn, prompt đọc cả vụ, gọi `CaseReading`
+- [x] `narrative/`: lời kể thành `NarrativeFacts`
+- [x] `eval/run_reader.py`, `eval/check_bedrock.py`, bộ chấm `evals/reader_eval.py`
+- [x] Review giai đoạn 2 (8 mục nên sửa, đã sửa). 242 test qua.
+- [ ] **Cần API:** `check_bedrock.py` lấy model id; so sánh Sonnet 5.5 và GPT-6.1 Terra trên bộ ảnh; chốt model
+- [ ] **Cần API:** xác minh giá trên trang AWS, và Claude 5.5 nhận `toolResult.status`
 
 ## Bước 2: agent (01/12)
 - [ ] Góc nhìn an toàn, công cụ agent, vòng lặp tối đa 8 bước, `advance`, `on_event`
