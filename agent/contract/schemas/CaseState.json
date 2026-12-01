@@ -1,0 +1,1223 @@
+{
+  "$defs": {
+    "Bank": {
+      "description": "Danh sách cố định. Bộ đọc không nhận ra thì để trống, người dùng chọn trong danh sách.",
+      "enum": [
+        "VCB",
+        "BIDV",
+        "CTG",
+        "AGRIBANK",
+        "TCB",
+        "MBB",
+        "ACB",
+        "VPB",
+        "TPB",
+        "STB",
+        "HDB",
+        "VIB",
+        "SHB",
+        "EIB",
+        "MSB",
+        "OCB",
+        "SCB",
+        "SEAB",
+        "LPB",
+        "NAB",
+        "ABB",
+        "BAB",
+        "VAB",
+        "KLB",
+        "NCB",
+        "PGB",
+        "SGB",
+        "BVB",
+        "CAKE",
+        "TIMO",
+        "MOMO",
+        "ZALOPAY",
+        "VNPAY",
+        "VIETTELMONEY",
+        "SHOPEEPAY",
+        "OTHER"
+      ],
+      "title": "Bank",
+      "type": "string"
+    },
+    "CaseStatus": {
+      "enum": [
+        "new",
+        "reading",
+        "needs_input",
+        "needs_review",
+        "ready",
+        "closed"
+      ],
+      "title": "CaseStatus",
+      "type": "string"
+    },
+    "Confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "Contact": {
+      "description": "Dấu vết của kẻ lừa, dùng để nối các vụ trên đồ thị. Không vào prompt của agent.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ContactKind"
+        },
+        "value": {
+          "$ref": "#/$defs/giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____1"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "Contact",
+      "type": "object"
+    },
+    "ContactChannel": {
+      "enum": [
+        "zalo",
+        "telegram",
+        "facebook",
+        "phone_call",
+        "sms",
+        "website_app",
+        "other",
+        "unknown"
+      ],
+      "title": "ContactChannel",
+      "type": "string"
+    },
+    "ContactKind": {
+      "enum": [
+        "phone",
+        "account",
+        "link",
+        "handle"
+      ],
+      "title": "ContactKind",
+      "type": "string"
+    },
+    "Direction": {
+      "enum": [
+        "out",
+        "in"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "DocType": {
+      "enum": [
+        "transfer_receipt",
+        "statement",
+        "chat",
+        "other"
+      ],
+      "title": "DocType",
+      "type": "string"
+    },
+    "DoubtReason": {
+      "description": "Lý do bộ đọc không chắc. Là enum để chữ trong ảnh không lọt vào chỗ thiếu.",
+      "enum": [
+        "cut_off",
+        "blurry",
+        "conflicting_images",
+        "unsure_same_transaction",
+        "unsure_related",
+        "other"
+      ],
+      "title": "DoubtReason",
+      "type": "string"
+    },
+    "Evidence": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "mime": {
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "text/plain"
+          ],
+          "title": "Mime",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 5242880,
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "read_status": {
+          "$ref": "#/$defs/ReadStatus",
+          "default": "pending"
+        },
+        "doc_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transaction_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "title": "Transaction Ids",
+          "type": "array"
+        },
+        "contacts": {
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "title": "Contacts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sha256",
+        "mime",
+        "size_bytes"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "EvidenceKind": {
+      "enum": [
+        "image",
+        "text"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    },
+    "Extracted_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_100000000000_____": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000000000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0), Le(le=100000000000)])]]",
+      "type": "object"
+    },
+    "Extracted_AwareDatetime_": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[AwareDatetime]",
+      "type": "object"
+    },
+    "Extracted_Bank_": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Bank]",
+      "type": "object"
+    },
+    "Extracted_Direction_": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Direction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Direction]",
+      "type": "object"
+    },
+    "Extracted_TxRole_": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TxRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[TxRole]",
+      "type": "object"
+    },
+    "Helper": {
+      "description": "Người thân làm hộ (F-14).",
+      "properties": {
+        "full_name": {
+          "maxLength": 64,
+          "pattern": "^[^\\W\\d_]+(?: [^\\W\\d_]+){0,7}$",
+          "title": "Full Name",
+          "type": "string"
+        },
+        "relationship": {
+          "maxLength": 40,
+          "title": "Relationship",
+          "type": "string"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "pattern": "^(?:\\+84|0)\\d{9,10}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        }
+      },
+      "required": [
+        "full_name",
+        "relationship"
+      ],
+      "title": "Helper",
+      "type": "object"
+    },
+    "NarrativeFacts": {
+      "description": "Kết quả phân tích lời kể của nạn nhân.\n\nBộ phân tích là một lời gọi model không có công cụ, chỉ được trả về khối này.\nToàn bộ là enum: lời kể (có thể chứa tin nhắn của kẻ lừa) không đi tiếp vào agent.",
+      "properties": {
+        "scam_type": {
+          "$ref": "#/$defs/ScamType",
+          "default": "unknown"
+        },
+        "channel": {
+          "$ref": "#/$defs/ContactChannel",
+          "default": "unknown"
+        },
+        "shared_otp_or_password": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "shared_card_details": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "installed_unknown_app": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "still_in_contact": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        }
+      },
+      "title": "NarrativeFacts",
+      "type": "object"
+    },
+    "OwnAccount": {
+      "properties": {
+        "bank": {
+          "$ref": "#/$defs/Bank"
+        },
+        "account_number": {
+          "pattern": "^\\d{6,19}$",
+          "title": "Account Number",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bank",
+        "account_number"
+      ],
+      "title": "OwnAccount",
+      "type": "object"
+    },
+    "PlanItem": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 500,
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Detail",
+          "type": "string"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        },
+        "priority": {
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "source": {
+          "default": "core",
+          "enum": [
+            "core",
+            "model"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "done": {
+          "default": false,
+          "title": "Done",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "title",
+        "priority"
+      ],
+      "title": "PlanItem",
+      "type": "object"
+    },
+    "Question": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "gap_code": {
+          "title": "Gap Code",
+          "type": "string"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "transaction_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "title": "Transaction Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 500,
+          "title": "Text",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 500,
+          "title": "Reason",
+          "type": "string"
+        },
+        "allow_upload": {
+          "default": true,
+          "title": "Allow Upload",
+          "type": "boolean"
+        },
+        "asked_at": {
+          "format": "date-time",
+          "title": "Asked At",
+          "type": "string"
+        },
+        "answered": {
+          "default": false,
+          "title": "Answered",
+          "type": "boolean"
+        },
+        "skipped": {
+          "default": false,
+          "title": "Skipped",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "gap_code",
+        "text",
+        "reason",
+        "asked_at"
+      ],
+      "title": "Question",
+      "type": "object"
+    },
+    "ReadStatus": {
+      "enum": [
+        "pending",
+        "ok",
+        "failed",
+        "not_relevant"
+      ],
+      "title": "ReadStatus",
+      "type": "string"
+    },
+    "ReaderDoubt": {
+      "properties": {
+        "field": {
+          "anyOf": [
+            {
+              "enum": [
+                "direction",
+                "amount_vnd",
+                "occurred_at",
+                "transaction_ref",
+                "own_bank",
+                "counterparty_account",
+                "counterparty_bank",
+                "role"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "reason": {
+          "$ref": "#/$defs/DoubtReason"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "ReaderDoubt",
+      "type": "object"
+    },
+    "ScamType": {
+      "enum": [
+        "task",
+        "investment",
+        "impersonation_authority",
+        "impersonation_bank",
+        "mistaken_transfer",
+        "loan",
+        "romance",
+        "shopping",
+        "job",
+        "prize",
+        "other",
+        "unknown"
+      ],
+      "title": "ScamType",
+      "type": "string"
+    },
+    "Transaction": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/Extracted_Direction_"
+        },
+        "amount_vnd": {
+          "$ref": "#/$defs/Extracted_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_100000000000_____"
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/Extracted_AwareDatetime_"
+        },
+        "transaction_ref": {
+          "$ref": "#/$defs/giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____2"
+        },
+        "own_bank": {
+          "$ref": "#/$defs/Extracted_Bank_"
+        },
+        "counterparty_account": {
+          "$ref": "#/$defs/giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____3"
+        },
+        "counterparty_bank": {
+          "$ref": "#/$defs/Extracted_Bank_"
+        },
+        "counterparty_name": {
+          "$ref": "#/$defs/giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____4"
+        },
+        "memo": {
+          "$ref": "#/$defs/giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____5"
+        },
+        "role": {
+          "$ref": "#/$defs/Extracted_TxRole_"
+        },
+        "reader_doubts": {
+          "items": {
+            "$ref": "#/$defs/ReaderDoubt"
+          },
+          "maxItems": 8,
+          "title": "Reader Doubts",
+          "type": "array"
+        },
+        "conflicting_fields": {
+          "items": {
+            "enum": [
+              "direction",
+              "amount_vnd",
+              "counterparty_account",
+              "occurred_at",
+              "own_bank",
+              "counterparty_bank",
+              "role"
+            ],
+            "type": "string"
+          },
+          "title": "Conflicting Fields",
+          "type": "array"
+        },
+        "source_image_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "title": "Source Image Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Transaction",
+      "type": "object"
+    },
+    "TriState": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "TriState",
+      "type": "string"
+    },
+    "TxRole": {
+      "description": "Vai trò của một dòng giao dịch trong vụ. Bộ đọc (LLM) gợi ý, người dùng xác nhận.",
+      "enum": [
+        "scam_transfer",
+        "bait_received",
+        "unrelated",
+        "duplicate",
+        "unclear"
+      ],
+      "title": "TxRole",
+      "type": "string"
+    },
+    "Victim": {
+      "description": "Thông tin nạn nhân để điền đơn. Người dùng tự nhập, không bao giờ vào prompt của model.",
+      "properties": {
+        "full_name": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[^\\W\\d_]+(?: [^\\W\\d_]+){0,7}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Name"
+        },
+        "id_number": {
+          "anyOf": [
+            {
+              "pattern": "^(?:\\d{9}|\\d{12})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Number"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "pattern": "^(?:\\+84|0)\\d{9,10}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "own_accounts": {
+          "items": {
+            "$ref": "#/$defs/OwnAccount"
+          },
+          "maxItems": 10,
+          "title": "Own Accounts",
+          "type": "array"
+        }
+      },
+      "title": "Victim",
+      "type": "object"
+    },
+    "giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____1": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Annotated[str, StringConstraints]]",
+      "type": "object"
+    },
+    "giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____2": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9._-]{4,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Annotated[str, StringConstraints]]",
+      "type": "object"
+    },
+    "giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____3": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{6,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Annotated[str, StringConstraints]]",
+      "type": "object"
+    },
+    "giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____4": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[^\\W\\d_]+(?: [^\\W\\d_]+){0,7}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Annotated[str, StringConstraints]]",
+      "type": "object"
+    },
+    "giovang_agent__schemas__Extracted_Annotated_str__StringConstraints____5": {
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence",
+          "default": "low"
+        },
+        "source_image_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Image Id"
+        },
+        "confirmed": {
+          "default": false,
+          "title": "Confirmed",
+          "type": "boolean"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        }
+      },
+      "title": "Extracted[Annotated[str, StringConstraints]]",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "case_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,40}$",
+      "title": "Case Id",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "consent_at": {
+      "format": "date-time",
+      "title": "Consent At",
+      "type": "string"
+    },
+    "victim": {
+      "$ref": "#/$defs/Victim"
+    },
+    "helper": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Helper"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "narrative": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NarrativeFacts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "status": {
+      "$ref": "#/$defs/CaseStatus",
+      "default": "new"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "transactions": {
+      "items": {
+        "$ref": "#/$defs/Transaction"
+      },
+      "title": "Transactions",
+      "type": "array"
+    },
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/Question"
+      },
+      "title": "Questions",
+      "type": "array"
+    },
+    "plan": {
+      "items": {
+        "$ref": "#/$defs/PlanItem"
+      },
+      "title": "Plan",
+      "type": "array"
+    },
+    "model_calls": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Model Calls",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "case_id",
+    "created_at",
+    "consent_at"
+  ],
+  "title": "CaseState",
+  "type": "object"
+}

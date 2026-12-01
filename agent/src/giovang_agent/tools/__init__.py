@@ -1,6 +1,7 @@
 """Công cụ Python thuần, không gọi model: bất biến về tiền, giờ, xác nhận và an toàn."""
 
 from .dedupe import find_duplicate_images, merge_transactions
+from .documents import build_dispute_forms, build_documents, build_evidence_list, template_statement
 from .gaps import accept_questions, askable_gaps, find_gaps, questions_left
 from .intake import parse_case_reading, to_case_records
 from .money import compute_damage, format_vnd, is_fully_confirmed, select_counted
@@ -13,6 +14,9 @@ __all__ = [
     "CORE_CODES",
     "accept_questions",
     "askable_gaps",
+    "build_dispute_forms",
+    "build_documents",
+    "build_evidence_list",
     "build_plan",
     "build_timeline",
     "case_facts",
@@ -29,6 +33,7 @@ __all__ = [
     "parse_case_reading",
     "questions_left",
     "sanitize_text",
+    "template_statement",
     "select_counted",
     "to_case_records",
     "urgency_score",

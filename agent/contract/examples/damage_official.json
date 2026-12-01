@@ -1,0 +1,24 @@
+{
+  "confirmed_only": true,
+  "total_out_vnd": 6700000,
+  "total_in_vnd": 260000,
+  "net_loss_vnd": 6440000,
+  "counted_transaction_ids": [
+    "tx-1",
+    "tx-2",
+    "tx-3",
+    "tx-4"
+  ],
+  "excluded_transaction_ids": [
+    "tx-5",
+    "tx-6"
+  ],
+  "excluded_reasons": {
+    "tx-5": "not_counted",
+    "tx-6": "not_counted"
+  },
+  "out_by_counterparty_vnd": {
+    "0987654321": 1700000,
+    "0555666777": 5000000
+  }
+}

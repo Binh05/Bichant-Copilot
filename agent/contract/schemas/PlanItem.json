@@ -1,0 +1,64 @@
+{
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "code": {
+      "title": "Code",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 500,
+      "title": "Title",
+      "type": "string"
+    },
+    "detail": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Detail",
+      "type": "string"
+    },
+    "due_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Due At"
+    },
+    "priority": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Priority",
+      "type": "integer"
+    },
+    "source": {
+      "default": "core",
+      "enum": [
+        "core",
+        "model"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "done": {
+      "default": false,
+      "title": "Done",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "title",
+    "priority"
+  ],
+  "title": "PlanItem",
+  "type": "object"
+}

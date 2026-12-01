@@ -38,6 +38,7 @@ PersonName = Annotated[
 Token = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"^\S+$")]
 DisplayText = Annotated[str, StringConstraints(max_length=500)]
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+PhoneNumber = Annotated[str, StringConstraints(pattern=r"^(?:\+84|0)\d{9,10}$")]
 
 T = TypeVar("T")
 
@@ -399,6 +400,10 @@ class Gap(BaseModel):
 class Question(BaseModel):
     id: EntityId
     gap_code: str
+    # Chỗ cần sửa, để giao diện đặt ô nhập và hiện ảnh gốc cạnh câu hỏi. Chép từ `Gap`.
+    field: str | None = None
+    transaction_ids: list[EntityId] = Field(default_factory=list)
+    evidence_ids: list[EntityId] = Field(default_factory=list)
     text: DisplayText
     reason: DisplayText
     allow_upload: bool = True
@@ -466,6 +471,25 @@ class Helper(BaseModel):
 
     full_name: PersonName
     relationship: Annotated[str, StringConstraints(max_length=40)]
+    phone: PhoneNumber | None = None
+
+
+IdNumber = Annotated[str, StringConstraints(pattern=r"^(?:\d{9}|\d{12})$")]  # CMND 9 số, CCCD 12 số
+
+
+class OwnAccount(BaseModel):
+    bank: Bank
+    account_number: AccountNumber
+
+
+class Victim(BaseModel):
+    """Thông tin nạn nhân để điền đơn. Người dùng tự nhập, không bao giờ vào prompt của model."""
+
+    full_name: PersonName | None = None
+    id_number: IdNumber | None = None
+    phone: PhoneNumber | None = None
+    address: Annotated[str, StringConstraints(max_length=200)] | None = None
+    own_accounts: list[OwnAccount] = Field(default_factory=list, max_length=10)
 
 
 class CaseStatus(StrEnum):
@@ -481,6 +505,7 @@ class CaseState(BaseModel):
     case_id: EntityId
     created_at: AwareDatetime
     consent_at: AwareDatetime  # F-09: phải đồng ý trước khi tải
+    victim: Victim = Field(default_factory=Victim)
     helper: Helper | None = None
     narrative: NarrativeFacts | None = None
     status: CaseStatus = CaseStatus.NEW
@@ -549,10 +574,57 @@ class AgentEvent(BaseModel):
     tool: str | None = None
 
 
+class StatementSection(BaseModel):
+    heading: Annotated[str, StringConstraints(min_length=1, max_length=80)]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=1500)]
+
+
+class StatementDraft(BaseModel):
+    """Bản tường trình do LLM viết. Mọi số tiền, giờ, ngày trong đó phải khớp kết quả của code."""
+
+    sections: list[StatementSection] = Field(min_length=1, max_length=6)
+
+
+class Statement(BaseModel):
+    sections: list[StatementSection]
+    source: Literal["model", "template"]  # template: code tự dựng khi model lỗi hoặc viết sai số
+
+
+class DisputeLine(BaseModel):
+    occurred_at: AwareDatetime
+    amount_vnd: int
+    counterparty_account: str | None = None
+    counterparty_bank: Bank | None = None
+    transaction_ref: str | None = None
+
+
+class DisputeForm(BaseModel):
+    """Dữ liệu cho một đơn tra soát: mỗi ngân hàng của nạn nhân một đơn. Chỉ dùng trường đã xác nhận."""
+
+    own_bank: Bank | None
+    lines: list[DisputeLine]
+    total_vnd: int
+
+
+class QuestionDraft(BaseModel):
+    gap_code: str
+    text: Annotated[str, StringConstraints(min_length=5, max_length=300)]
+    reason: Annotated[str, StringConstraints(min_length=3, max_length=200)]
+
+
+class AskQuestions(BaseModel):
+    questions: list[QuestionDraft] = Field(min_length=1, max_length=MAX_QUESTIONS_PER_CASE)
+
+
+class FinishInput(BaseModel):
+    note: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
 class AgentResult(BaseModel):
     state: CaseState
     events: list[AgentEvent] = Field(default_factory=list)
     new_questions: list[Question] = Field(default_factory=list)
+    statement: Statement | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -591,6 +663,52 @@ class Timeline(BaseModel):
 
     entries: list[TimelineEntry]
     untimed_transaction_ids: list[str]
+
+
+class DisputeLine(BaseModel):
+    transaction_id: str
+    occurred_at: AwareDatetime | None  # giờ Việt Nam
+    amount_vnd: int
+    transaction_ref: str | None
+    counterparty_account: str | None
+    counterparty_bank: Bank | None
+    counterparty_name: str | None
+
+
+class DisputeForm(BaseModel):
+    """Đơn đề nghị tra soát, mỗi ngân hàng của nạn nhân một đơn. Code điền từ dữ liệu đã xác nhận."""
+
+    bank: Bank | None  # None: chưa rõ ngân hàng
+    victim: Victim
+    own_account_number: str | None
+    lines: list[DisputeLine]
+    total_vnd: int
+    missing: list[str]  # thông tin còn thiếu trên đơn, ví dụ "victim.id_number", "tx-4.transaction_ref"
+
+
+class EvidenceListItem(BaseModel):
+    index: int
+    evidence_id: str
+    doc_type: DocType | None
+    description: DisplayText  # do code viết từ dữ liệu đã xác nhận, không lấy chữ trong ảnh
+
+
+class StatementDoc(BaseModel):
+    """Bản tường trình. LLM viết (giai đoạn 3); khi model lỗi thì dùng mẫu của code."""
+
+    paragraphs: list[Annotated[str, StringConstraints(max_length=1500)]] = Field(max_length=12)
+    source: Literal["model", "template"]
+
+
+class CaseDocuments(BaseModel):
+    """Toàn bộ nội dung hồ sơ (F-06). B dựng PDF từ khối này."""
+
+    generated_at: AwareDatetime
+    confirmed_loss_vnd: int
+    dispute_forms: list[DisputeForm]
+    statement: StatementDoc
+    evidence_list: list[EvidenceListItem]
+    ready: bool  # False: còn giao dịch chưa xác nhận hoặc đơn còn thiếu thông tin
 
 
 class UrgencyFactor(BaseModel):

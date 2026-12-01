@@ -134,6 +134,11 @@ def questions_left(asked: Sequence[Question], *, limit: int = MAX_QUESTIONS_PER_
     return max(0, limit - len(asked))
 
 
+def question_target(gap: Gap) -> dict:
+    """Các trường chỉ chỗ cần sửa, chép sang `Question` khi tạo câu hỏi."""
+    return {"field": gap.field, "transaction_ids": list(gap.transaction_ids), "evidence_ids": list(gap.evidence_ids)}
+
+
 def askable_gaps(gaps: Iterable[Gap], asked: Sequence[Question] = ()) -> list[Gap]:
     """Chỗ thiếu LLM được chọn để hỏi: chưa hỏi, hỏi được. Rỗng khi đã hết lượt (R4)."""
     if questions_left(asked) == 0:

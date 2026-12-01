@@ -1,0 +1,384 @@
+{
+  "$defs": {
+    "Bank": {
+      "description": "Danh sách cố định. Bộ đọc không nhận ra thì để trống, người dùng chọn trong danh sách.",
+      "enum": [
+        "VCB",
+        "BIDV",
+        "CTG",
+        "AGRIBANK",
+        "TCB",
+        "MBB",
+        "ACB",
+        "VPB",
+        "TPB",
+        "STB",
+        "HDB",
+        "VIB",
+        "SHB",
+        "EIB",
+        "MSB",
+        "OCB",
+        "SCB",
+        "SEAB",
+        "LPB",
+        "NAB",
+        "ABB",
+        "BAB",
+        "VAB",
+        "KLB",
+        "NCB",
+        "PGB",
+        "SGB",
+        "BVB",
+        "CAKE",
+        "TIMO",
+        "MOMO",
+        "ZALOPAY",
+        "VNPAY",
+        "VIETTELMONEY",
+        "SHOPEEPAY",
+        "OTHER"
+      ],
+      "title": "Bank",
+      "type": "string"
+    },
+    "DisputeForm": {
+      "description": "Đơn đề nghị tra soát, mỗi ngân hàng của nạn nhân một đơn. Code điền từ dữ liệu đã xác nhận.",
+      "properties": {
+        "bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "victim": {
+          "$ref": "#/$defs/Victim"
+        },
+        "own_account_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Own Account Number"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/DisputeLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "total_vnd": {
+          "title": "Total Vnd",
+          "type": "integer"
+        },
+        "missing": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        }
+      },
+      "required": [
+        "bank",
+        "victim",
+        "own_account_number",
+        "lines",
+        "total_vnd",
+        "missing"
+      ],
+      "title": "DisputeForm",
+      "type": "object"
+    },
+    "DisputeLine": {
+      "properties": {
+        "transaction_id": {
+          "title": "Transaction Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Occurred At"
+        },
+        "amount_vnd": {
+          "title": "Amount Vnd",
+          "type": "integer"
+        },
+        "transaction_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transaction Ref"
+        },
+        "counterparty_account": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Counterparty Account"
+        },
+        "counterparty_bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counterparty_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Counterparty Name"
+        }
+      },
+      "required": [
+        "transaction_id",
+        "occurred_at",
+        "amount_vnd",
+        "transaction_ref",
+        "counterparty_account",
+        "counterparty_bank",
+        "counterparty_name"
+      ],
+      "title": "DisputeLine",
+      "type": "object"
+    },
+    "DocType": {
+      "enum": [
+        "transfer_receipt",
+        "statement",
+        "chat",
+        "other"
+      ],
+      "title": "DocType",
+      "type": "string"
+    },
+    "EvidenceListItem": {
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "evidence_id": {
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "doc_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "evidence_id",
+        "doc_type",
+        "description"
+      ],
+      "title": "EvidenceListItem",
+      "type": "object"
+    },
+    "OwnAccount": {
+      "properties": {
+        "bank": {
+          "$ref": "#/$defs/Bank"
+        },
+        "account_number": {
+          "pattern": "^\\d{6,19}$",
+          "title": "Account Number",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bank",
+        "account_number"
+      ],
+      "title": "OwnAccount",
+      "type": "object"
+    },
+    "StatementDoc": {
+      "description": "Bản tường trình. LLM viết (giai đoạn 3); khi model lỗi thì dùng mẫu của code.",
+      "properties": {
+        "paragraphs": {
+          "items": {
+            "maxLength": 1500,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "source": {
+          "enum": [
+            "model",
+            "template"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "paragraphs",
+        "source"
+      ],
+      "title": "StatementDoc",
+      "type": "object"
+    },
+    "Victim": {
+      "description": "Thông tin nạn nhân để điền đơn. Người dùng tự nhập, không bao giờ vào prompt của model.",
+      "properties": {
+        "full_name": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[^\\W\\d_]+(?: [^\\W\\d_]+){0,7}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Name"
+        },
+        "id_number": {
+          "anyOf": [
+            {
+              "pattern": "^(?:\\d{9}|\\d{12})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Number"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "pattern": "^(?:\\+84|0)\\d{9,10}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "own_accounts": {
+          "items": {
+            "$ref": "#/$defs/OwnAccount"
+          },
+          "maxItems": 10,
+          "title": "Own Accounts",
+          "type": "array"
+        }
+      },
+      "title": "Victim",
+      "type": "object"
+    }
+  },
+  "description": "Toàn bộ nội dung hồ sơ (F-06). B dựng PDF từ khối này.",
+  "properties": {
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "confirmed_loss_vnd": {
+      "title": "Confirmed Loss Vnd",
+      "type": "integer"
+    },
+    "dispute_forms": {
+      "items": {
+        "$ref": "#/$defs/DisputeForm"
+      },
+      "title": "Dispute Forms",
+      "type": "array"
+    },
+    "statement": {
+      "$ref": "#/$defs/StatementDoc"
+    },
+    "evidence_list": {
+      "items": {
+        "$ref": "#/$defs/EvidenceListItem"
+      },
+      "title": "Evidence List",
+      "type": "array"
+    },
+    "ready": {
+      "title": "Ready",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "generated_at",
+    "confirmed_loss_vnd",
+    "dispute_forms",
+    "statement",
+    "evidence_list",
+    "ready"
+  ],
+  "title": "CaseDocuments",
+  "type": "object"
+}

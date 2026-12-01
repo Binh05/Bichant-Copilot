@@ -1,0 +1,101 @@
+{
+  "generated_at": "2026-11-29T15:00:00+07:00",
+  "confirmed_loss_vnd": 6440000,
+  "dispute_forms": [
+    {
+      "bank": "VCB",
+      "victim": {
+        "full_name": "NGUYEN THI LAN",
+        "id_number": "079123456789",
+        "phone": "0912345678",
+        "address": "Quận 3, TP.HCM",
+        "own_accounts": [
+          {
+            "bank": "VCB",
+            "account_number": "1012345678"
+          }
+        ]
+      },
+      "own_account_number": "1012345678",
+      "lines": [
+        {
+          "transaction_id": "tx-1",
+          "occurred_at": "2026-11-29T14:05:00+07:00",
+          "amount_vnd": 200000,
+          "transaction_ref": "FT26333140501",
+          "counterparty_account": "0987654321",
+          "counterparty_bank": "TCB",
+          "counterparty_name": "TRAN VAN BINH"
+        },
+        {
+          "transaction_id": "tx-3",
+          "occurred_at": "2026-11-29T14:20:00+07:00",
+          "amount_vnd": 1500000,
+          "transaction_ref": "FT26333142002",
+          "counterparty_account": "0987654321",
+          "counterparty_bank": "TCB",
+          "counterparty_name": "TRAN VAN BINH"
+        },
+        {
+          "transaction_id": "tx-4",
+          "occurred_at": "2026-11-29T14:48:00+07:00",
+          "amount_vnd": 5000000,
+          "transaction_ref": "FT26333144803",
+          "counterparty_account": "0555666777",
+          "counterparty_bank": "MBB",
+          "counterparty_name": "LE THI CUC"
+        }
+      ],
+      "total_vnd": 6700000,
+      "missing": []
+    }
+  ],
+  "statement": {
+    "paragraphs": [
+      "NGUYEN THI LAN trình bày sự việc bị lừa đảo chuyển tiền như sau.",
+      "Các giao dịch liên quan:\n- 14:05 ngày 29/11/2026: chuyển 200.000đ, tài khoản 0987654321.\n- 14:12 ngày 29/11/2026: nhận lại 260.000đ, tài khoản 0911222333.\n- 14:20 ngày 29/11/2026: chuyển 1.500.000đ, tài khoản 0987654321.\n- 14:48 ngày 29/11/2026: chuyển 5.000.000đ, tài khoản 0555666777.",
+      "Tổng số tiền đã chuyển 6.700.000đ, đã nhận lại 260.000đ, thiệt hại 6.440.000đ.",
+      "Tôi đề nghị cơ quan chức năng xem xét, xác minh và xử lý theo quy định."
+    ],
+    "source": "template"
+  },
+  "evidence_list": [
+    {
+      "index": 1,
+      "evidence_id": "img-1",
+      "doc_type": "transfer_receipt",
+      "description": "Ảnh biên lai chuyển tiền, giao dịch 200.000đ"
+    },
+    {
+      "index": 2,
+      "evidence_id": "img-2",
+      "doc_type": "other",
+      "description": "Ảnh khác, giao dịch 260.000đ"
+    },
+    {
+      "index": 3,
+      "evidence_id": "img-3",
+      "doc_type": "transfer_receipt",
+      "description": "Ảnh biên lai chuyển tiền, giao dịch 1.500.000đ"
+    },
+    {
+      "index": 4,
+      "evidence_id": "img-4",
+      "doc_type": "transfer_receipt",
+      "description": "Ảnh biên lai chuyển tiền, giao dịch 5.000.000đ"
+    },
+    {
+      "index": 5,
+      "evidence_id": "img-5",
+      "doc_type": "statement",
+      "description": "Ảnh sao kê tài khoản, giao dịch 200.000đ, 260.000đ, 1.500.000đ, 5.000.000đ, 10.000.000đ, 450.000đ"
+    },
+    {
+      "index": 6,
+      "evidence_id": "img-6",
+      "doc_type": "chat",
+      "description": "Ảnh tin nhắn với người lừa đảo"
+    }
+  ],
+  "ready": true
+}

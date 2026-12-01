@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "EvidenceUploaded": {
+      "properties": {
+        "type": {
+          "const": "evidence_uploaded",
+          "default": "evidence_uploaded",
+          "title": "Type",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "evidence_ids"
+      ],
+      "title": "EvidenceUploaded",
+      "type": "object"
+    },
+    "FieldsConfirmed": {
+      "properties": {
+        "type": {
+          "const": "fields_confirmed",
+          "default": "fields_confirmed",
+          "title": "Type",
+          "type": "string"
+        },
+        "transaction_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "title": "Transaction Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "transaction_ids"
+      ],
+      "title": "FieldsConfirmed",
+      "type": "object"
+    },
+    "NarrativeSubmitted": {
+      "properties": {
+        "type": {
+          "const": "narrative_submitted",
+          "default": "narrative_submitted",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "NarrativeSubmitted",
+      "type": "object"
+    },
+    "PlanItemToggled": {
+      "properties": {
+        "type": {
+          "const": "plan_item_toggled",
+          "default": "plan_item_toggled",
+          "title": "Type",
+          "type": "string"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "done": {
+          "title": "Done",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_id",
+        "done"
+      ],
+      "title": "PlanItemToggled",
+      "type": "object"
+    },
+    "QuestionAnswered": {
+      "description": "B đã cập nhật trường (kể cả vai trò) hoặc thêm ảnh trước khi gửi sự kiện này.",
+      "properties": {
+        "type": {
+          "const": "question_answered",
+          "default": "question_answered",
+          "title": "Type",
+          "type": "string"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Question Id",
+          "type": "string"
+        },
+        "skipped": {
+          "default": false,
+          "title": "Skipped",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question_id"
+      ],
+      "title": "QuestionAnswered",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "evidence_uploaded": "#/$defs/EvidenceUploaded",
+      "fields_confirmed": "#/$defs/FieldsConfirmed",
+      "narrative_submitted": "#/$defs/NarrativeSubmitted",
+      "plan_item_toggled": "#/$defs/PlanItemToggled",
+      "question_answered": "#/$defs/QuestionAnswered"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/EvidenceUploaded"
+    },
+    {
+      "$ref": "#/$defs/NarrativeSubmitted"
+    },
+    {
+      "$ref": "#/$defs/FieldsConfirmed"
+    },
+    {
+      "$ref": "#/$defs/QuestionAnswered"
+    },
+    {
+      "$ref": "#/$defs/PlanItemToggled"
+    }
+  ]
+}

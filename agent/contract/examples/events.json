@@ -1,0 +1,37 @@
+[
+  {
+    "type": "evidence_uploaded",
+    "evidence_ids": [
+      "img-1",
+      "img-2",
+      "img-3",
+      "img-4",
+      "img-5",
+      "img-6"
+    ]
+  },
+  {
+    "type": "narrative_submitted"
+  },
+  {
+    "type": "question_answered",
+    "question_id": "q-1",
+    "skipped": false
+  },
+  {
+    "type": "fields_confirmed",
+    "transaction_ids": [
+      "tx-1",
+      "tx-2",
+      "tx-3",
+      "tx-4",
+      "tx-5",
+      "tx-6"
+    ]
+  },
+  {
+    "type": "plan_item_toggled",
+    "item_id": "stop_transfers",
+    "done": true
+  }
+]

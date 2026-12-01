@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "ExclusionReason": {
+      "enum": [
+        "missing_data",
+        "unconfirmed",
+        "not_counted"
+      ],
+      "title": "ExclusionReason",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "confirmed_only": {
+      "title": "Confirmed Only",
+      "type": "boolean"
+    },
+    "total_out_vnd": {
+      "minimum": 0,
+      "title": "Total Out Vnd",
+      "type": "integer"
+    },
+    "total_in_vnd": {
+      "minimum": 0,
+      "title": "Total In Vnd",
+      "type": "integer"
+    },
+    "net_loss_vnd": {
+      "minimum": 0,
+      "title": "Net Loss Vnd",
+      "type": "integer"
+    },
+    "counted_transaction_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Counted Transaction Ids",
+      "type": "array"
+    },
+    "excluded_transaction_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Excluded Transaction Ids",
+      "type": "array"
+    },
+    "excluded_reasons": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ExclusionReason"
+      },
+      "title": "Excluded Reasons",
+      "type": "object"
+    },
+    "out_by_counterparty_vnd": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Out By Counterparty Vnd",
+      "type": "object"
+    }
+  },
+  "required": [
+    "confirmed_only",
+    "total_out_vnd",
+    "total_in_vnd",
+    "net_loss_vnd",
+    "counted_transaction_ids",
+    "excluded_transaction_ids",
+    "excluded_reasons",
+    "out_by_counterparty_vnd"
+  ],
+  "title": "DamageSummary",
+  "type": "object"
+}
