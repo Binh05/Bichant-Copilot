@@ -5,7 +5,8 @@ Giao diện gọi API của B (nhánh `feat/hackathon-runnable-backend`). Cách 
 trước. Tài liệu này ghi màn nào cần làm, hiện dữ liệu AI ra sao và dùng câu chữ nào.
 
 Một số trường chỉ có sau khi B nối thư viện agent (ghi "sau bước N của B", theo `agent/docs/integration-backend.md`).
-Trường chưa có thì ẩn phần đó, đừng chặn cả màn. Thư mục `agent/contract/` mô tả dữ liệu bên trong thư viện; C không cần
+Danh sách đầy đủ các trường và endpoint mới nằm ở mục 14 của tài liệu đó. Trường chưa có thì ẩn phần đó, đừng chặn cả
+màn. Thư mục `agent/contract/` mô tả dữ liệu bên trong thư viện; C không cần
 đọc, vì hợp đồng của C là API của B.
 
 ## 1. Thứ tự làm

@@ -25,6 +25,9 @@ Tài liệu cho C ở `agent/docs/integration-frontend.md`. Các trường mới
 Ước lượng là thời gian viết code, chưa tính sửa test cũ. Làm theo thứ tự: mỗi bước chạy được riêng, bước sau không
 phá bước trước.
 
+Thiết kế API vẫn do B quyết. Các trường và endpoint mới mà phần agent cần đều nằm ở mục 14. B cập nhật
+`backend/docs/api/*.md` và `backend/docs/frontend-integration.md` theo mục đó, để C chỉ cần đọc tài liệu API của B.
+
 ## 2. Thư viện có hợp luật dự án của B không
 
 | Luật trong `backend/.kiro/steering/project-rules.md` | Thư viện |
@@ -775,3 +778,51 @@ giao dịch mới chụp (xem tài liệu cho C).
 
 Khi không chắc cách gọi một hàm, xem `agent/devui/app.py`: giao diện thử gọi thư viện đúng như backend sẽ gọi. Chạy thử
 thư viện riêng: `cd agent; .venv\Scripts\python -m pytest -q -p no:cacheprovider` (429 test, không gọi mạng).
+
+## 14. Thay đổi API (B ghi vào tài liệu API, C dựa vào)
+
+Mọi thay đổi đều là thêm. Trường cũ giữ nguyên, nên client cũ không vỡ. Envelope, auth, `Idempotency-Key`, `If-Match`
+và mã lỗi theo quy ước hiện có của B.
+
+| Endpoint | Thay đổi | Bước |
+|---|---|---|
+| `GET /emergency-checklist` | Mỗi phần tử `items[]` thêm `sources: SourceRef[]` | 4a |
+| `POST /scam-checks/message` | `data` thêm `advice: string`, `categories: string[]`, `guidance: string[]`, `sources: SourceRef[]`. Thời gian trả lời tăng lên khoảng 5-10 giây | 3 |
+| `POST /scam-checks/image` (mới, P1) | Public, giới hạn tần suất như kiểm tra tin nhắn. Multipart, một trường `file` (PNG hoặc JPEG, tối đa 5 MiB). `data` giống `POST /scam-checks/message` | 3 |
+| `POST /cases/{id}/processing` | Hình dạng không đổi. Có thể mất 30 giây tới 3 phút. AI lỗi hoặc hết trần tiền thì trả `503 MODEL_UNAVAILABLE`, như hiện nay | 1 |
+| `GET /cases/{id}/review` | `data` thêm `notes: {evidence_id: uuid, message: string}[]`, ví dụ cảnh báo bill giả | 1b |
+| `GET /cases/{id}/action-items`, `PATCH /cases/{id}/action-items/{item_id}` | Mỗi việc thêm `sources: SourceRef[]`. `due_at` có giá trị với việc gấp. `priority` từ 80 là "Làm ngay", 50-79 là "Trong hôm nay", dưới 50 là "Khi có thời gian". `rule_code` là id ổn định như `call_bank_hotline:VCB` | 4b |
+| `PUT /cases/{id}/narrative` (mới, P1) | Case token. Body `{"content": string}` (1-5.000 ký tự). Lưu thành trường đã xác nhận `incident.summary`. Nếu vụ đã `ready`, lập lại kế hoạch và trả `{"items": ActionItem[], "events": string[]}`; nếu chưa, trả `{"items": [], "events": []}`. Vụ `closed` trả `409 INVALID_CASE_STATE` | 6 |
+| `POST /cases/{id}/documents`, `GET .../content` | Hình dạng không đổi. Nội dung PDF `statement` và `trace_request` theo mẫu thật | 7 |
+
+`SourceRef` có 5 trường, đều là chuỗi:
+
+```json
+{
+  "org": "Công an TP.HCM (theo Tuổi Trẻ)",
+  "label": "Công an TP.HCM",
+  "title": "Khi nghi ngờ bị lừa đảo, trong 30 phút đầu người dân cần làm gì?",
+  "url": "https://tuoitre.vn/...",
+  "published": "09/10/2026"
+}
+```
+
+- `label`: tên ngắn để hiện trên màn hình.
+- `org`: tên đầy đủ kèm báo đăng.
+- `published`: dạng `dd/mm/yyyy`, có thể rỗng.
+
+Các giá trị `categories`:
+- `withdrawal_fee`: đòi phí để rút tiền.
+- `recovery_service`: hứa lấy lại tiền.
+- `refund_other_account`: báo chuyển nhầm, đòi hoàn sang tài khoản khác.
+- `impersonation`: giả người khác.
+- `otp_or_credentials`: đòi mã OTP, mật khẩu.
+- `phishing_link`: đường link giả.
+- `fake_loan`: cho vay giả.
+- `prize`: trúng thưởng giả.
+- `task_or_job`: việc làm, nhiệm vụ cần đặt cọc.
+- `investment`: mời đầu tư.
+- `shopping`: mua bán, đặt cọc.
+- `other`: kiểu khác. C không hiện nhãn cho giá trị này.
+
+Nhãn tiếng Việt nằm trong `CATEGORY_TEXT` ở bước 3.
