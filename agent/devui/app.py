@@ -15,6 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import streamlit as st
+from pydantic import ValidationError
 
 from giovang_agent.config import load_env
 
@@ -113,6 +114,20 @@ def add_evidence(name: str, data: bytes, mime: str) -> str:
     ss.state = ss.state.model_copy(update={"evidence": [*ss.state.evidence, Evidence(
         id=eid, kind="image", sha256=hashlib.sha256(data).hexdigest(), mime=mime, size_bytes=len(data))]})
     return eid
+
+
+FORM_ERRORS = {
+    "full_name": "họ tên chỉ gồm chữ và khoảng trắng",
+    "id_number": "CCCD 12 số hoặc CMND 9 số",
+    "phone": "số điện thoại 10 số, bắt đầu bằng 0 hoặc +84",
+    "account_number": "số tài khoản 6-19 chữ số",
+    "own_accounts": "số tài khoản 6-19 chữ số",
+    "relationship": "quan hệ tối đa 40 ký tự",
+}
+
+
+def digits(raw: str) -> str:
+    return "".join(ch for ch in raw if ch.isdigit())
 
 
 def parse_value(name: str, raw):
@@ -224,17 +239,27 @@ elif page == "Vụ việc":
             if any(f.size > 5 * 1024 * 1024 for f in files or []):
                 st.error("Mỗi ảnh tối đa 5 MB.")
                 st.stop()
+            # Chuẩn hóa như form thật nên làm: bỏ khoảng trắng thừa, bỏ dấu chấm/cách trong dãy số.
+            name, helper_name, helper_rel = " ".join(name.split()), " ".join(helper_name.split()), helper_rel.strip()
+            id_number, own_account = digits(id_number), digits(own_account)
+            phone = phone.strip().replace(" ", "").replace(".", "").replace("-", "")
+            try:
+                victim = Victim(
+                    full_name=name or ("Nguyen Thi Lan" if sample else None), id_number=id_number or None,
+                    phone=phone or None,
+                    own_accounts=[OwnAccount(bank=Bank(own_bank), account_number=own_account)]
+                    if own_bank and own_account else [],
+                )
+                helper_info = Helper(full_name=helper_name, relationship=helper_rel) \
+                    if helper and helper_name and helper_rel else None
+            except ValidationError as exc:
+                st.error("Thông tin chưa đúng định dạng: " + "; ".join(FORM_ERRORS.get(str(e["loc"][-2] if e["loc"][-1] == 0 else e["loc"][-1]), str(e["loc"][-1]))
+                                                                         for e in exc.errors()))
+                st.stop()
             ss.sample, ss.start = sample, datetime.now(VN_TZ)
-            victim = Victim(
-                full_name=name or ("Nguyen Thi Lan" if sample else None), id_number=id_number or None,
-                phone=phone or None,
-                own_accounts=[OwnAccount(bank=Bank(own_bank), account_number=own_account)]
-                if own_bank and own_account else [],
-            )
             t = now()
             ss.state = CaseState(case_id=f"devui-{uuid4().hex[:12]}", created_at=t, consent_at=t, victim=victim,
-                                 helper=Helper(full_name=helper_name, relationship=helper_rel)
-                                 if helper and helper_name and helper_rel else None)
+                                 helper=helper_info)
             ss.images, ss.texts, ss.log = {}, [], []
             if sample:
                 images, _ = load_case(AGENT / "eval" / "images" / "lan")

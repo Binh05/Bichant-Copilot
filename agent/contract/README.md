@@ -29,7 +29,7 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 
 **Con số chính thức** (`compute_damage`, `confirmed_only: true`) chỉ tính dòng đã xác nhận chiều, số tiền và vai trò. Chỉ con số này được in vào hồ sơ. Con số tạm tính chỉ dùng cho kế hoạch và hàng đợi, và luôn ghi rõ "tạm tính".
 
-**Thông tin nạn nhân** (`Victim`) do người dùng tự nhập trên form. Bộ đọc không lấy được, vì biên lai chỉ hiện số tài khoản dạng `****7890`. Thông tin này không gửi cho model.
+**Thông tin nạn nhân** (`Victim`) do người dùng tự nhập trên form. Schema chặt (số tài khoản 6-19 chữ số, CCCD 9 hoặc 12 số, điện thoại `0`/`+84` và 9-10 số): form của C nên bỏ khoảng trắng thừa và dấu chấm trong dãy số trước khi gửi, và B trả lỗi theo từng ô thay vì lỗi 500. Bộ đọc không lấy được, vì biên lai chỉ hiện số tài khoản dạng `****7890`. Thông tin này không gửi cho model.
 
 **Câu hỏi** có `field`, `transaction_ids`, `evidence_ids` để C đặt ô nhập và hiện ảnh gốc cạnh câu hỏi. Người dùng trả lời bằng cách sửa trường, đổi vai trò, hoặc tải thêm ảnh. Sau đó B gửi sự kiện `question_answered`.
 
