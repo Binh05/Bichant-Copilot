@@ -27,7 +27,6 @@ erDiagram
     CASES ||--o{ FOLLOWUP_QUESTIONS : asks
     CASES ||--o{ ACTION_ITEMS : plans
     CASES ||--o{ GENERATED_DOCUMENTS : generates
-    CASES ||--o{ AGENT_EVENTS : logs
     CASES ||--o{ CASE_ENTITIES : links
     ENTITIES ||--o{ CASE_ENTITIES : appears_in
     ENTITIES ||--o{ RISK_FLAGS : receives
@@ -85,10 +84,6 @@ Kế hoạch xử lý theo tình huống. `rule_code` giúp chạy lại luật 
 ### `generated_documents`
 
 Metadata của PDF. File thực nằm trong storage. `input_snapshot` lưu snapshot các trường đã xác nhận để biết PDF được tạo từ dữ liệu nào.
-
-### `agent_events`
-
-Nhật ký ngắn cho màn hình “Đang xử lý”. Không lưu prompt đầy đủ, ảnh, secret hoặc chain-of-thought. `payload` chỉ chứa dữ liệu an toàn để hiển thị.
 
 ### `entities` và `case_entities`
 
@@ -169,7 +164,7 @@ Worker dùng cùng luồng này cho các hàng có `expires_at <= now()`.
 | Tính năng | Bảng |
 |---|---|
 | F-02 tải chứng cứ | `cases`, `evidence` |
-| F-03 đọc và xác nhận trường | `extracted_fields`, `agent_events` |
+| F-03 đọc và xác nhận trường | `extracted_fields` |
 | F-04 hỏi bù | `followup_questions` |
 | F-05 timeline và thiệt hại | `transactions` |
 | F-06 PDF | `generated_documents` |

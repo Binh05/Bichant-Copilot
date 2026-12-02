@@ -159,20 +159,6 @@ CREATE TABLE generated_documents (
 CREATE INDEX ix_generated_documents_case
     ON generated_documents (case_id, document_type);
 
-CREATE TABLE agent_events (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
-    event_type TEXT NOT NULL,
-    step_status TEXT NOT NULL
-        CHECK (step_status IN ('started', 'completed', 'failed', 'info')),
-    display_message TEXT NOT NULL,
-    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX ix_agent_events_case
-    ON agent_events (case_id, id);
-
 CREATE TABLE case_entities (
     case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
     entity_id UUID NOT NULL REFERENCES entities(id) ON DELETE CASCADE,

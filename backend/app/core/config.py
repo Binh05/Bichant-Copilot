@@ -26,7 +26,6 @@ class Settings(BaseSettings):
 
     @property
     def sqlalchemy_database_url(self) -> str:
-        """Return an async SQLAlchemy URL with a safely encoded password."""
         if self.database_url:
             return self.database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
