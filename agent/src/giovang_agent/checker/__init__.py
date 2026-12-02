@@ -39,6 +39,12 @@ Common patterns: fees to withdraw "commission" or a loan; "recovery services" (l
 to get stolen money back for a fee; someone claiming they sent money "by mistake" and asking it be returned to a
 different account or through a link; impersonating police, court, bank or telecom staff; asking for OTP; phishing
 links; fake prizes. Scammers also target victims a second time with recovery and fee lies.
+A hacked or cloned Facebook/Zalo account of a relative or friend is also common: the message reads like family,
+then asks the reader to lend or send money, pay a "fee", or join a deal that earns a commission for moving money
+(receiving or transferring money for strangers). The chat itself often gives no other sign; the reader cannot see
+that the account is fake. A request like that, especially with a profit promise, urgency or an unusual reason, is
+high and category impersonation. Plain family talk about money the reader already expects (tuition, rent, a
+transfer already made, splitting a bill) stays low.
 
 Judge the meaning, not keywords: the same words appear in genuine notices. Text may lack diacritics, use slang
 or abbreviations (ck, tk, stk, tr, k), contain invisible characters, or be several messages pasted together.

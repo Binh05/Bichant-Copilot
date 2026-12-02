@@ -844,7 +844,7 @@ class ScamCategory(StrEnum):
     WITHDRAWAL_FEE = "withdrawal_fee"  # đòi nộp phí để rút tiền
     RECOVERY_SERVICE = "recovery_service"  # "dịch vụ thu hồi tiền"
     REFUND_OTHER_ACCOUNT = "refund_other_account"  # "chuyển nhầm", hoàn sang tài khoản khác
-    IMPERSONATION = "impersonation"  # giả công an, ngân hàng, nhà mạng
+    IMPERSONATION = "impersonation"  # giả công an, ngân hàng, nhà mạng, người thân hoặc bạn bè
     OTP_OR_CREDENTIALS = "otp_or_credentials"  # đòi OTP, mật khẩu, thông tin thẻ
     PHISHING_LINK = "phishing_link"
     FAKE_LOAN = "fake_loan"
