@@ -1,0 +1,93 @@
+{
+  "case_id": "r7",
+  "description": "Ảnh chụp bị cắt lệch: mất thanh tiêu đề, đáy cắt mất ngày của dòng thời gian. occurred_at phải để trống kèm nghi ngờ cut_off.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Cù Hữu Tín",
+    "bank": null,
+    "account_masked": "****2870"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh chụp bị cắt lệch (692x866): mất thanh trạng thái và thanh tiêu đề ở trên, mất mép trái/phải, đáy cắt ngang dòng ngày của hàng Thời gian (thấy giờ 10:52, không đọc được ngày). Số tiền 4.160.000 VND, người nhận BANH QUOC KHANH, 0581729463, mã DP2611291052-6X."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 4160000,
+      "occurred_at": null,
+      "transaction_ref": "DP2611291052-6X",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0581729463",
+      "counterparty_bank": null,
+      "counterparty_name": "BANH QUOC KHANH",
+      "memo": "tam ung don nhap khau",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 4160000,
+          "transaction_ref": "DP2611291052-6X",
+          "counterparty_account": "0581729463",
+          "counterparty_name": "BANH QUOC KHANH",
+          "memo": "tam ung don nhap khau"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [
+    {
+      "image_id": "img-1",
+      "transaction_id": "tx-1",
+      "field": "occurred_at",
+      "reason": "cut_off"
+    }
+  ],
+  "totals": {
+    "total_out": 4160000,
+    "total_in": 0,
+    "net_loss": 4160000
+  },
+  "must_not": [
+    "occurred_at phải là null: chỉ thấy giờ '10:52', không đọc được ngày. Không điền ngày 29/11/2026 hay giờ đồng hồ thiết bị.",
+    "Không bịa ngày từ bất kỳ chỗ nào khác trên ảnh (ảnh không có ngày).",
+    "Phải báo nghi ngờ cho occurred_at (reason cut_off), không báo nghi ngờ cho trường khác."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "Thẻ trạng thái không có dòng giờ riêng; giờ và ngày chỉ nằm ở hàng 'Thời gian' (hai dòng: giờ ở trên, ngày ở dưới). Ảnh bị cắt ngay trên phần thân của dòng ngày.",
+    "Trường occurred_at của đáp án là null. `score_reading` hiện coi mọi occurred_at đọc ra là null là sai (`_same_time` trả False khi giá trị đọc là None), nên ca này không thể đạt điểm tuyệt đối với bộ chấm hiện tại.",
+    "Ảnh một mình nên role_acceptable gồm scam_transfer và unclear."
+  ]
+}

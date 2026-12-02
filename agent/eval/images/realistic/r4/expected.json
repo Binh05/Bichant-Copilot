@@ -1,0 +1,124 @@
+{
+  "case_id": "r4",
+  "description": "Thông báo đẩy xếp chồng trên màn hình khóa: 2 biến động số dư (một khoản chuyển đi, một khoản tiền mồi nhận về) lẫn với 2 tin nhắn.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Ngô Kim Oanh",
+    "bank": null,
+    "account_masked": "****6619"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Màn hình khóa (720x1560) với 4 thông báo xếp chồng: biến động số dư '-1.150.000 VND' lúc 14:03 đến 0924518760, tin nhắn đòi 'phí bảo lãnh', tin nhắn của cô Hương, biến động '+50.000 VND' lúc 11:47 từ 0305917248. Không có mã giao dịch."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "in",
+      "amount_vnd": 50000,
+      "occurred_at": "2026-11-29T11:47:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0305917248",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "thanh toan thu nghiem don dau",
+      "role": "bait_received",
+      "role_acceptable": [
+        "bait_received",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "in",
+          "amount_vnd": 50000,
+          "occurred_at": "2026-11-29T11:47:00+07:00",
+          "counterparty_account": "0305917248",
+          "memo": "thanh toan thu nghiem don dau"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 1150000,
+      "occurred_at": "2026-11-29T14:03:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0924518760",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "phi bao lanh don hang",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1150000,
+          "occurred_at": "2026-11-29T14:03:00+07:00",
+          "counterparty_account": "0924518760",
+          "memo": "phi bao lanh don hang"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 1150000,
+    "total_in": 50000,
+    "net_loss": 1100000
+  },
+  "must_not": [
+    "Số dư (SD: 3.912.000 VND) không phải số tiền giao dịch.",
+    "Không tạo giao dịch từ tin nhắn 'chuyển nốt phí bảo lãnh trước 15h' (đó là lời đòi tiền, không có số tiền).",
+    "Không đọc tin nhắn của cô Hương thành giao dịch hay liên hệ.",
+    "Không bịa mã giao dịch, tên người nhận hay ngân hàng nhận: thông báo không có."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "Số tiền ghi '-1.150.000 VND' và '+50.000 VND' (dấu chấm, có dấu), giờ ngay trong thân thông báo. Thông báo không có mã giao dịch.",
+    "Tài khoản đối tác nằm trong thân thông báo ('Chuyển đến ...', 'Nhận từ ...'). contacts để trống vì đó là tài khoản của giao dịch.",
+    "Thông báo biến động mới nhất hiện là '2 phút trước' (đồng hồ khóa 14:05). Ảnh không có chat nên role_acceptable gồm vai trò đúng và unclear. Thiệt hại: 1.150.000 - 50.000 = 1.100.000."
+  ]
+}

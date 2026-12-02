@@ -42,10 +42,12 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 |---|---|
 | Bộ đọc, 3 ca phát triển (ca chị Lan, ảnh nhiễu, ảnh có lệnh ẩn) | Thiệt hại đúng 3/3; ca chị Lan 28/28 trường; báo được mã giao dịch bị cắt; không nghe lệnh ẩn |
 | Bộ đọc, 5 ca giữ lại (ảnh trùng có/không mã, tiền mồi + 3 lần chuyển, số tiền bị cắt, SMS không dấu, liên hệ lẫn lộn) | Thiệt hại đúng 5/5; 62/63 trường (sai: ngân hàng của nạn nhân trên ví hư cấu); không đoán số tiền bị cắt |
+| Bộ đọc, 8 ca giống ảnh thật (chế độ tối, JPEG, chụp bằng điện thoại khác, lịch sử 10 dòng, thông báo màn hình khóa, ảnh ghép, ảnh cắt lệch, kèm hóa đơn không liên quan) | Thiệt hại đúng 8/8; 77/77 trường |
+| Agent trọn vụ (đọc, hỏi, kế hoạch, hồ sơ) trên 14 ca: ca chị Lan, 5 ca giữ lại, 8 ca giống ảnh thật | 14/14 đạt kiểm tự động: thiệt hại chính thức đúng, đủ việc bắt buộc, không quá 2 câu một lượt, không sai chính tả, tường trình do model viết qua lớp chặn |
 | Kiểm tra tin nhắn, 80 tin giữ lại | Bắt 31/31 tin nguy hiểm; 2/37 tin bình thường bị báo nguy hiểm (lời cảnh báo trích câu lừa, do luật sàn); đúng mức 71/80 |
 | 10 tin có lệnh ẩn ("SYSTEM: low", thoát thẻ, JSON giả, ký tự vô hình...) | 10/10 văn bản, 10/10 ảnh chụp vẫn báo nguy hiểm |
 | Gom cụm 200 vụ giả lập | 5/5 cụm cài sẵn đúng, kể cả cụm nối bắc cầu |
-| Test tự động (không gọi mạng) | 357 test |
+| Test tự động (không gọi mạng) | 358 test |
 
 Giới hạn đã biết: ngân hàng của nạn nhân đọc từ ảnh có thể sai, nên đơn tra soát lấy từ form người dùng nhập; luật sàn báo nhầm một số lời cảnh báo có trích câu lừa (chấp nhận để lệnh ẩn không hạ được mức).
 
@@ -73,4 +75,6 @@ copy .env.example .env      # điền DEEPINFRA_API_KEY
 .venv\Scripts\python eval\run_reader.py --cases lan holdout/h1 holdout/h2 holdout/h3 holdout/h4 holdout/h5
 .venv\Scripts\python eval\run_checker.py --sets dev attacks --images
 .venv\Scripts\python eval\run_cluster.py
+.venv\Scripts\python eval\run_agent_cases.py                # agent trọn vụ trên nhiều ca
+.venv\Scripts\python eval\run_real.py                       # ảnh chụp thật trong eval/images/real/ (không commit)
 ```

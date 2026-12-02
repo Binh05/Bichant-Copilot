@@ -56,7 +56,8 @@ class CaseScore:
 def load_case(case_dir: Path) -> tuple[list[CaseImage], dict]:
     expected = json.loads((case_dir / "expected.json").read_text(encoding="utf-8"))
     images = [
-        CaseImage(image_id=img["image_id"], data=(case_dir / img["file"]).read_bytes(), mime="image/png")
+        CaseImage(image_id=img["image_id"], data=(case_dir / img["file"]).read_bytes(),
+                  mime="image/jpeg" if img["file"].lower().endswith((".jpg", ".jpeg")) else "image/png")
         for img in expected["images"]
     ]
     return images, expected
@@ -64,7 +65,7 @@ def load_case(case_dir: Path) -> tuple[list[CaseImage], dict]:
 
 def _same_time(read: datetime | None, expected: dict) -> bool:
     if read is None:
-        return False
+        return expected.get("occurred_at") is None  # ảnh không cho đọc giờ: để trống là đúng
     candidates = [expected["occurred_at"], *(v.get("occurred_at") for v in expected.get("per_image", {}).values())]
     return any(c and abs(read - datetime.fromisoformat(c)) <= TIME_TOLERANCE for c in candidates)
 
@@ -156,10 +157,12 @@ def score_reading(reading: CaseReading, expected: dict) -> CaseScore:
         score.images_expected += 1
         got = read_images.get(img["image_id"])
         readable_ok = got is not None and (
-            got.readable == img["readable"] or (img.get("accept_low_confidence_instead") and not pool)
+            got.readable in img.get("readable_acceptable", [img["readable"]])
+            or (img.get("accept_low_confidence_instead") and not pool)
         )
         doc_type_ok = got is not None and (
-            not img["readable"] or got.doc_type.value in img.get("doc_type_acceptable", [img["doc_type"]])
+            not img["readable"] or not got.readable
+            or got.doc_type.value in img.get("doc_type_acceptable", [img["doc_type"]])
         )
         if readable_ok and doc_type_ok:
             score.images_ok += 1
