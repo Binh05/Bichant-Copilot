@@ -123,10 +123,17 @@ def to_case_records(
     *,
     new_id: Callable[[], str] = _new_transaction_id,
 ) -> tuple[list[Transaction], list[Contact]]:
-    """Mọi trường ở trạng thái chưa xác nhận. Dòng không có số tiền bị bỏ: không tính được gì."""
+    """Mọi trường ở trạng thái chưa xác nhận.
+
+    Dòng không có số tiền bị bỏ (ảnh rác không được chiếm câu hỏi), trừ khi bộ đọc thấy rõ một giao dịch
+    (có chiều tiền) và tự báo không đọc được số tiền, ví dụ biên lai bị cắt: dòng đó được giữ để hỏi lại.
+    """
     transactions = []
     for reader_tx in reading.transactions:
-        if reader_tx.amount_vnd.value is None:
+        unreadable_amount = reader_tx.direction.value is not None and any(
+            d.field == "amount_vnd" for d in reader_tx.doubts
+        )
+        if reader_tx.amount_vnd.value is None and not unreadable_amount:
             continue
         source = reader_tx.appears_in[0] if reader_tx.appears_in else None
         data: dict = {

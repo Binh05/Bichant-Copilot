@@ -105,6 +105,21 @@ def test_record_without_amount_is_not_created():
     assert len(txs) == 1
 
 
+def test_transaction_with_unreadable_amount_is_kept_to_ask():
+    raw = {"transactions": [
+        {"direction": {"value": "out"}, "transaction_ref": {"value": "MX2611291042"},
+         "doubts": [{"field": "amount_vnd", "reason": "cut_off"}]},
+        {"direction": {"value": "out"}},  # không báo nghi ngờ số tiền: vẫn bỏ
+    ]}
+    txs, _ = to_case_records(_parse(raw).reading, new_id=_ids())
+    assert len(txs) == 1 and txs[0].amount_vnd.value is None
+    from giovang_agent.tools import compute_damage, find_gaps
+    from conftest import at
+
+    assert compute_damage(txs, confirmed_only=False).net_loss_vnd == 0
+    assert any(g.field == "amount_vnd" and g.severity == 3 for g in find_gaps(txs, now=at("15:00")))
+
+
 def test_unwrapped_value_is_accepted_with_low_confidence():
     tx = _parse({"transactions": [{"direction": "out", "amount_vnd": 200_000}]}).reading.transactions[0]
     assert (tx.amount_vnd.value, tx.amount_vnd.confidence) == (200_000, "low")
