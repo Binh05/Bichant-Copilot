@@ -106,6 +106,27 @@
       "title": "Advice",
       "type": "string"
     },
+    "guidance_kind": {
+      "anyOf": [
+        {
+          "const": "mistaken_transfer",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Guidance Kind"
+    },
+    "guidance": {
+      "items": {
+        "maxLength": 500,
+        "type": "string"
+      },
+      "title": "Guidance",
+      "type": "array"
+    },
     "source": {
       "default": "rules",
       "enum": [

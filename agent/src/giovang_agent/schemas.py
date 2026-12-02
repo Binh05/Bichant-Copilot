@@ -761,10 +761,20 @@ class RiskLevel(StrEnum):
 class MessageVerdict(BaseModel):
     """Đầu ra của bộ phân loại tin nhắn (LLM không công cụ)."""
 
-    risk: RiskLevel
-    categories: list[ScamCategory] = Field(default_factory=list, max_length=4)
+    risk: RiskLevel = Field(description="high: the message pushes the reader toward a scam action now. medium: "
+                            "suspicious signals but no direct demand, or legitimacy cannot be judged. low: ordinary.")
+    categories: list[ScamCategory] = Field(default_factory=list, max_length=4,
+                                           description="Scam patterns present; empty when risk is low.")
     signals: list[ScamSignal] = Field(default_factory=list, max_length=9)
-    advice: Annotated[str, StringConstraints(max_length=600)] = ""  # lời khuyên cho người dùng, chỉ hiển thị
+    about_mistaken_transfer: bool = Field(
+        default=False,
+        description="True when the message says money was sent to the reader by mistake and asks for it back.",
+    )
+    advice: Annotated[str, StringConstraints(max_length=600)] = Field(
+        default="", description="Two or three short Vietnamese sentences for the reader, addressing them as 'bạn'.")
+    # Chỉ khi kiểm tra ảnh: chữ chép lại từ ảnh, dùng cho luật sàn. Không hiển thị, không đi tiếp vào model nào.
+    text_in_image: Annotated[str, StringConstraints(max_length=3000)] = Field(
+        default="", description="Only for an image: the message text copied exactly as written. Empty for text input.")
 
 
 class RuleHit(BaseModel):
@@ -783,4 +793,7 @@ class ScamVerdict(BaseModel):
     hits: list[RuleHit] = Field(default_factory=list)
     signals: list[ScamSignal] = Field(default_factory=list)
     advice: DisplayText = ""
+    # Hướng dẫn cố định do code viết (US-08): người nhận tiền "chuyển nhầm" hoàn tiền đúng cách.
+    guidance_kind: Literal["mistaken_transfer"] | None = None
+    guidance: list[DisplayText] = Field(default_factory=list)
     source: Literal["rules", "model", "rules+model"] = "rules"
