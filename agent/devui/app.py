@@ -36,6 +36,7 @@ from giovang_agent.schemas import (  # noqa: E402
     Direction,
     DoubtReason,
     Evidence,
+    Filing,
     Helper,
     OwnAccount,
     RiskLevel,
@@ -46,8 +47,10 @@ from giovang_agent.tools import (  # noqa: E402
     build_plan,
     build_timeline,
     compute_damage,
+    dispute_text,
     format_vnd,
     is_fully_confirmed,
+    report_text,
     urgency_score,
 )
 from giovang_agent.tools.money import is_in_case  # noqa: E402
@@ -238,9 +241,21 @@ def upload_form():
         with st.expander("Thông tin để in vào hồ sơ (có thể điền sau)"):
             c1, c2, c3 = st.columns(3)
             name, id_number, phone = c1.text_input("Họ tên"), c2.text_input("CCCD"), c3.text_input("Số điện thoại")
+            d1, d2, d3 = st.columns(3)
+            birth = d1.date_input("Ngày sinh", value=None, min_value=date(1920, 1, 1), max_value=date.today(),
+                                  format="DD/MM/YYYY")
+            issued_on = d2.date_input("Ngày cấp CCCD", value=None, min_value=date(1990, 1, 1),
+                                      max_value=date.today(), format="DD/MM/YYYY")
+            issued_by = d3.text_input("Nơi cấp", placeholder="Cục Cảnh sát QLHC về TTXH")
+            e1, e2 = st.columns([2, 1])
+            address = e1.text_input("Nơi cư trú")
+            email = e2.text_input("Email (không bắt buộc)")
             c4, c5 = st.columns(2)
             own_bank = c4.selectbox("Ngân hàng của bạn", [""] + BANKS, format_func=lambda v: v or "chọn")
             own_account = c5.text_input("Số tài khoản của bạn")
+            f1, f2 = st.columns([2, 1])
+            police_unit = f1.text_input("Nộp đơn trình báo tại", placeholder="Công an phường ..., TP. ...")
+            place = f2.text_input("Địa danh ghi trên đơn", placeholder="TP. Hồ Chí Minh")
             h1, h2 = st.columns(2)
             helper_name = h1.text_input("Nếu bạn làm hộ người thân: tên bạn")
             helper_rel = h2.text_input("Quan hệ (vd: con gái)")
@@ -262,16 +277,21 @@ def upload_form():
         victim = Victim(
             full_name=" ".join(name.split()) or ("Nguyen Thi Lan" if sample else None),
             id_number=digits(id_number) or None, phone=digits(phone) or None,
+            date_of_birth=birth, id_issued_on=issued_on, id_issued_by=" ".join(issued_by.split()) or None,
+            address=" ".join(address.split()) or None, email=email.strip() or None,
             own_accounts=[OwnAccount(bank=Bank(own_bank), account_number=digits(own_account))]
             if own_bank and digits(own_account) else [])
         helper = Helper(full_name=" ".join(helper_name.split()), relationship=helper_rel.strip()) \
             if helper_name.strip() and helper_rel.strip() else None
+        filing = Filing(police_unit=" ".join(police_unit.split()) or None, place=" ".join(place.split()) or None)
     except ValidationError:
-        st.error("Thông tin cá nhân chưa đúng định dạng: họ tên chỉ gồm chữ, CCCD 12 số, số tài khoản 6-19 chữ số.")
+        st.error("Thông tin cá nhân chưa đúng định dạng: họ tên chỉ gồm chữ, CCCD 12 số, số tài khoản 6-19 chữ số, "
+                 "email dạng ten@vidu.vn.")
         return
     ss.sample, ss.start = sample, datetime.now(VN_TZ)
     t = now()
-    ss.state = CaseState(case_id=f"devui-{uuid4().hex[:12]}", created_at=t, consent_at=t, victim=victim, helper=helper)
+    ss.state = CaseState(case_id=f"devui-{uuid4().hex[:12]}", created_at=t, consent_at=t, victim=victim, helper=helper,
+                          filing=filing)
     ss.state = ss.state.model_copy(update={"plan": build_plan([], now=t)})
     ss.images, ss.texts, ss.log = {}, [], []
     if sample:
@@ -431,7 +451,10 @@ def screen_case():
 # ---------------------------------------------------------------------------
 
 MISSING_TEXT = {"victim.full_name": "Họ tên của bạn", "victim.id_number": "Số CCCD", "victim.phone": "Số điện thoại",
-                "victim.own_accounts": "Số tài khoản của bạn", "own_bank": "Ngân hàng bạn dùng để chuyển"}
+                "victim.own_accounts": "Số tài khoản của bạn", "own_bank": "Ngân hàng bạn dùng để chuyển",
+                "victim.date_of_birth": "Ngày sinh", "victim.id_issued_on": "Ngày cấp CCCD",
+                "victim.id_issued_by": "Nơi cấp CCCD", "victim.address": "Nơi cư trú",
+                "filing.police_unit": "Nơi nộp đơn trình báo"}
 
 
 def missing_text(code: str) -> str:
@@ -460,23 +483,19 @@ def screen_docs():
             st.rerun()
     st.subheader("Hồ sơ")
     if ss.docs is None:
-        with st.spinner("Đang soạn bản tường trình..."):
+        with st.spinner("Đang soạn đơn trình báo..."):
             ss.docs = prepare_documents(state, now=now(), client=client(), budget=budget())
     docs, _ = ss.docs
-    missing = list(dict.fromkeys(m for f in docs.dispute_forms for m in f.missing))
+    missing = list(dict.fromkeys([*docs.police_report.missing, *(m for f in docs.dispute_forms for m in f.missing)]))
     if missing:
-        st.warning("Bạn bổ sung khi nộp: " + ", ".join(missing_text(m) for m in missing))
-    with st.expander("Bản tường trình"):
-        for para in docs.statement.paragraphs:
-            st.write(para)
+        st.warning("Bạn bổ sung khi nộp (viết tay vào chỗ chấm): " + ", ".join(missing_text(m) for m in missing))
+    if docs.police_report.suspect_contacts:
+        st.info("Số điện thoại, link của kẻ lừa trong đơn trình báo do AI đọc từ ảnh. Bạn kiểm lại trước khi nộp.")
+    with st.expander("Đơn trình báo gửi công an"):
+        st.text(report_text(docs.police_report))
     for form in docs.dispute_forms:
-        with st.expander(f"Đơn đề nghị tra soát gửi ngân hàng {form.bank or 'của bạn'}"):
-            for line in form.lines:
-                st.write(f"• {when(line.occurred_at)}: {format_vnd(line.amount_vnd)} tới "
-                         f"{line.counterparty_account or 'tài khoản chưa rõ'} "
-                         f"{('(' + line.counterparty_bank + ')') if line.counterparty_bank else ''}, mã "
-                         f"{line.transaction_ref or 'chưa có'}")
-            st.write(f"Tổng tiền đã chuyển: {format_vnd(form.total_vnd)}")
+        with st.expander(f"Đơn đề nghị tra soát gửi {form.bank_name or 'ngân hàng của bạn'}"):
+            st.text(dispute_text(form))
     with st.expander("Danh mục chứng cứ"):
         for item in docs.evidence_list:
             st.write(f"{item.index}. {item.description}")

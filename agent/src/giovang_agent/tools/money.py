@@ -27,6 +27,61 @@ def format_vnd(amount: int) -> str:
     return f"{amount:,}".replace(",", ".") + "đ"
 
 
+_DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
+_GROUPS = ["", "nghìn", "triệu"]
+
+
+def _three_digits(n: int, *, leading: bool) -> str:
+    hundreds, tens, units = n // 100, n // 10 % 10, n % 10
+    words = []
+    if not leading or hundreds:
+        words += [_DIGITS[hundreds], "trăm"]
+    if tens == 0:
+        if units and words:
+            words.append("linh")
+    elif tens == 1:
+        words.append("mười")
+    else:
+        words += [_DIGITS[tens], "mươi"]
+    if units:
+        if units == 1 and tens >= 2:
+            words.append("mốt")
+        elif units == 5 and tens >= 1:
+            words.append("lăm")
+        else:
+            words.append(_DIGITS[units])
+    return " ".join(words)
+
+
+def _number_words(n: int) -> str:
+    if n >= 1_000_000_000:
+        billions, rest = divmod(n, 1_000_000_000)
+        head = _number_words(billions) + " tỷ"
+        return head if rest == 0 else head + " " + _number_words_tail(rest)
+    return _number_words_tail(n, leading=True)
+
+
+def _number_words_tail(n: int, *, leading: bool = False) -> str:
+    """Phần dưới một tỷ. Không phải nhóm đầu thì nhóm 0 trăm đọc là "không trăm"."""
+    groups = [n // 1_000_000 % 1000, n // 1000 % 1000, n % 1000]
+    words = []
+    for i, g in enumerate(groups):
+        if g == 0:
+            continue
+        words.append(_three_digits(g, leading=leading and not words))
+        if _GROUPS[2 - i]:
+            words.append(_GROUPS[2 - i])
+    return " ".join(words)
+
+
+def vnd_in_words(amount: int) -> str:
+    """6440000 -> "Sáu triệu bốn trăm bốn mươi nghìn đồng". Dùng cho đơn in, theo cách viết số tiền bằng chữ."""
+    if amount < 0:
+        raise ValueError("amount must not be negative")
+    text = "không" if amount == 0 else _number_words(amount)
+    return text[0].upper() + text[1:] + " đồng"
+
+
 def field_ready(field: Extracted, *, confirmed_only: bool) -> bool:
     return field.value is not None and (field.confirmed or not confirmed_only)
 

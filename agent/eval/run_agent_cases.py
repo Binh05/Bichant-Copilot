@@ -107,7 +107,7 @@ def run_case(name, client, budget):
     got = compute_damage(state.transactions, confirmed_only=True).net_loss_vnd
     if got != want:
         problems.append(f"thiệt hại {got:,} khác đáp án {want:,}")
-    if docs.statement.source != "model" and want:
+    if docs.police_report.narrative.source != "model" and want:
         problems.append("tường trình rơi về mẫu")
 
     print(f"\n=== {name}: {len(state.transactions)} giao dịch, thiệt hại {got:,}đ, {len(questions)} câu hỏi, "
@@ -116,8 +116,8 @@ def run_case(name, client, budget):
         print(f"  HỎI [{q.field}] {q.text}")
     for p in extra_items:
         print(f"  VIỆC [{p.priority}] {p.title}: {p.detail}")
-    if docs.statement.source == "model":
-        story = docs.statement.paragraphs[1:-3] if len(docs.statement.paragraphs) > 4 else docs.statement.paragraphs
+    if docs.police_report.narrative.source == "model":
+        story = docs.police_report.narrative.paragraphs
         for para in story:
             print(f"  | {para}")
     print("  KIỂM: " + ("đạt" if not problems else "; ".join(problems)))

@@ -1,8 +1,9 @@
-"""Bản tường trình (F-06). LLM viết phần diễn biến; code viết phần có thông tin cá nhân và con số.
+"""Đơn trình báo (F-06). LLM viết mục "Diễn biến sự việc"; code viết mọi mục còn lại.
 
 Model chỉ thấy dữ kiện đã xác nhận dạng số, giờ, enum. Thông tin nạn nhân không vào prompt:
-code chèn tên, giấy tờ, số điện thoại và danh sách giao dịch sau. Phần model viết đi qua lớp
-lọc số điện thoại/link và lớp chặn số liệu; vi phạm thì dùng tường trình mẫu.
+code điền người trình báo, thông tin đối tượng, bảng giao dịch, đề nghị và cam đoan (xem
+`tools.documents`). Phần model viết đi qua lớp lọc số điện thoại/link và lớp chặn số liệu;
+vi phạm thì dùng diễn biến mẫu.
 """
 
 import json
@@ -21,7 +22,7 @@ from .safe_view import fmt_time
 
 STATEMENT_TOOL = "submit_statement"
 
-STATEMENT_SYSTEM = """You write the "diễn biến sự việc" part of a Vietnamese police statement (bản tường trình) for
+STATEMENT_SYSTEM = """You write the "diễn biến sự việc" part of a Vietnamese police report (đơn trình báo) for
 a scam victim, in the first person ("tôi"), formal and plain Vietnamese with full diacritics.
 
 You get only confirmed facts: scam type and channel (enums), and the timeline of transfers with amounts and times.
@@ -35,6 +36,7 @@ Rules:
 - Never invent names, phone numbers, account numbers, links, places or platforms not given in the facts.
 - No heading, no greeting, no signature, no request paragraph: the system adds those. The system has already
   written the introduction ("Tôi xin trình bày sự việc..."), so start directly with the events.
+- Describe what happened; do not name or accuse anyone of a crime and do not cite laws. The report only states facts.
 - When a fact is unknown, leave it out instead of guessing. Never state actions the facts do not show, such as
   having already reported to the police or the bank.
 - Check spelling: this is an official document, every Vietnamese word must have correct diacritics.
@@ -75,18 +77,6 @@ def statement_facts(state: CaseState) -> dict:
     }
 
 
-def _header(state: CaseState) -> str:
-    v = state.victim
-    parts = [f"Tôi tên là {v.full_name}" if v.full_name else "Tôi"]
-    if v.id_number:
-        parts.append(f"số CCCD/CMND {v.id_number}")
-    if v.phone:
-        parts.append(f"số điện thoại {v.phone}")
-    if v.address:
-        parts.append(f"địa chỉ {v.address}")
-    return ", ".join(parts) + ". Tôi xin trình bày sự việc bị lừa đảo chuyển tiền như sau."
-
-
 def write_statement(
     client: LLMClient,
     state: CaseState,
@@ -96,7 +86,7 @@ def write_statement(
     budget: Budget | None = None,
     effort: str = "off",
 ) -> tuple[StatementDoc, list[str]]:
-    """Trả về tường trình và cảnh báo. `LLMError` được ném ra; vi phạm lớp chặn thì dùng mẫu."""
+    """Trả về mục diễn biến và cảnh báo. `LLMError` được ném ra; vi phạm lớp chặn thì dùng mẫu."""
     result = structured_call(
         client,
         model=model,
@@ -118,9 +108,7 @@ def write_statement(
     bad = [n for p in paragraphs for n in unknown_numbers(p, allowed)]
     if bad or any(REDACTED in p for p in paragraphs):
         return template_statement(state), [f"statement_rejected:{','.join(bad) or 'contact'}"]
-    template = template_statement(state).paragraphs
-    # Mẫu gồm: mở đầu, danh sách giao dịch, tổng tiền, lời đề nghị. Giữ ba phần sau, thay phần mở đầu.
-    return StatementDoc(paragraphs=[_header(state), *paragraphs, *template[1:]], source="model"), []
+    return StatementDoc(paragraphs=paragraphs, source="model"), []
 
 
 def prepare_documents(

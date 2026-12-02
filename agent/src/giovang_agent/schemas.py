@@ -11,7 +11,7 @@ Quy ước:
 """
 
 import re
-from datetime import timedelta, timezone
+from datetime import date, timedelta, timezone
 from enum import StrEnum
 from typing import Annotated, Generic, Literal, TypeVar, Union
 
@@ -543,14 +543,29 @@ class OwnAccount(BaseModel):
     account_number: AccountNumber
 
 
+Email = Annotated[str, StringConstraints(max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")]
+ShortText = Annotated[str, StringConstraints(min_length=1, max_length=150)]
+
+
 class Victim(BaseModel):
     """Thông tin nạn nhân để điền đơn. Người dùng tự nhập, không bao giờ vào prompt của model."""
 
     full_name: PersonName | None = None
+    date_of_birth: date | None = None
     id_number: IdNumber | None = None
+    id_issued_on: date | None = None  # ngày cấp CCCD/CMND
+    id_issued_by: ShortText | None = None  # nơi cấp, ví dụ "Cục Cảnh sát QLHC về TTXH"
     phone: PhoneNumber | None = None
+    email: Email | None = None
     address: Annotated[str, StringConstraints(max_length=200)] | None = None
     own_accounts: list[OwnAccount] = Field(default_factory=list, max_length=10)
+
+
+class Filing(BaseModel):
+    """Nơi nộp đơn, người dùng nhập. Để trống thì đơn in dòng chấm để viết tay."""
+
+    police_unit: ShortText | None = None  # ví dụ "Công an phường Võ Thị Sáu, TP. Hồ Chí Minh"
+    place: Annotated[str, StringConstraints(min_length=1, max_length=60)] | None = None  # địa danh ghi cạnh ngày tháng
 
 
 class CaseStatus(StrEnum):
@@ -568,6 +583,7 @@ class CaseState(BaseModel):
     consent_at: AwareDatetime  # F-09: phải đồng ý trước khi tải
     victim: Victim = Field(default_factory=Victim)
     helper: Helper | None = None
+    filing: Filing = Field(default_factory=Filing)
     narrative: NarrativeFacts | None = None
     status: CaseStatus = CaseStatus.NEW
     evidence: list[Evidence] = Field(default_factory=list)
@@ -680,23 +696,41 @@ class Timeline(BaseModel):
 
 
 class DisputeLine(BaseModel):
+    """Một giao dịch trên đơn, theo mục "Thông tin giao dịch" của mẫu đề nghị tra soát."""
+
     transaction_id: str
     occurred_at: AwareDatetime | None  # giờ Việt Nam
     amount_vnd: int
+    amount_in_words: str  # "Năm triệu đồng"
     transaction_ref: str | None
     counterparty_account: str | None
     counterparty_bank: Bank | None
+    counterparty_bank_name: str | None  # tên đầy đủ để in
     counterparty_name: str | None
 
 
 class DisputeForm(BaseModel):
-    """Đơn đề nghị tra soát, mỗi ngân hàng của nạn nhân một đơn. Code điền từ dữ liệu đã xác nhận."""
+    """Đơn đề nghị tra soát, mỗi ngân hàng của nạn nhân một đơn. Code điền từ dữ liệu đã xác nhận.
+
+    Bố cục theo mẫu đề nghị tra soát/khiếu nại của ngân hàng (Mẫu 08/TKTC): quốc hiệu, địa danh và ngày,
+    tên đơn, Kính gửi, thông tin chủ tài khoản, loại đề nghị, thông tin từng giao dịch, nội dung đề nghị,
+    chữ ký chủ tài khoản. Câu chữ cố định do code viết; B chỉ dựng PDF.
+    """
 
     bank: Bank | None  # None: chưa rõ ngân hàng
+    bank_name: str | None  # tên đầy đủ để in
+    place_date: str  # "TP. Hồ Chí Minh, ngày 29 tháng 11 năm 2026" hoặc "……, ngày 29 tháng 11 năm 2026"
+    title: str
+    recipient: str  # dòng "Kính gửi: ..."
     victim: Victim
     own_account_number: str | None
+    request_kind: str  # "Tra soát"
     lines: list[DisputeLine]
     total_vnd: int
+    total_in_words: str
+    request: str  # nội dung đề nghị
+    note: str
+    signer_label: str  # "CHỦ TÀI KHOẢN"
     missing: list[str]  # thông tin còn thiếu trên đơn, ví dụ "victim.id_number", "tx-4.transaction_ref"
 
 
@@ -708,10 +742,79 @@ class EvidenceListItem(BaseModel):
 
 
 class StatementDoc(BaseModel):
-    """Bản tường trình. LLM viết (giai đoạn 3); khi model lỗi thì dùng mẫu của code."""
+    """Mục "Diễn biến sự việc" của đơn trình báo. LLM viết; khi model lỗi thì dùng mẫu của code."""
 
     paragraphs: list[Annotated[str, StringConstraints(max_length=1500)]] = Field(max_length=12)
     source: Literal["model", "template"]
+
+
+class SuspectAccount(BaseModel):
+    """Tài khoản nhận tiền, đã xác nhận. In ở mục "Thông tin đối tượng (nếu biết)"."""
+
+    account_number: str
+    bank: Bank | None
+    bank_name: str | None
+    account_name: str | None
+    received_vnd: int  # tổng tiền nạn nhân đã chuyển vào tài khoản này
+
+
+class SuspectContact(BaseModel):
+    """Số điện thoại, link, tên tài khoản mạng của kẻ lừa do bộ đọc tìm trong ảnh, chưa qua bước xác nhận.
+
+    C hiển thị để người dùng kiểm lại hoặc gạch bỏ trước khi in.
+    """
+
+    kind: ContactKind
+    value: str
+    evidence_id: str | None
+
+
+class ReportLine(BaseModel):
+    """Một dòng trong bảng giao dịch của đơn trình báo (cả tiền chuyển đi và tiền nhận lại)."""
+
+    transaction_id: str
+    occurred_at: AwareDatetime | None  # giờ Việt Nam
+    direction: Direction
+    amount_vnd: int
+    own_bank: Bank | None
+    counterparty_account: str | None
+    counterparty_bank: Bank | None
+    transaction_ref: str | None
+
+
+class PoliceReport(BaseModel):
+    """Đơn trình báo gửi công an, theo mẫu đơn trình báo hành vi có dấu hiệu lừa đảo qua mạng.
+
+    Thứ tự in: quốc hiệu (`national_header`), `place_date`, `title` và `subject`, `recipient`, người trình báo
+    (`reporter`, kèm `helper_note` nếu làm hộ), `contact_summary`, thông tin đối tượng (`suspect_accounts`,
+    `suspect_contacts`), `narrative_intro` rồi `narrative` (LLM viết), bảng `transactions`, thiệt hại,
+    `attachments`, `requests`, `commitment`, chữ ký (`signer_label`, `signer_name`).
+    Đơn chỉ trình bày sự việc, không kết luận ai phạm tội, không trích điều luật.
+    """
+
+    national_header: list[str]
+    place_date: str
+    title: str
+    subject: str
+    recipient: str  # dòng "Kính gửi: ..."
+    reporter: Victim
+    helper_note: str | None
+    contact_summary: list[str]  # kênh bị liên lạc, khoảng thời gian chuyển tiền; code viết từ enum và giờ
+    suspect_accounts: list[SuspectAccount]
+    suspect_contacts: list[SuspectContact]
+    narrative_intro: str
+    narrative: StatementDoc
+    transactions: list[ReportLine]
+    total_out_vnd: int
+    total_in_vnd: int
+    net_loss_vnd: int
+    net_loss_in_words: str
+    attachments: list[str]
+    requests: list[str]
+    commitment: str
+    signer_label: str  # "NGƯỜI TRÌNH BÁO"
+    signer_name: str | None
+    missing: list[str]  # ví dụ "victim.address", "filing.police_unit"
 
 
 class CaseDocuments(BaseModel):
@@ -719,11 +822,11 @@ class CaseDocuments(BaseModel):
 
     generated_at: AwareDatetime
     confirmed_loss_vnd: int
+    police_report: PoliceReport
     dispute_forms: list[DisputeForm]
-    statement: StatementDoc
     evidence_list: list[EvidenceListItem]
     helper: Helper | None = None  # F-14: người thân làm hộ, in trên hồ sơ
-    ready: bool  # False: còn giao dịch chưa xác nhận hoặc chưa có đơn nào; thiếu thông tin thì xem `missing` của đơn
+    ready: bool  # False: còn giao dịch chưa xác nhận hoặc chưa có đơn nào; thiếu thông tin thì xem các `missing`
 
 
 class UrgencyFactor(BaseModel):

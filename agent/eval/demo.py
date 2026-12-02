@@ -134,9 +134,11 @@ def main() -> int:
     t = time.perf_counter()
     docs, warnings = prepare_documents(state, now=now, client=client, budget=budget)
     print(f"\n=== 4. Hồ sơ ({time.perf_counter() - t:.1f}s) === trạng thái {state.status}, "
-          f"thiệt hại chính thức {format_vnd(docs.confirmed_loss_vnd)}, tường trình: {docs.statement.source} {warnings}")
-    for para in docs.statement.paragraphs:
-        print("  | " + para.replace("\n", "\n  | "))
+          f"thiệt hại chính thức {format_vnd(docs.confirmed_loss_vnd)}, diễn biến: {docs.police_report.narrative.source} {warnings}")
+    from giovang_agent.tools import dispute_text, report_text
+
+    for text in [report_text(docs.police_report), *(dispute_text(f) for f in docs.dispute_forms)]:
+        print("  | " + text.replace("\n", "\n  | ") + "\n")
     print(f"\nTổng: {state.model_calls} lần gọi model, {budget.spent_today():.4f} USD")
     if args.json:
         Path(args.json).write_text(json.dumps({"state": state.model_dump(mode="json"),

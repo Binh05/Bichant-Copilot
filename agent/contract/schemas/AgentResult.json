@@ -124,6 +124,9 @@
           ],
           "default": null
         },
+        "filing": {
+          "$ref": "#/$defs/Filing"
+        },
         "narrative": {
           "anyOf": [
             {
@@ -580,6 +583,41 @@
       "title": "Extracted[TxRole]",
       "type": "object"
     },
+    "Filing": {
+      "description": "Nơi nộp đơn, người dùng nhập. Để trống thì đơn in dòng chấm để viết tay.",
+      "properties": {
+        "police_unit": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Police Unit"
+        },
+        "place": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place"
+        }
+      },
+      "title": "Filing",
+      "type": "object"
+    },
     "Helper": {
       "description": "Người thân làm hộ (F-14).",
       "properties": {
@@ -988,6 +1026,19 @@
           "default": null,
           "title": "Full Name"
         },
+        "date_of_birth": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date Of Birth"
+        },
         "id_number": {
           "anyOf": [
             {
@@ -1001,6 +1052,33 @@
           "default": null,
           "title": "Id Number"
         },
+        "id_issued_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Issued On"
+        },
+        "id_issued_by": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Issued By"
+        },
         "phone": {
           "anyOf": [
             {
@@ -1013,6 +1091,20 @@
           ],
           "default": null,
           "title": "Phone"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Email"
         },
         "address": {
           "anyOf": [

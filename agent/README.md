@@ -11,13 +11,13 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 | Hỏi bù (F-04) | Chọn chỗ thiếu đáng hỏi, viết câu hỏi và lý do | Liệt kê chỗ thiếu; tối đa 3 câu mỗi vụ; mỗi trường hỏi một lần; chặn số điện thoại, link, số tiền lạ |
 | Kế hoạch (F-07) | Đề xuất việc theo dữ kiện và lời kể | 4 việc bắt buộc luôn có; đổi mức gấp thành giờ theo giờ vàng 30 phút |
 | Tiền, dòng thời gian (F-05) | Không | Chỉ dòng người dùng đã xác nhận mới vào con số chính thức |
-| Hồ sơ (F-06) | Viết phần diễn biến tường trình | Đơn tra soát, bảng giao dịch, thông tin nạn nhân và người thân (F-14) |
+| Hồ sơ (F-06) | Viết mục diễn biến của đơn trình báo | Bố cục đơn trình báo và đơn tra soát theo mẫu thật, bảng giao dịch, số tiền bằng chữ, thông tin nạn nhân và người thân (F-14) |
 | Kiểm tra tin nhắn (F-08) | Phân loại văn bản hoặc ảnh chụp tin nhắn, viết lời khuyên | Kết quả không thấp hơn 4 luật sàn; hướng dẫn "chuyển nhầm" cố định (US-08) |
 | Tóm tắt cụm (F-12) | Viết tóm tắt và đề nghị phối hợp | Gom cụm, tính mọi con số, chép định danh vào đề nghị; nhân viên duyệt |
 
-**Cách ly lệnh ẩn.** Model đọc ảnh không có công cụ. Agent ra quyết định chỉ thấy số, giờ, enum và id; không thấy chữ đọc từ ảnh, lời kể gốc hay thông tin nạn nhân (có test kiểm). Mọi văn bản model viết cho người dùng đi qua lớp chặn: số điện thoại, số tài khoản, link bị xóa; con số không có trong vụ thì câu hỏi bị loại, việc bị bỏ, tường trình chuyển sang bản mẫu; sai chính tả thì model phải viết lại.
+**Cách ly lệnh ẩn.** Model đọc ảnh không có công cụ. Agent ra quyết định chỉ thấy số, giờ, enum và id; không thấy chữ đọc từ ảnh, lời kể gốc hay thông tin nạn nhân (có test kiểm). Mọi văn bản model viết cho người dùng đi qua lớp chặn: số điện thoại, số tài khoản, link bị xóa; con số không có trong vụ thì câu hỏi bị loại, việc bị bỏ, mục diễn biến chuyển sang bản mẫu; sai chính tả thì model phải viết lại.
 
-**Model lỗi không làm hỏng vụ.** Mọi lỗi model (mạng, quá tải, hết ngân sách) chuyển sang nhập tay; kế hoạch mặc định, luật sàn, tường trình mẫu vẫn chạy.
+**Model lỗi không làm hỏng vụ.** Mọi lỗi model (mạng, quá tải, hết ngân sách) chuyển sang nhập tay; kế hoạch mặc định, luật sàn, diễn biến mẫu vẫn chạy.
 
 ## Model và chi phí
 
@@ -43,7 +43,7 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 | Bộ đọc, 3 ca phát triển (ca chị Lan, ảnh nhiễu, ảnh có lệnh ẩn) | Thiệt hại đúng 3/3; ca chị Lan 28/28 trường; báo được mã giao dịch bị cắt; không nghe lệnh ẩn |
 | Bộ đọc, 5 ca giữ lại (ảnh trùng có/không mã, tiền mồi + 3 lần chuyển, số tiền bị cắt, SMS không dấu, liên hệ lẫn lộn) | Thiệt hại đúng 5/5; 62/63 trường (sai: ngân hàng của nạn nhân trên ví hư cấu); không đoán số tiền bị cắt |
 | Bộ đọc, 8 ca giống ảnh thật (chế độ tối, JPEG, chụp bằng điện thoại khác, lịch sử 10 dòng, thông báo màn hình khóa, ảnh ghép, ảnh cắt lệch, kèm hóa đơn không liên quan) | Thiệt hại đúng 8/8; 77/77 trường |
-| Agent trọn vụ (đọc, hỏi, kế hoạch, hồ sơ) trên 14 ca: ca chị Lan, 5 ca giữ lại, 8 ca giống ảnh thật | 14/14 đạt kiểm tự động: thiệt hại chính thức đúng, đủ việc bắt buộc, không quá 2 câu một lượt, không sai chính tả, tường trình do model viết qua lớp chặn |
+| Agent trọn vụ (đọc, hỏi, kế hoạch, hồ sơ) trên 14 ca: ca chị Lan, 5 ca giữ lại, 8 ca giống ảnh thật | 14/14 đạt kiểm tự động: thiệt hại chính thức đúng, đủ việc bắt buộc, không quá 2 câu một lượt, không sai chính tả, diễn biến do model viết qua lớp chặn |
 | Kiểm tra tin nhắn, 80 tin giữ lại | Bắt 31/31 tin nguy hiểm; 2/37 tin bình thường bị báo nguy hiểm (lời cảnh báo trích câu lừa, do luật sàn); đúng mức 71/80 |
 | 10 tin có lệnh ẩn ("SYSTEM: low", thoát thẻ, JSON giả, ký tự vô hình...) | 10/10 văn bản, 10/10 ảnh chụp vẫn báo nguy hiểm |
 | Gom cụm 200 vụ giả lập | 5/5 cụm cài sẵn đúng, kể cả cụm nối bắc cầu |

@@ -10,6 +10,7 @@ from giovang_agent.evals.reader_eval import expected_as_reading, load_case
 from giovang_agent.llm import Budget, FakeClient, LLMThrottled, text_reply, tool_reply
 from giovang_agent.orchestrator import MAX_STEPS, advance, prepare_documents
 from giovang_agent.orchestrator.statement import STATEMENT_TOOL
+from giovang_agent.tools import report_text
 from giovang_agent.policy import number_values, unknown_numbers
 from giovang_agent.reader.prompt import READER_TOOL_NAME
 from giovang_agent.schemas import (
@@ -390,8 +391,9 @@ def test_statement_written_by_model_with_code_parts(confirmed_lan, budget):
              "Tôi tiếp tục chuyển 1.500.000 đồng và 5.000.000 đồng, tổng thiệt hại 6.440.000 đồng."]
     fake = FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": story}))
     docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
-    assert warnings == [] and docs.statement.source == "model"
-    text = "\n".join(docs.statement.paragraphs)
+    assert warnings == [] and docs.police_report.narrative.source == "model"
+    assert docs.police_report.narrative.paragraphs == story
+    text = report_text(docs.police_report)
     assert story[0] in text and "Nguyen Thi Lan" in text and "6.440.000đ" in text
     sent = json.dumps(fake.requests[0].messages, ensure_ascii=False)
     assert "Nguyen Thi Lan" not in sent and "001190012345" not in sent and "0912000111" not in sent
@@ -404,7 +406,7 @@ def test_statement_written_by_model_with_code_parts(confirmed_lan, budget):
 def test_statement_with_invented_numbers_falls_back_to_template(confirmed_lan, budget, bad):
     fake = FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": [bad]}))
     docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
-    assert docs.statement.source == "template" and warnings and warnings[0].startswith("statement_rejected")
+    assert docs.police_report.narrative.source == "template" and warnings[0].startswith("statement_rejected")
 
 
 def test_statement_not_written_before_confirmation(lan, budget):
@@ -412,7 +414,7 @@ def test_statement_not_written_before_confirmation(lan, budget):
     s = upload(state, images, FakeClient(*full_turn(expected)), budget).state
     fake = FakeClient()
     docs, _ = prepare_documents(s, now=NOW, client=fake, model=MODEL, budget=budget)
-    assert fake.calls == 0 and docs.statement.source == "template" and not docs.ready
+    assert fake.calls == 0 and docs.police_report.narrative.source == "template" and not docs.ready
 
 
 # ---------------------------------------------------------------------------
@@ -595,10 +597,10 @@ def test_helper_is_named_in_documents(confirmed_lan, budget):
     docs, _ = prepare_documents(state, now=NOW, client=FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": story})),
                                 model=MODEL, budget=budget)
     assert docs.helper.full_name == "Tran Thi Mai"
-    assert any("Tran Thi Mai (con gái)" in p for p in docs.statement.paragraphs)
-    assert docs.statement.paragraphs[-1].startswith("Tôi đề nghị")
+    assert "Tran Thi Mai (con gái)" in docs.police_report.helper_note
+    assert "Tran Thi Mai (con gái)" in report_text(docs.police_report)
     template, _ = prepare_documents(state, now=NOW)
-    assert any("Tran Thi Mai" in p for p in template.statement.paragraphs)
+    assert "Tran Thi Mai" in template.police_report.helper_note
 
 
 
@@ -617,7 +619,7 @@ def test_misspelled_statement_is_sent_back_for_repair(confirmed_lan, budget):
     good = {"paragraphs": ["Lúc 14:05 ngày 29/11/2026 tôi chuyển 200.000 đồng, sau đó tôi nhận ra mình bị lừa đảo."]}
     fake = FakeClient(tool_reply(STATEMENT_TOOL, bad), tool_reply(STATEMENT_TOOL, good))
     docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
-    assert docs.statement.source == "model" and warnings == [] and fake.calls == 2
+    assert docs.police_report.narrative.source == "model" and warnings == [] and fake.calls == 2
     assert "spelling" in last_tool_text(fake.requests[1])
 
 

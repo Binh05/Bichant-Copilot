@@ -33,9 +33,13 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 
 **Câu hỏi** có `field`, `transaction_ids`, `evidence_ids` để C đặt ô nhập và hiện ảnh gốc cạnh câu hỏi. Người dùng trả lời bằng cách sửa trường, đổi vai trò, hoặc tải thêm ảnh. Sau đó B gửi sự kiện `question_answered`.
 
-**Hồ sơ** (`CaseDocuments`):
-- Mỗi ngân hàng của nạn nhân một `DisputeForm`. `missing` liệt kê thông tin còn thiếu để C nhắc người dùng.
-- Đây là bản soạn sẵn, không thay mẫu đơn của ngân hàng.
+**Hồ sơ** (`CaseDocuments`) gồm hai loại đơn. Mọi câu chữ cố định, con số và số tiền bằng chữ đã do code điền; B chỉ dựng PDF (quốc hiệu căn giữa, font, chỗ ký), không tự viết thêm câu.
+- `police_report` (`PoliceReport`): đơn trình báo gửi công an, theo mẫu đơn trình báo hành vi có dấu hiệu lừa đảo qua mạng. Thứ tự in ghi trong docstring của `PoliceReport`. Chỉ `narrative` (mục diễn biến) do AI viết. Đơn không kết luận ai phạm tội và không trích điều luật. `suspect_contacts` do AI đọc từ ảnh và chưa qua bước xác nhận: C cho người dùng gạch bỏ trước khi in.
+- `dispute_forms` (`DisputeForm`): mỗi ngân hàng của nạn nhân một đơn đề nghị tra soát, theo bố cục mẫu đề nghị tra soát của ngân hàng (Mẫu 08/TKTC): Kính gửi, chủ tài khoản, loại đề nghị, từng giao dịch (số giao dịch, số tiền và số tiền bằng chữ, thời gian, người thụ hưởng, tài khoản và ngân hàng thụ hưởng), nội dung đề nghị, chữ ký chủ tài khoản.
+- `tools.report_text` và `tools.dispute_text` in hai đơn ra chữ thường theo đúng thứ tự, để B đối chiếu khi dựng PDF.
+- `missing` của từng đơn liệt kê thông tin còn thiếu (ví dụ `victim.date_of_birth`, `filing.police_unit`). Đơn vẫn in được, chỗ thiếu để dòng chấm cho người dùng viết tay.
+- Nơi nộp đơn trình báo và địa danh ghi trên đơn nằm ở `CaseState.filing` (`Filing`), người dùng nhập.
+- Đây là bản soạn sẵn, không thay mẫu đơn chính thức của ngân hàng hay công an.
 - `ready: false` thì chưa cho tải PDF (còn giao dịch chưa xác nhận). `ready: true` nhưng `missing` khác rỗng thì vẫn cho tải, và nhắc người dùng bổ sung tay (ví dụ mã giao dịch, số tài khoản).
 - `DisputeForm.total_vnd` là tổng tiền đã chuyển đi qua ngân hàng đó; ghi nhãn "Tổng tiền đã chuyển". Thiệt hại (đã trừ tiền nhận lại) là `CaseDocuments.confirmed_loss_vnd`.
 
@@ -48,7 +52,7 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 | Hàm | Khi nào |
 |---|---|
 | `orchestrator.advance(state, event, now=..., client=..., images=..., texts=..., narrative_text=..., on_event=...)` | Mọi sự kiện của vụ. Trả `AgentResult`: lưu `state`, đẩy `events` lên màn "Đang xử lý" (SSE), hiện `new_questions` |
-| `orchestrator.prepare_documents(state, now=..., client=...)` | Mở màn hồ sơ. Trả `(CaseDocuments, cảnh báo)`; model chỉ viết tường trình khi mọi giao dịch đã xác nhận |
+| `orchestrator.prepare_documents(state, now=..., client=...)` | Mở màn hồ sơ. Trả `(CaseDocuments, cảnh báo)`; model chỉ viết mục diễn biến của đơn trình báo khi mọi giao dịch đã xác nhận |
 | `checker.check_message(client, text=... hoặc image=...)` | Màn "Kiểm tra tin nhắn". Trả `ScamVerdict`; có `guidance` khi là chiêu "chuyển nhầm". Không cần `session_id` (chỉ áp trần tiền theo ngày); giới hạn lượt mỗi IP do B làm |
 | `cluster.case_from_state(state)`, `cluster.group_cases(cases)`, `cluster.summarize_cluster(client, cluster, now=...)` | Bàn điều tra. `case_from_state` đổi vụ thật đã xác nhận thành dữ liệu gom cụm, để vụ giám khảo vừa làm nối vào cụm có sẵn. B có thể tự gom cụm bằng networkx rồi dựng `Cluster` |
 | `tools.compute_damage`, `tools.build_timeline`, `tools.case_urgency` | Màn tổng quan và hàng đợi |

@@ -68,7 +68,7 @@ CORE_TASKS: tuple[CoreTask, ...] = (
     CoreTask(
         code="report_police",
         title="Trình báo cơ quan công an",
-        detail="Mang theo bản tường trình, danh mục chứng cứ và giấy tờ tùy thân.",
+        detail="Mang theo đơn trình báo, ảnh chứng cứ và CCCD.",
         urgency=Urgency.TODAY,
     ),
 )

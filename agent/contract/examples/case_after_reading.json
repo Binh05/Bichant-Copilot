@@ -4,9 +4,13 @@
   "consent_at": "2026-11-29T15:00:00+07:00",
   "victim": {
     "full_name": "NGUYEN THI LAN",
+    "date_of_birth": "1968-04-12",
     "id_number": "079123456789",
+    "id_issued_on": "2021-07-20",
+    "id_issued_by": "Cục Cảnh sát QLHC về TTXH",
     "phone": "0912345678",
-    "address": "Quận 3, TP.HCM",
+    "email": null,
+    "address": "Phường Võ Thị Sáu, TP. Hồ Chí Minh",
     "own_accounts": [
       {
         "bank": "VCB",
@@ -15,6 +19,10 @@
     ]
   },
   "helper": null,
+  "filing": {
+    "police_unit": "Công an phường Võ Thị Sáu, TP. Hồ Chí Minh",
+    "place": "TP. Hồ Chí Minh"
+  },
   "narrative": null,
   "status": "needs_input",
   "evidence": [
@@ -655,7 +663,7 @@
       "id": "report_police",
       "code": "report_police",
       "title": "Trình báo cơ quan công an",
-      "detail": "Mang theo bản tường trình, danh mục chứng cứ và giấy tờ tùy thân.",
+      "detail": "Mang theo đơn trình báo, ảnh chứng cứ và CCCD.",
       "due_at": "2026-11-29T15:18:00+07:00",
       "priority": 1,
       "source": "core",

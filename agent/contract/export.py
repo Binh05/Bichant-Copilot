@@ -112,11 +112,13 @@ def export_examples() -> None:
         reason="Ngân hàng cần mã giao dịch để tra soát.", asked_at=now,
     )
     victim = s.Victim(
-        full_name="NGUYEN THI LAN", id_number="079123456789", phone="0912345678", address="Quận 3, TP.HCM",
+        full_name="NGUYEN THI LAN", date_of_birth="1968-04-12", id_number="079123456789", id_issued_on="2021-07-20",
+        id_issued_by="Cục Cảnh sát QLHC về TTXH", phone="0912345678", address="Phường Võ Thị Sáu, TP. Hồ Chí Minh",
         own_accounts=[{"bank": "VCB", "account_number": "1012345678"}],
     )
+    filing = s.Filing(police_unit="Công an phường Võ Thị Sáu, TP. Hồ Chí Minh", place="TP. Hồ Chí Minh")
     reading_state = s.CaseState(
-        case_id="case-lan", created_at=now, consent_at=now, victim=victim, status="needs_input",
+        case_id="case-lan", created_at=now, consent_at=now, victim=victim, filing=filing, status="needs_input",
         evidence=evidence, transactions=txs, questions=[question], plan=build_plan(txs, now=now), model_calls=2,
     )
     confirmed = [_confirm_all(_user_answers_missing_ref(tx)) for tx in txs]

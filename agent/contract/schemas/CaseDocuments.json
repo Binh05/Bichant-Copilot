@@ -43,8 +43,26 @@
       "title": "Bank",
       "type": "string"
     },
+    "ContactKind": {
+      "enum": [
+        "phone",
+        "account",
+        "link",
+        "handle"
+      ],
+      "title": "ContactKind",
+      "type": "string"
+    },
+    "Direction": {
+      "enum": [
+        "out",
+        "in"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
     "DisputeForm": {
-      "description": "Đơn đề nghị tra soát, mỗi ngân hàng của nạn nhân một đơn. Code điền từ dữ liệu đã xác nhận.",
+      "description": "Đơn đề nghị tra soát, mỗi ngân hàng của nạn nhân một đơn. Code điền từ dữ liệu đã xác nhận.\n\nBố cục theo mẫu đề nghị tra soát/khiếu nại của ngân hàng (Mẫu 08/TKTC): quốc hiệu, địa danh và ngày,\ntên đơn, Kính gửi, thông tin chủ tài khoản, loại đề nghị, thông tin từng giao dịch, nội dung đề nghị,\nchữ ký chủ tài khoản. Câu chữ cố định do code viết; B chỉ dựng PDF.",
       "properties": {
         "bank": {
           "anyOf": [
@@ -55,6 +73,29 @@
               "type": "null"
             }
           ]
+        },
+        "bank_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bank Name"
+        },
+        "place_date": {
+          "title": "Place Date",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "recipient": {
+          "title": "Recipient",
+          "type": "string"
         },
         "victim": {
           "$ref": "#/$defs/Victim"
@@ -70,6 +111,10 @@
           ],
           "title": "Own Account Number"
         },
+        "request_kind": {
+          "title": "Request Kind",
+          "type": "string"
+        },
         "lines": {
           "items": {
             "$ref": "#/$defs/DisputeLine"
@@ -81,6 +126,22 @@
           "title": "Total Vnd",
           "type": "integer"
         },
+        "total_in_words": {
+          "title": "Total In Words",
+          "type": "string"
+        },
+        "request": {
+          "title": "Request",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "signer_label": {
+          "title": "Signer Label",
+          "type": "string"
+        },
         "missing": {
           "items": {
             "type": "string"
@@ -91,16 +152,26 @@
       },
       "required": [
         "bank",
+        "bank_name",
+        "place_date",
+        "title",
+        "recipient",
         "victim",
         "own_account_number",
+        "request_kind",
         "lines",
         "total_vnd",
+        "total_in_words",
+        "request",
+        "note",
+        "signer_label",
         "missing"
       ],
       "title": "DisputeForm",
       "type": "object"
     },
     "DisputeLine": {
+      "description": "Một giao dịch trên đơn, theo mục \"Thông tin giao dịch\" của mẫu đề nghị tra soát.",
       "properties": {
         "transaction_id": {
           "title": "Transaction Id",
@@ -121,6 +192,10 @@
         "amount_vnd": {
           "title": "Amount Vnd",
           "type": "integer"
+        },
+        "amount_in_words": {
+          "title": "Amount In Words",
+          "type": "string"
         },
         "transaction_ref": {
           "anyOf": [
@@ -154,6 +229,17 @@
             }
           ]
         },
+        "counterparty_bank_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Counterparty Bank Name"
+        },
         "counterparty_name": {
           "anyOf": [
             {
@@ -170,9 +256,11 @@
         "transaction_id",
         "occurred_at",
         "amount_vnd",
+        "amount_in_words",
         "transaction_ref",
         "counterparty_account",
         "counterparty_bank",
+        "counterparty_bank_name",
         "counterparty_name"
       ],
       "title": "DisputeLine",
@@ -276,8 +364,250 @@
       "title": "OwnAccount",
       "type": "object"
     },
+    "PoliceReport": {
+      "description": "Đơn trình báo gửi công an, theo mẫu đơn trình báo hành vi có dấu hiệu lừa đảo qua mạng.\n\nThứ tự in: quốc hiệu (`national_header`), `place_date`, `title` và `subject`, `recipient`, người trình báo\n(`reporter`, kèm `helper_note` nếu làm hộ), `contact_summary`, thông tin đối tượng (`suspect_accounts`,\n`suspect_contacts`), `narrative_intro` rồi `narrative` (LLM viết), bảng `transactions`, thiệt hại,\n`attachments`, `requests`, `commitment`, chữ ký (`signer_label`, `signer_name`).\nĐơn chỉ trình bày sự việc, không kết luận ai phạm tội, không trích điều luật.",
+      "properties": {
+        "national_header": {
+          "items": {
+            "type": "string"
+          },
+          "title": "National Header",
+          "type": "array"
+        },
+        "place_date": {
+          "title": "Place Date",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        },
+        "recipient": {
+          "title": "Recipient",
+          "type": "string"
+        },
+        "reporter": {
+          "$ref": "#/$defs/Victim"
+        },
+        "helper_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Helper Note"
+        },
+        "contact_summary": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Contact Summary",
+          "type": "array"
+        },
+        "suspect_accounts": {
+          "items": {
+            "$ref": "#/$defs/SuspectAccount"
+          },
+          "title": "Suspect Accounts",
+          "type": "array"
+        },
+        "suspect_contacts": {
+          "items": {
+            "$ref": "#/$defs/SuspectContact"
+          },
+          "title": "Suspect Contacts",
+          "type": "array"
+        },
+        "narrative_intro": {
+          "title": "Narrative Intro",
+          "type": "string"
+        },
+        "narrative": {
+          "$ref": "#/$defs/StatementDoc"
+        },
+        "transactions": {
+          "items": {
+            "$ref": "#/$defs/ReportLine"
+          },
+          "title": "Transactions",
+          "type": "array"
+        },
+        "total_out_vnd": {
+          "title": "Total Out Vnd",
+          "type": "integer"
+        },
+        "total_in_vnd": {
+          "title": "Total In Vnd",
+          "type": "integer"
+        },
+        "net_loss_vnd": {
+          "title": "Net Loss Vnd",
+          "type": "integer"
+        },
+        "net_loss_in_words": {
+          "title": "Net Loss In Words",
+          "type": "string"
+        },
+        "attachments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attachments",
+          "type": "array"
+        },
+        "requests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requests",
+          "type": "array"
+        },
+        "commitment": {
+          "title": "Commitment",
+          "type": "string"
+        },
+        "signer_label": {
+          "title": "Signer Label",
+          "type": "string"
+        },
+        "signer_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signer Name"
+        },
+        "missing": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        }
+      },
+      "required": [
+        "national_header",
+        "place_date",
+        "title",
+        "subject",
+        "recipient",
+        "reporter",
+        "helper_note",
+        "contact_summary",
+        "suspect_accounts",
+        "suspect_contacts",
+        "narrative_intro",
+        "narrative",
+        "transactions",
+        "total_out_vnd",
+        "total_in_vnd",
+        "net_loss_vnd",
+        "net_loss_in_words",
+        "attachments",
+        "requests",
+        "commitment",
+        "signer_label",
+        "signer_name",
+        "missing"
+      ],
+      "title": "PoliceReport",
+      "type": "object"
+    },
+    "ReportLine": {
+      "description": "Một dòng trong bảng giao dịch của đơn trình báo (cả tiền chuyển đi và tiền nhận lại).",
+      "properties": {
+        "transaction_id": {
+          "title": "Transaction Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Occurred At"
+        },
+        "direction": {
+          "$ref": "#/$defs/Direction"
+        },
+        "amount_vnd": {
+          "title": "Amount Vnd",
+          "type": "integer"
+        },
+        "own_bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counterparty_account": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Counterparty Account"
+        },
+        "counterparty_bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transaction_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transaction Ref"
+        }
+      },
+      "required": [
+        "transaction_id",
+        "occurred_at",
+        "direction",
+        "amount_vnd",
+        "own_bank",
+        "counterparty_account",
+        "counterparty_bank",
+        "transaction_ref"
+      ],
+      "title": "ReportLine",
+      "type": "object"
+    },
     "StatementDoc": {
-      "description": "Bản tường trình. LLM viết (giai đoạn 3); khi model lỗi thì dùng mẫu của code.",
+      "description": "Mục \"Diễn biến sự việc\" của đơn trình báo. LLM viết; khi model lỗi thì dùng mẫu của code.",
       "properties": {
         "paragraphs": {
           "items": {
@@ -304,6 +634,90 @@
       "title": "StatementDoc",
       "type": "object"
     },
+    "SuspectAccount": {
+      "description": "Tài khoản nhận tiền, đã xác nhận. In ở mục \"Thông tin đối tượng (nếu biết)\".",
+      "properties": {
+        "account_number": {
+          "title": "Account Number",
+          "type": "string"
+        },
+        "bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bank_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bank Name"
+        },
+        "account_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Account Name"
+        },
+        "received_vnd": {
+          "title": "Received Vnd",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "account_number",
+        "bank",
+        "bank_name",
+        "account_name",
+        "received_vnd"
+      ],
+      "title": "SuspectAccount",
+      "type": "object"
+    },
+    "SuspectContact": {
+      "description": "Số điện thoại, link, tên tài khoản mạng của kẻ lừa do bộ đọc tìm trong ảnh, chưa qua bước xác nhận.\n\nC hiển thị để người dùng kiểm lại hoặc gạch bỏ trước khi in.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ContactKind"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Evidence Id"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "evidence_id"
+      ],
+      "title": "SuspectContact",
+      "type": "object"
+    },
     "Victim": {
       "description": "Thông tin nạn nhân để điền đơn. Người dùng tự nhập, không bao giờ vào prompt của model.",
       "properties": {
@@ -321,6 +735,19 @@
           "default": null,
           "title": "Full Name"
         },
+        "date_of_birth": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date Of Birth"
+        },
         "id_number": {
           "anyOf": [
             {
@@ -334,6 +761,33 @@
           "default": null,
           "title": "Id Number"
         },
+        "id_issued_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Issued On"
+        },
+        "id_issued_by": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Issued By"
+        },
         "phone": {
           "anyOf": [
             {
@@ -346,6 +800,20 @@
           ],
           "default": null,
           "title": "Phone"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Email"
         },
         "address": {
           "anyOf": [
@@ -384,15 +852,15 @@
       "title": "Confirmed Loss Vnd",
       "type": "integer"
     },
+    "police_report": {
+      "$ref": "#/$defs/PoliceReport"
+    },
     "dispute_forms": {
       "items": {
         "$ref": "#/$defs/DisputeForm"
       },
       "title": "Dispute Forms",
       "type": "array"
-    },
-    "statement": {
-      "$ref": "#/$defs/StatementDoc"
     },
     "evidence_list": {
       "items": {
@@ -420,8 +888,8 @@
   "required": [
     "generated_at",
     "confirmed_loss_vnd",
+    "police_report",
     "dispute_forms",
-    "statement",
     "evidence_list",
     "ready"
   ],
