@@ -70,7 +70,7 @@ def main() -> int:
     case_id = f"demo-{args.case.replace('/', '-')}-{int(time.time())}"
     state = CaseState(
         case_id=case_id, created_at=now, consent_at=now,
-        victim=Victim(full_name="Nguyen Thi Lan", id_number="001190012345", phone="0901234567"),
+        victim=Victim(full_name="Nguyen Thi Lan", id_number="001190012345", phone="0912000111"),
         evidence=[Evidence(id=i.image_id, kind="image", sha256=f"{n:064x}", mime=i.mime, size_bytes=len(i.data))
                   for n, i in enumerate(images)],
     )

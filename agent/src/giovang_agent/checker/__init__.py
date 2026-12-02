@@ -13,6 +13,7 @@ from ..llm import Budget, LLMClient, LLMError, content, structured_call
 from ..reader import CaseImage
 from ..reader import prepare_image
 from ..schemas import MessageVerdict, RiskLevel, ScamCategory, ScamVerdict
+from ..policy import require_clean
 from ..tools import match_rules, sanitize_text
 
 MAX_MESSAGE_CHARS = 4000
@@ -67,6 +68,12 @@ _FALLBACK_ADVICE = {
 }
 
 
+def _parse_verdict(raw: object) -> MessageVerdict:
+    verdict = MessageVerdict.model_validate(raw)
+    require_clean([verdict.advice])
+    return verdict
+
+
 def _max(a: RiskLevel, b: RiskLevel) -> RiskLevel:
     return a if _ORDER[a] >= _ORDER[b] else b
 
@@ -108,6 +115,7 @@ def check_message(
                 system=content.system(CHECKER_SYSTEM, content.cache_point()),
                 messages=[content.user(*parts)],
                 schema=MessageVerdict,
+                parse=_parse_verdict,
                 tool_name=CHECKER_TOOL,
                 tool_description="Submit the verdict for the message.",
                 max_tokens=1500 if image is not None else 700,

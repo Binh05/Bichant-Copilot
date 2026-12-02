@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from ..llm import Budget, LLMClient, structured_call
 from ..llm.content import user
-from ..policy import allowed_numbers, unknown_numbers
+from ..policy import allowed_numbers, require_clean, unknown_numbers
 from ..schemas import CaseDocuments, CaseState, StatementDoc
 from ..tools import build_documents, build_timeline, compute_damage, is_fully_confirmed, sanitize_text, template_statement
 from ..tools.plan import REDACTED
@@ -45,6 +45,12 @@ class StatementDraft(BaseModel):
     paragraphs: list[Annotated[str, StringConstraints(min_length=20, max_length=1200)]] = Field(
         min_length=1, max_length=4
     )
+
+
+def _parse_draft(raw: object) -> StatementDraft:
+    draft = StatementDraft.model_validate(raw)
+    require_clean(draft.paragraphs)
+    return draft
 
 
 def statement_facts(state: CaseState) -> dict:
@@ -97,6 +103,7 @@ def write_statement(
         system=STATEMENT_SYSTEM,
         messages=[user("Confirmed facts (JSON):\n" + json.dumps(statement_facts(state), ensure_ascii=False))],
         schema=StatementDraft,
+        parse=_parse_draft,
         tool_name=STATEMENT_TOOL,
         tool_description="Submit the paragraphs of the statement.",
         max_tokens=2000,

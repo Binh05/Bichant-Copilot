@@ -46,7 +46,7 @@ def lan():
         case_id="case-lan",
         created_at=NOW,
         consent_at=NOW,
-        victim=Victim(full_name="Nguyen Thi Lan", id_number="001190012345", phone="0901234567"),
+        victim=Victim(full_name="Nguyen Thi Lan", id_number="001190012345", phone="0912000111"),
         evidence=[
             Evidence(id=i.image_id, kind="image", sha256=f"{n:064x}", mime=i.mime, size_bytes=len(i.data))
             for n, i in enumerate(images)
@@ -134,7 +134,7 @@ def test_agent_never_sees_text_read_from_images(lan, budget):
             if tx.get(name):
                 hidden.add(str(tx[name]))
     hidden |= {str(c["value"]) for c in expected.get("contacts", [])}
-    hidden |= {"Nguyen Thi Lan", "001190012345", "0901234567"}
+    hidden |= {"Nguyen Thi Lan", "001190012345", "0912000111"}
     assert len(hidden) >= 8
     for request in fake.requests[1:]:  # mọi lượt của agent
         sent = json.dumps(request.messages, ensure_ascii=False) + json.dumps(request.system, ensure_ascii=False)
@@ -394,7 +394,7 @@ def test_statement_written_by_model_with_code_parts(confirmed_lan, budget):
     text = "\n".join(docs.statement.paragraphs)
     assert story[0] in text and "Nguyen Thi Lan" in text and "6.440.000đ" in text
     sent = json.dumps(fake.requests[0].messages, ensure_ascii=False)
-    assert "Nguyen Thi Lan" not in sent and "001190012345" not in sent and "0901234567" not in sent
+    assert "Nguyen Thi Lan" not in sent and "001190012345" not in sent and "0912000111" not in sent
 
 
 @pytest.mark.parametrize("bad", [
@@ -599,3 +599,23 @@ def test_helper_is_named_in_documents(confirmed_lan, budget):
     assert docs.statement.paragraphs[-1].startswith("Tôi đề nghị")
     template, _ = prepare_documents(state, now=NOW)
     assert any("Tran Thi Mai" in p for p in template.statement.paragraphs)
+
+
+
+def test_spelling_rules_catch_misplaced_tone_marks_only():
+    from giovang_agent.policy import spelling_errors
+
+    garbled = "vụ lớn nhãt là 9.200.000 đồng, cùng môt hình thúc lùa đão, đưòng dãn chung, đựoc chuyển"
+    assert set(spelling_errors(garbled)) == {"nhãt", "đưòng", "đựoc"}  # "đão", "thúc" đúng cấu trúc âm tiết
+    clean = ("Tôi xin trình bày sự việc bị lừa đảo chuyển tiền. Lúc 14:48 tôi chuyển 5.000.000 đồng, nhận lại "
+             "260.000 đồng. Được, mặc, thuộc, khoản, tiếp, nước, người, quyết, nghiệp, Việt, huyết, thích.")
+    assert spelling_errors(clean) == []
+
+
+def test_misspelled_statement_is_sent_back_for_repair(confirmed_lan, budget):
+    bad = {"paragraphs": ["Lúc 14:05 ngày 29/11/2026 tôi chuyển 200.000 đồng, sau đó số tiền đựoc chuyển đi, lớn nhãt."]}
+    good = {"paragraphs": ["Lúc 14:05 ngày 29/11/2026 tôi chuyển 200.000 đồng, sau đó tôi nhận ra mình bị lừa đảo."]}
+    fake = FakeClient(tool_reply(STATEMENT_TOOL, bad), tool_reply(STATEMENT_TOOL, good))
+    docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
+    assert docs.statement.source == "model" and warnings == [] and fake.calls == 2
+    assert "spelling" in last_tool_text(fake.requests[1])

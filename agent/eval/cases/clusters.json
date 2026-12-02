@@ -1,0 +1,45 @@
+{
+ "now": "2026-11-29T17:00:00+07:00",
+ "clusters": {
+  "lan": [
+   "case-lan",
+   "case-lan-2",
+   "case-lan-3"
+  ],
+  "task_ring": [
+   "case-ring-01",
+   "case-ring-02",
+   "case-ring-03",
+   "case-ring-04",
+   "case-ring-05",
+   "case-ring-06",
+   "case-ring-07",
+   "case-ring-08",
+   "case-ring-09",
+   "case-ring-10",
+   "case-ring-11",
+   "case-ring-12"
+  ],
+  "recovery": [
+   "case-rec-01",
+   "case-rec-02",
+   "case-rec-03",
+   "case-rec-04",
+   "case-rec-05",
+   "case-rec-06"
+  ],
+  "phishing": [
+   "case-phish-01",
+   "case-phish-02",
+   "case-phish-03",
+   "case-phish-04"
+  ],
+  "chain": [
+   "case-chain-01",
+   "case-chain-02",
+   "case-chain-03",
+   "case-chain-04",
+   "case-chain-05"
+  ]
+ }
+}

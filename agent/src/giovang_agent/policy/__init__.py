@@ -6,6 +6,7 @@ Số nhỏ (tới `SMALL_NUMBER_LIMIT`) luôn được phép: giờ, phút, ngà
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from datetime import datetime
 
@@ -96,4 +97,36 @@ def allowed_numbers(transactions: Iterable[Transaction], *, now: datetime, confi
     return allowed
 
 
-__all__ = ["SMALL_NUMBER_LIMIT", "allowed_numbers", "number_values", "unknown_numbers"]
+_TONE_MARKS = "\u0300\u0301\u0303\u0309\u0323"  # huyền, sắc, ngã, hỏi, nặng
+_STOP_FORBIDDEN = "\u0300\u0303\u0309"  # vần tắc (p, t, c, ch) chỉ mang dấu sắc hoặc nặng
+
+
+def spelling_errors(text: str) -> list[str]:
+    """Âm tiết sai luật chính tả tiếng Việt, theo luật chung chứ không theo danh sách từ.
+
+    Bắt kiểu lỗi model hay mắc khi sinh dài: dấu thanh rơi sang âm tiết khác ("nhãt", "lùa đão").
+    Luật: vần tắc không mang dấu huyền, hỏi, ngã; "ưo" luôn là "ươ"; mỗi âm tiết nhiều nhất một dấu thanh.
+    """
+    bad = []
+    for word in re.findall(r"[^\W\d_]+", text):
+        decomposed = unicodedata.normalize("NFD", word.lower())
+        base = "".join(c for c in decomposed if not unicodedata.combining(c))
+        toneless = unicodedata.normalize("NFC", "".join(c for c in decomposed if c not in _TONE_MARKS))
+        if (
+            (re.search(r"(?:p|t|c|ch)$", base) and any(c in _STOP_FORBIDDEN for c in decomposed))
+            or "ưo" in toneless
+            or sum(c in _TONE_MARKS for c in decomposed) > 1
+        ):
+            bad.append(word)
+    return bad
+
+
+def require_clean(texts: Iterable[str]) -> None:
+    """Ném `ValueError` khi văn bản sai chính tả: dùng làm `parse` của `structured_call` để model tự sửa."""
+    bad = list(dict.fromkeys(w for t in texts for w in spelling_errors(t)))
+    if bad:
+        raise ValueError("Vietnamese spelling errors, rewrite with correct diacritics: " + ", ".join(bad[:15]))
+
+
+__all__ = ["SMALL_NUMBER_LIMIT", "allowed_numbers", "number_values", "require_clean", "spelling_errors",
+           "unknown_numbers"]

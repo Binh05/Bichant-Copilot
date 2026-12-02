@@ -45,6 +45,8 @@ EXPORTED: dict[str, type[BaseModel] | object] = {
     "Timeline": s.Timeline,
     "CaseDocuments": s.CaseDocuments,
     "ScamVerdict": s.ScamVerdict,
+    "Cluster": s.Cluster,
+    "ClusterSummary": s.ClusterSummary,
     "UrgencyScore": s.UrgencyScore,
 }
 

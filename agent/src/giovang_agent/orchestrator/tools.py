@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from ..llm.structured import tool_input_schema
-from ..policy import allowed_numbers, unknown_numbers
+from ..policy import allowed_numbers, spelling_errors, unknown_numbers
 from ..schemas import (
     MAX_QUESTIONS_PER_CASE,
     AgentEventKind,
@@ -210,6 +210,11 @@ class Toolbox:
                     + ", ".join(bad),
                 })
                 continue
+            misspelled = spelling_errors(f"{text} {reason}")
+            if misspelled:
+                rejected.append({"gap_code": draft.gap_code,
+                                 "reason": "Vietnamese spelling errors, rewrite: " + ", ".join(misspelled)})
+                continue
             gap = gaps[draft.gap_code]
             question = Question(
                 id=f"q-{len(self.state.questions) + 1}",
@@ -230,6 +235,7 @@ class Toolbox:
         kept, dropped = [], []
         for item in draft.items:
             bad = unknown_numbers(sanitize_text(f"{item.title} {item.detail}"), allowed)
+            bad += [f"misspelled:{w}" for w in spelling_errors(f"{item.title} {item.detail}")]
             (dropped if bad else kept).append((item, bad))
         self.state.plan = build_plan(
             self.state.transactions,
@@ -250,7 +256,8 @@ class Toolbox:
                 for p in self.state.plan
             ],
             "dropped": [
-                {"code": item.code, "reason": "number not in the case: " + ", ".join(bad)} for item, bad in dropped
+                {"code": item.code, "reason": "number not in the case or misspelled word: " + ", ".join(bad)}
+                for item, bad in dropped
             ],
         }
 

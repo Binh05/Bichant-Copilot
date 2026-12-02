@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "Bank": {
+      "description": "Danh sách cố định. Bộ đọc không nhận ra thì để trống, người dùng chọn trong danh sách.",
+      "enum": [
+        "VCB",
+        "BIDV",
+        "CTG",
+        "AGRIBANK",
+        "TCB",
+        "MBB",
+        "ACB",
+        "VPB",
+        "TPB",
+        "STB",
+        "HDB",
+        "VIB",
+        "SHB",
+        "EIB",
+        "MSB",
+        "OCB",
+        "SCB",
+        "SEAB",
+        "LPB",
+        "NAB",
+        "ABB",
+        "BAB",
+        "VAB",
+        "KLB",
+        "NCB",
+        "PGB",
+        "SGB",
+        "BVB",
+        "CAKE",
+        "TIMO",
+        "MOMO",
+        "ZALOPAY",
+        "VNPAY",
+        "VIETTELMONEY",
+        "SHOPEEPAY",
+        "OTHER"
+      ],
+      "title": "Bank",
+      "type": "string"
+    },
+    "ClusterCase": {
+      "description": "Một vụ trong cụm, B tính từ `CaseState` đã xác nhận. Không có thông tin cá nhân của nạn nhân.",
+      "properties": {
+        "case_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "reported_at": {
+          "format": "date-time",
+          "title": "Reported At",
+          "type": "string"
+        },
+        "last_transfer_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Transfer At"
+        },
+        "net_loss_vnd": {
+          "minimum": 0,
+          "title": "Net Loss Vnd",
+          "type": "integer"
+        },
+        "transfer_count": {
+          "minimum": 0,
+          "title": "Transfer Count",
+          "type": "integer"
+        },
+        "scam_type": {
+          "$ref": "#/$defs/ScamType",
+          "default": "unknown"
+        },
+        "channel": {
+          "$ref": "#/$defs/ContactChannel",
+          "default": "unknown"
+        }
+      },
+      "required": [
+        "case_id",
+        "reported_at",
+        "net_loss_vnd",
+        "transfer_count"
+      ],
+      "title": "ClusterCase",
+      "type": "object"
+    },
+    "ClusterLink": {
+      "description": "Một định danh chung nối các vụ: tài khoản nhận, số điện thoại, link, tài khoản mạng xã hội.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ContactKind"
+        },
+        "value": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "case_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Case Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "case_ids"
+      ],
+      "title": "ClusterLink",
+      "type": "object"
+    },
+    "ContactChannel": {
+      "enum": [
+        "zalo",
+        "telegram",
+        "facebook",
+        "phone_call",
+        "sms",
+        "website_app",
+        "other",
+        "unknown"
+      ],
+      "title": "ContactChannel",
+      "type": "string"
+    },
+    "ContactKind": {
+      "enum": [
+        "phone",
+        "account",
+        "link",
+        "handle"
+      ],
+      "title": "ContactKind",
+      "type": "string"
+    },
+    "ScamType": {
+      "enum": [
+        "task",
+        "investment",
+        "impersonation_authority",
+        "impersonation_bank",
+        "mistaken_transfer",
+        "loan",
+        "romance",
+        "shopping",
+        "job",
+        "prize",
+        "other",
+        "unknown"
+      ],
+      "title": "ScamType",
+      "type": "string"
+    }
+  },
+  "description": "Đầu vào của `summarize_cluster`. B gom cụm trên đồ thị rồi dựng khối này.",
+  "properties": {
+    "cluster_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,40}$",
+      "title": "Cluster Id",
+      "type": "string"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ClusterCase"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Cases",
+      "type": "array"
+    },
+    "links": {
+      "items": {
+        "$ref": "#/$defs/ClusterLink"
+      },
+      "maxItems": 200,
+      "title": "Links",
+      "type": "array"
+    }
+  },
+  "required": [
+    "cluster_id",
+    "cases"
+  ],
+  "title": "Cluster",
+  "type": "object"
+}

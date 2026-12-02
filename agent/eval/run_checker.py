@@ -105,7 +105,9 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
     model = args.model or model_for("checker")
-    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=10)
+    log = ROOT / "results" / f"checker-usage-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+    log.parent.mkdir(exist_ok=True)
+    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=10, log_path=log)  # sổ riêng cho lượt đo
     print(f"Model {model}, effort {args.effort}")
     results = {}
     for name in args.sets:

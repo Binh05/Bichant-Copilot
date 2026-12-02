@@ -798,3 +798,70 @@ class ScamVerdict(BaseModel):
     guidance_kind: Literal["mistaken_transfer"] | None = None
     guidance: list[DisplayText] = Field(default_factory=list)
     source: Literal["rules", "model", "rules+model"] = "rules"
+
+
+# ---------------------------------------------------------------------------
+# Bàn điều tra: cụm vụ (F-11, F-12)
+# ---------------------------------------------------------------------------
+
+
+class ClusterCase(BaseModel):
+    """Một vụ trong cụm, B tính từ `CaseState` đã xác nhận. Không có thông tin cá nhân của nạn nhân."""
+
+    case_id: EntityId
+    reported_at: AwareDatetime
+    last_transfer_at: AwareDatetime | None = None
+    net_loss_vnd: int = Field(ge=0)
+    transfer_count: int = Field(ge=0)
+    scam_type: ScamType = ScamType.UNKNOWN
+    channel: ContactChannel = ContactChannel.UNKNOWN
+
+
+class ClusterLink(BaseModel):
+    """Một định danh chung nối các vụ: tài khoản nhận, số điện thoại, link, tài khoản mạng xã hội."""
+
+    kind: ContactKind
+    value: Annotated[str, StringConstraints(min_length=1, max_length=200)]  # chỉ hiển thị, không vào prompt
+    bank: Bank | None = None  # ngân hàng của tài khoản nhận, khi kind là account
+    case_ids: list[EntityId] = Field(min_length=1)
+
+
+class Cluster(BaseModel):
+    """Đầu vào của `summarize_cluster`. B gom cụm trên đồ thị rồi dựng khối này."""
+
+    cluster_id: EntityId
+    cases: list[ClusterCase] = Field(min_length=1, max_length=500)
+    links: list[ClusterLink] = Field(default_factory=list, max_length=200)
+
+
+class ClusterFacts(BaseModel):
+    """Dữ kiện do code tính, là thứ duy nhất model thấy khi tóm tắt cụm."""
+
+    case_count: int
+    total_loss_vnd: int
+    largest_loss_vnd: int
+    first_reported_at: AwareDatetime
+    last_reported_at: AwareDatetime
+    cases_in_golden_window: int  # vụ mà lần chuyển cuối còn trong 30 phút tính tới lúc tóm tắt
+    scam_types: dict[str, int]
+    channels: dict[str, int]
+    shared_identifiers: dict[str, int]  # số định danh chung theo loại
+    receiving_banks: list[Bank]
+
+
+class CoordinationRequest(BaseModel):
+    """Đề nghị phối hợp gửi ngân hàng nhận. Nhân viên duyệt trước khi gửi (US-14)."""
+
+    to_bank: Bank | None
+    paragraphs: list[Annotated[str, StringConstraints(max_length=1500)]]
+    identifiers: list[ClusterLink]  # do code chép từ cụm, không do model viết
+
+
+class ClusterSummary(BaseModel):
+    cluster_id: str
+    generated_at: AwareDatetime
+    facts: ClusterFacts
+    summary: list[Annotated[str, StringConstraints(max_length=1200)]]
+    requests: list[CoordinationRequest]
+    source: Literal["model", "template"]
+    approved: bool = False  # B đặt True khi nhân viên duyệt
