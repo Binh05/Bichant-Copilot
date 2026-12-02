@@ -11,7 +11,7 @@ trần riêng 0,50 USD/ngày, sổ chi tiêu ở eval/results/devui-usage.jsonl.
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
