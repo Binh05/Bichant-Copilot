@@ -223,6 +223,41 @@
       "title": "EvidenceListItem",
       "type": "object"
     },
+    "Helper": {
+      "description": "Người thân làm hộ (F-14).",
+      "properties": {
+        "full_name": {
+          "maxLength": 64,
+          "pattern": "^[^\\W\\d_]+(?: [^\\W\\d_]+){0,7}$",
+          "title": "Full Name",
+          "type": "string"
+        },
+        "relationship": {
+          "maxLength": 40,
+          "title": "Relationship",
+          "type": "string"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "pattern": "^(?:\\+84|0)\\d{9,10}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        }
+      },
+      "required": [
+        "full_name",
+        "relationship"
+      ],
+      "title": "Helper",
+      "type": "object"
+    },
     "OwnAccount": {
       "properties": {
         "bank": {
@@ -365,6 +400,17 @@
       },
       "title": "Evidence List",
       "type": "array"
+    },
+    "helper": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Helper"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "ready": {
       "title": "Ready",

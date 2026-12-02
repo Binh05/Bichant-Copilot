@@ -584,3 +584,18 @@ def test_three_uploads_after_failed_first_read_do_not_double_count(lan, budget):
                     budget=budget, reader_model=MODEL, agent_model=MODEL).state
     assert len(third.transactions) == 6
     assert compute_damage(third.transactions, confirmed_only=False).net_loss_vnd == 6_440_000
+
+
+
+def test_helper_is_named_in_documents(confirmed_lan, budget):
+    from giovang_agent.schemas import Helper
+
+    state = confirmed_lan.model_copy(update={"helper": Helper(full_name="Tran Thi Mai", relationship="con gái")})
+    story = ["Lúc 14:05 ngày 29/11/2026 tôi chuyển 200.000 đồng theo hướng dẫn của người lạ qua mạng."]
+    docs, _ = prepare_documents(state, now=NOW, client=FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": story})),
+                                model=MODEL, budget=budget)
+    assert docs.helper.full_name == "Tran Thi Mai"
+    assert any("Tran Thi Mai (con gái)" in p for p in docs.statement.paragraphs)
+    assert docs.statement.paragraphs[-1].startswith("Tôi đề nghị")
+    template, _ = prepare_documents(state, now=NOW)
+    assert any("Tran Thi Mai" in p for p in template.statement.paragraphs)

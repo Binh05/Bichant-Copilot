@@ -134,7 +134,19 @@ def template_statement(state: CaseState) -> StatementDoc:
         f"thiệt hại {format_vnd(damage.net_loss_vnd)}.",
         "Tôi đề nghị cơ quan chức năng xem xét, xác minh và xử lý theo quy định.",
     ]
+    note = helper_note(state)
+    if note:
+        paragraphs.insert(-1, note)
     return StatementDoc(paragraphs=paragraphs, source="template")
+
+
+def helper_note(state: CaseState) -> str | None:
+    """F-14: người thân làm hộ được ghi rõ trong hồ sơ."""
+    helper = state.helper
+    if helper is None:
+        return None
+    note = f"Hồ sơ này do {helper.full_name} ({helper.relationship}) hỗ trợ lập thay tôi"
+    return note + (f", số điện thoại liên hệ {helper.phone}." if helper.phone else ".")
 
 
 def build_documents(state: CaseState, *, now: datetime, statement: StatementDoc | None = None) -> CaseDocuments:
@@ -146,6 +158,7 @@ def build_documents(state: CaseState, *, now: datetime, statement: StatementDoc 
         confirmed_loss_vnd=compute_damage(state.transactions, confirmed_only=True).net_loss_vnd,
         dispute_forms=forms,
         statement=statement or template_statement(state),
+        helper=state.helper,
         evidence_list=build_evidence_list(state),
         ready=is_fully_confirmed(state.transactions) and bool(forms) and not any(f.missing for f in forms),
     )
