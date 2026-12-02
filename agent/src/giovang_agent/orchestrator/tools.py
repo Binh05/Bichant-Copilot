@@ -12,6 +12,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from ..llm.structured import tool_input_schema
+from .. import knowledge
 from ..policy import allowed_numbers, spelling_errors, unknown_numbers
 from ..schemas import (
     MAX_QUESTIONS_PER_CASE,
@@ -111,9 +112,8 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "update_plan",
-        "Propose the action plan items for this case. Mandatory items (stop_transfers, call_bank_hotline, "
-        "keep_evidence, report_police) are always added by the system: do not repeat them. Returns the full plan "
-        "with deadlines computed by the system.",
+        "Choose the extra plan items this case needs, by id from the list in your instructions. Mandatory items are "
+        "always added by the system. Returns the full plan with deadlines computed by the system.",
         PlanDraft,
     ),
     ToolSpec("finish", "Call when the case needs nothing more from you right now.", NoInput),
@@ -235,16 +235,21 @@ class Toolbox:
         return {"asked": asked, "rejected": rejected, "questions_left": questions_left(self.state.questions)}
 
     def _tool_update_plan(self, draft: PlanDraft) -> dict[str, Any]:
-        allowed = allowed_numbers(self.state.transactions, now=self.now, confirmed_only=False)
-        kept, dropped = [], []
+        dropped = []
         order = {Urgency.NOW: 0, Urgency.TODAY: 1, Urgency.LATER: 2}
-        items = sorted(draft.items, key=lambda i: order[i.urgency])
+        valid = []
+        for item in draft.items:
+            card = knowledge.BY_ID.get(item.card)
+            if card is None or not card.for_plan:
+                dropped.append((item, "not an item of the list"))
+            elif any(v.card == item.card for v in valid):
+                dropped.append((item, "duplicate"))
+            else:
+                valid.append(item.model_copy(update={"urgency": item.urgency or card.urgency}))
+        items = sorted(valid, key=lambda i: order[i.urgency])
         for extra in items[MAX_MODEL_ITEMS:]:  # người dùng đang hoảng: ít việc, gấp nhất trước
-            dropped.append((extra, ["more than 3 extra items"]))
-        for item in items[:MAX_MODEL_ITEMS]:
-            bad = unknown_numbers(sanitize_text(f"{item.title} {item.detail}"), allowed)
-            bad += [f"misspelled:{w}" for w in spelling_errors(f"{item.title} {item.detail}")]
-            (dropped if bad else kept).append((item, bad))
+            dropped.append((extra, "more than 3 extra items"))
+        kept = [(item, "") for item in items[:MAX_MODEL_ITEMS]]
         self.state.plan = build_plan(
             self.state.transactions,
             now=self.now,
@@ -263,10 +268,7 @@ class Toolbox:
                 {"id": p.id, "code": p.code, "source": p.source, "priority": p.priority, "due": fmt_time(p.due_at)}
                 for p in self.state.plan
             ],
-            "dropped": [
-                {"code": item.code, "reason": "number not in the case or misspelled word: " + ", ".join(bad)}
-                for item, bad in dropped
-            ],
+            "dropped": [{"card": item.card, "reason": reason} for item, reason in dropped],
         }
 
     def _tool_finish(self, _: NoInput) -> dict[str, Any]:

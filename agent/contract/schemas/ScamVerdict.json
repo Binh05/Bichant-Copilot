@@ -80,6 +80,35 @@
       ],
       "title": "ScamSignal",
       "type": "string"
+    },
+    "SourceRef": {
+      "description": "Nguồn của một lời khuyên, để giao diện ghi \"Nguồn: ...\" kèm link.",
+      "properties": {
+        "org": {
+          "title": "Org",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "default": "",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "org",
+        "title",
+        "url"
+      ],
+      "title": "SourceRef",
+      "type": "object"
     }
   },
   "description": "Kết quả cuối cho người dùng, gộp luật sàn và LLM.",
@@ -144,6 +173,13 @@
       ],
       "title": "Source",
       "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
     }
   },
   "required": [

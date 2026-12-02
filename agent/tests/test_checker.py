@@ -34,9 +34,25 @@ def check(fake, budget, **kw):
 
 
 def test_model_verdict_is_used(budget):
-    fake = FakeClient(verdict("high", categories=["withdrawal_fee"], advice="Bạn đừng nộp tiền."))
+    fake = FakeClient(verdict("high", categories=["withdrawal_fee"], advice="Bạn đừng nộp tiền.", advice_ids=["K-31"]))
     v = check(fake, budget, text="Phí mở khóa tài khoản là 2tr, chị chuyển sớm nhé")
     assert v.risk == RiskLevel.HIGH and v.source == "model" and v.advice == "Bạn đừng nộp tiền."
+    assert v.sources and all(s.url.startswith("https://") for s in v.sources)
+
+
+def test_advice_without_knowledge_ids_is_replaced(budget):
+    """Lời khuyên phải dựa trên tập kiến thức: không có mã mục (hoặc mã lạ) thì dùng lời khuyên mẫu có nguồn."""
+    for ids in ([], ["K-99"], ["K-03"]):  # K-03 không dành cho kiểm tra tin nhắn
+        fake = FakeClient(verdict("high", categories=["prize"], advice="Bạn tự nghĩ ra lời khuyên.", advice_ids=ids))
+        v = check(fake, budget, text="Chúc mừng bạn trúng thưởng, nộp phí 500k để nhận quà")
+        assert v.risk == RiskLevel.HIGH and v.advice != "Bạn tự nghĩ ra lời khuyên." and v.sources
+
+
+def test_prompt_carries_the_knowledge_notes():
+    from giovang_agent.checker import CHECKER_SYSTEM
+    from giovang_agent.knowledge import CHECKER_CARDS
+
+    assert all(card.id in CHECKER_SYSTEM for card in CHECKER_CARDS)
 
 
 def test_model_cannot_go_below_floor_rules(budget):
@@ -54,7 +70,7 @@ def test_model_failure_falls_back_to_rules(budget):
 
 
 def test_advice_is_sanitized(budget):
-    fake = FakeClient(verdict("high", advice="Gọi 0909123456 hoặc vào https://lay-lai.vn ngay."))
+    fake = FakeClient(verdict("high", advice="Gọi 0909123456 hoặc vào https://lay-lai.vn ngay.", advice_ids=["K-30"]))
     v = check(fake, budget, text="Bên em lấy lại tiền bị lừa, phí 10%")
     assert "0909123456" not in v.advice and "lay-lai" not in v.advice
 
@@ -70,6 +86,7 @@ def test_mistaken_transfer_gets_code_written_guidance(budget):
     fake = FakeClient(verdict("high", categories=["refund_other_account"]))
     v = check(fake, budget, text="Em chuyển nhầm 2 triệu, chị hoàn lại vào stk 0123456789 nhé")
     assert v.guidance_kind == "mistaken_transfer" and v.guidance == list(MISTAKEN_TRANSFER_GUIDANCE)
+    assert any("Hà Nội" in s.org for s in v.sources) and any("VNeID" in g for g in v.guidance)
     fake = FakeClient(verdict("medium", about_mistaken_transfer=True))
     assert check(fake, budget, text="Em lỡ chuyển nhầm cho anh 500k").guidance
     fake = FakeClient(verdict("low"))
@@ -92,7 +109,8 @@ def test_empty_input_is_rejected():
 
 
 def test_misspelled_advice_keeps_model_risk(budget):
-    fake = FakeClient(verdict("high", categories=["prize"], advice="Đây là tin lừa, giá trị lớn nhãt."))
+    fake = FakeClient(verdict("high", categories=["prize"], advice="Đây là tin lừa, giá trị lớn nhãt.",
+                              advice_ids=["K-31"]))
     v = check(fake, budget, text="Chúc mừng bạn trúng iPhone, bấm link để nhận")
     assert v.risk == RiskLevel.HIGH and v.source == "model" and "nhãt" not in v.advice and fake.calls == 1
 

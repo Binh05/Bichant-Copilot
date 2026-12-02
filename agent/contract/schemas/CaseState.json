@@ -618,6 +618,25 @@
           "default": false,
           "title": "Done",
           "type": "boolean"
+        },
+        "card_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Card Id"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
         }
       },
       "required": [
@@ -772,6 +791,35 @@
       ],
       "title": "ScamType",
       "type": "string"
+    },
+    "SourceRef": {
+      "description": "Nguồn của một lời khuyên, để giao diện ghi \"Nguồn: ...\" kèm link.",
+      "properties": {
+        "org": {
+          "title": "Org",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "default": "",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "org",
+        "title",
+        "url"
+      ],
+      "title": "SourceRef",
+      "type": "object"
     },
     "Transaction": {
       "properties": {

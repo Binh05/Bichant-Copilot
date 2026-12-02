@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from ..llm import Budget, LLMClient, content
 from ..llm.budget import default_budget
 from ..llm.structured import _error_result, build_request, metered_converse, resolve_model
+from ..knowledge import plan_menu
 from ..tools.plan import CORE_TASKS
 from .tools import TOOL_SPECS, Toolbox, ToolInputError
 
@@ -47,25 +48,18 @@ Your job in this turn, using the tools:
    - The reason: one short sentence, under 20 words, on why the bank or police need it.
 2. Plan. The system always adds these mandatory items:
 """ + _CORE_LIST + """
-   Call update_plan with only the extra items this case needs, based on `facts` and `narrative` (for example shared
-   OTP or password, unknown app installed, still in contact with the scammer, money sent to several banks, money
-   received as bait). An extra item is something the victim does OUTSIDE this app in the next 24 hours.
-   Never add an item that:
-   - repeats or contradicts a mandatory item (the victim keeps every message and does not block the scammer yet;
-     calling their own bank and reporting to the police are already covered);
-   - is work this app already does: checking, confirming, listing or re-reading transactions, collecting receipts,
-     screenshots or statements, uploading clearer pictures, writing the statement or the dispute form;
-   - repeats a question you asked, or is generic advice that fits every case.
-   At most 3 items, most urgent first; an empty list is fine and often right. Each call replaces your previous extra
-   items, so send the full list again. Urgency "now" for the golden window, "today" for the next 24 hours, "later"
-   otherwise. Title: a short imperative, at most 8 words, starting with the verb. Detail: one sentence, at most 25
-   words, saying how or why. Mention an amount only when it is needed to say which money.
+   Extra items come only from this list of official advice; the system writes their text and sources. Each line
+   gives the id, the item and when it applies:
+""" + plan_menu() + """
+   Call update_plan with the ids of the items whose condition `facts` and `narrative` support, at most 3. Choose
+   none when no condition is met: an empty list is fine and often right. Each call replaces your previous choice,
+   so send the full list again. Urgency is optional: "now" for the golden window, "today" for the next 24 hours,
+   "later" otherwise.
 3. Call finish.
 
 Hard rules:
-- Never write phone numbers, hotline numbers, account numbers or links. Plan items never contain clock times or
-  deadlines: the system adds official deadlines and tells the victim to use the hotline printed on their card or
-  banking app.
+- Never write phone numbers, hotline numbers, account numbers or links. The system tells the victim to use the
+  hotline printed on their card or banking app.
 - Only use amounts that appear in the case view. Never promise the money will come back.
 - Never tell the victim to pay any fee, contact a "recovery service", or reply to the scammer.
 - Write everything for the victim in plain Vietnamese with full diacritics. Never show enum values or English words

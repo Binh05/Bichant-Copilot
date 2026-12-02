@@ -513,12 +513,23 @@ class Urgency(StrEnum):
 PlanCode = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{2,39}$")]
 
 
+CardId = Annotated[str, StringConstraints(pattern=r"^K-\d{2}$")]
+
+
+class SourceRef(BaseModel):
+    """Nguồn của một lời khuyên, để giao diện ghi "Nguồn: ..." kèm link."""
+
+    org: str  # cơ quan, ví dụ "Công an TP Hà Nội"
+    title: str
+    url: str
+    published: str = ""  # dd/mm/yyyy, rỗng khi bài không ghi ngày
+
+
 class PlanDraftItem(BaseModel):
-    code: PlanCode  # LLM đặt, ví dụ "remove_remote_app"; trùng mã việc bắt buộc thì bị bỏ
-    title: Annotated[str, StringConstraints(min_length=3, max_length=120)]
-    detail: Annotated[str, StringConstraints(max_length=400)] = ""
-    urgency: Urgency
-    bank: Bank | None = None  # việc riêng cho một ngân hàng
+    """Việc LLM chọn từ tập kiến thức (`knowledge.PLAN_CARDS`). Câu chữ và nguồn do code lấy từ mục kiến thức."""
+
+    card: CardId = Field(description="Id of a plan item from the knowledge list, for example K-06.")
+    urgency: Urgency | None = Field(default=None, description="Omit to use the item's usual urgency.")
 
 
 class PlanDraft(BaseModel):
@@ -536,6 +547,8 @@ class PlanItem(BaseModel):
     priority: int = Field(ge=1, le=3)  # 1 là gấp nhất
     source: Literal["core", "model"] = "core"  # core: việc bắt buộc do code bảo đảm
     done: bool = False
+    card_id: str | None = None  # mục kiến thức của việc, ví dụ "K-06"
+    sources: list[SourceRef] = Field(default_factory=list)  # C hiển thị "Nguồn: ..." dưới việc
 
 
 # ---------------------------------------------------------------------------
@@ -905,6 +918,8 @@ class MessageVerdict(BaseModel):
     )
     advice: Annotated[str, StringConstraints(max_length=600)] = Field(
         default="", description="Two or three short Vietnamese sentences for the reader, addressing them as 'bạn'.")
+    advice_ids: list[CardId] = Field(default_factory=list, max_length=4,
+                                     description="Ids of the advice notes the advice is based on, for example K-05.")
     # Chỉ khi kiểm tra ảnh: chữ chép lại từ ảnh, dùng cho luật sàn. Không hiển thị, không đi tiếp vào model nào.
     text_in_image: Annotated[str, StringConstraints(max_length=3000)] = Field(
         default="", description="Only for an image: the message text copied exactly as written. Empty for text input.")
@@ -933,6 +948,8 @@ class ScamVerdict(BaseModel):
     guidance_kind: Literal["mistaken_transfer"] | None = None
     guidance: list[DisplayText] = Field(default_factory=list)
     source: Literal["rules", "model", "rules+model"] = "rules"
+    # Nguồn của lời khuyên và hướng dẫn (tập kiến thức). C hiển thị "Nguồn: ..." kèm link.
+    sources: list[SourceRef] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

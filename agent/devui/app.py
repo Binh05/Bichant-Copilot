@@ -31,6 +31,7 @@ from giovang_agent.llm import Budget, default_client  # noqa: E402
 from giovang_agent.orchestrator import advance, case_view, prepare_documents  # noqa: E402
 from giovang_agent.reader import CaseImage, CaseText  # noqa: E402
 from giovang_agent.config import model_for  # noqa: E402
+from giovang_agent.knowledge import source_refs  # noqa: E402
 from giovang_agent.llm.pricing import get_model  # noqa: E402
 from giovang_agent.policy import number_values  # noqa: E402
 from giovang_agent.schemas import (  # noqa: E402
@@ -120,6 +121,13 @@ def when(moment) -> str:
 
 def digits(raw: str) -> str:
     return "".join(ch for ch in raw if ch.isdigit())
+
+
+def source_line(sources) -> str:
+    """ " Nguồn: [Công an TP Hà Nội](link), ..." để hiện dưới lời khuyên."""
+    if not sources:
+        return ""
+    return " · Nguồn: " + ", ".join(f"[{s.org}]({s.url})" for s in sources)
 
 
 def phone_digits(raw: str) -> str:
@@ -247,14 +255,13 @@ dev = st.sidebar.toggle("Xem AI thấy gì", help="Cho người tò mò: dữ li
 
 def screen_now():
     st.title("Vừa chuyển tiền cho kẻ lừa?")
-    st.markdown("**Báo ngân hàng càng sớm càng dễ giữ lại tiền, tốt nhất trong 30 phút đầu. Quá 30 phút vẫn làm "
-                "ngay.** Làm 4 việc dưới đây. Trong lúc đó, gửi ảnh chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp "
-                "ngân hàng và công an.")
+    st.markdown("**Báo ngân hàng càng sớm càng dễ giữ lại tiền.** Làm ngay 4 việc dưới đây. Trong lúc đó, gửi ảnh "
+                "chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp ngân hàng và công an.")
     st.caption("Chưa chuyển tiền mà nghi bị lừa? Chọn **Kiểm tra tin nhắn** ở thanh bên trái.")
     for i, task in enumerate(CORE_TASKS, start=1):
         with st.container(border=True):
             st.markdown(f"**{i}. {task.title.format(bank='của bạn')}**")
-            st.caption(task.detail)
+            st.caption(task.detail + source_line(source_refs(task.cards, for_plan=True)))
     c1, c2 = st.columns(2)
     if c1.button("Gửi ảnh để soạn hồ sơ →", type="primary", width="stretch"):
         ss.screen = "upload"
@@ -537,7 +544,7 @@ def screen_docs():
         icon = "🔴" if item.priority == 1 else "🟠" if item.priority == 2 else "⚪"
         due = f" · trước {item.due_at.astimezone(VN_TZ):%H:%M %d/%m}" if item.due_at else ""
         checked = st.checkbox(f"{icon} **{item.title}**{due}", value=item.done, key=f"p-{item.id}")
-        st.caption(item.detail)
+        st.caption(item.detail + source_line(item.sources))
         if checked != item.done:
             run({"type": "plan_item_toggled", "item_id": item.id, "done": checked}, use_model=False)
             st.rerun()
@@ -595,6 +602,8 @@ def show_verdict(v) -> None:
         st.markdown("**Nếu bạn nhận được tiền \"chuyển nhầm\":**")
         for step in v.guidance:
             st.markdown(f"- {step}")
+    if v.sources:
+        st.caption(source_line(v.sources).strip())
     if dev:
         st.json(v.model_dump(mode="json"))
 

@@ -284,7 +284,14 @@ def test_case_reading_schema_is_inlined():
 
 
 def test_property_named_title_is_kept():
-    item = tool_input_schema(PlanDraft)["properties"]["items"]["items"]
+    class Item(BaseModel):
+        title: str
+        detail: str = ""
+
+    class Draft(BaseModel):
+        items: list[Item]
+
+    item = tool_input_schema(Draft)["properties"]["items"]["items"]
     assert "title" in item["properties"] and "title" in item["required"]
 
 

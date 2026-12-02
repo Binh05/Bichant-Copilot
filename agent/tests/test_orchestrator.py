@@ -80,8 +80,7 @@ def ask_first_gap(request):
         {"gap_code": gaps[0]["code"], "text": QUESTION_TEXT, "reason": "Ngân hàng cần mã giao dịch để tra soát."}]})
 
 
-PLAN = {"items": [{"code": "stop_replying", "title": "Ngừng trả lời kẻ lừa", "detail": "Không nộp thêm phí.",
-                   "urgency": "now"}]}
+PLAN = {"items": [{"card": "K-32", "urgency": "now"}]}  # K-32: ngừng trả lời người kia (mã "stop_replying")
 
 
 def upload(state, images, fake, budget, **kwargs):
@@ -222,13 +221,12 @@ def test_questions_never_exceed_three_per_case(lan, budget):
     assert seen["ask"]["asked"] == [] and result.new_questions == [] and len(result.state.questions) == 3
 
 
-def test_plan_items_cannot_replace_core_or_invent_numbers(lan, budget):
+def test_plan_items_come_only_from_the_knowledge_list(lan, budget):
     state, images, expected = lan
     plan = {"items": [
-        {"code": "call_bank_hotline", "title": "Gọi 1900 0000 ngay", "urgency": "now"},
-        {"code": "pay_fee", "title": "Chuẩn bị 9.999.000đ phí", "urgency": "now"},
-        {"code": "change_passwords", "title": "Đổi mật khẩu ngân hàng", "detail": "Gọi 0909123456 hỏi.",
-         "urgency": "today"},
+        {"card": "K-99", "urgency": "now"},  # không có
+        {"card": "K-01", "urgency": "now"},  # có nhưng không dành cho kế hoạch
+        {"card": "K-06", "urgency": "today", "title": "Gọi 1900 0000 ngay", "detail": "Gọi 0909123456 hỏi."},
     ]}
     captured = {}
 
@@ -238,13 +236,12 @@ def test_plan_items_cannot_replace_core_or_invent_numbers(lan, budget):
 
     fake = FakeClient(reader_reply(expected), tool_reply("update_plan", plan), capture)
     s = upload(state, images, fake, budget).state
-    core = [p for p in s.plan if p.code == "call_bank_hotline"]
-    assert core and all(p.source == "core" and "1900" not in p.title for p in core)
-    assert not any(p.code == "pay_fee" for p in s.plan)
-    change = next(p for p in s.plan if p.code == "change_passwords")
-    assert "0909123456" not in change.detail and "[đã ẩn]" in change.detail
-    assert change.priority == 2 and change.due_at is not None
-    assert [d["code"] for d in captured["result"]["dropped"]] == ["pay_fee"]
+    model_items = [p for p in s.plan if p.source == "model"]
+    assert [p.code for p in model_items] == ["lock_vneid"]
+    vneid = model_items[0]
+    assert vneid.title == "Khóa tài khoản định danh VNeID" and "1900" not in vneid.title + vneid.detail
+    assert vneid.card_id == "K-06" and vneid.sources and vneid.priority == 2 and vneid.due_at is not None
+    assert [d["card"] for d in captured["result"]["dropped"]] == ["K-99", "K-01"]
 
 
 def test_bad_tool_input_goes_back_to_model(lan, budget):
@@ -724,12 +721,12 @@ def test_own_bank_comes_from_the_form_and_fake_receipts_are_flagged(budget):
 
 def test_at_most_three_extra_plan_items_most_urgent_first(lan, budget):
     state, images, expected = lan
-    items = [{"code": f"extra_{i}", "title": f"Việc thêm số {i}", "urgency": u}
-             for i, u in enumerate(["later", "today", "now", "today", "now"])]
+    items = [{"card": card, "urgency": u}
+             for card, u in zip(["K-02", "K-06", "K-21", "K-22", "K-32"], ["later", "today", "now", "today", "now"])]
     fake = FakeClient(reader_reply(expected), tool_reply("update_plan", {"items": items}), tool_reply("finish", {}))
     s = upload(state, images, fake, budget).state
     extra = [p for p in s.plan if p.source == "model"]
-    assert len(extra) == 3 and {p.code for p in extra} == {"extra_2", "extra_4", "extra_1"}
+    assert len(extra) == 3 and {p.code for p in extra} == {"keep_unknown_money", "stop_replying", "lock_vneid"}
 
 
 

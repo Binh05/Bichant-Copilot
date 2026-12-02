@@ -83,42 +83,43 @@ def test_one_hotline_per_bank_and_unknown_bank():
     assert {"call_bank_hotline:VCB", "call_bank_hotline:MOMO"} <= _by_id(build_plan(txs, now=at("14:20"))).keys()
     unknown = _by_id(build_plan([make_tx("tx-1", "out", 1, "14:05", own_bank="OTHER")], now=at("14:20")))
     assert unknown["call_bank_hotline:unknown"].title == "Gọi tổng đài ngân hàng của bạn"
+    assert _by_id(build_plan(txs, now=at("14:20")))["call_bank_hotline:VCB"].title == "Gọi tổng đài Vietcombank"
 
 
 # --- Kế hoạch của LLM --------------------------------------------------------
 
 
 def test_model_items_get_code_computed_deadlines(lan_case):
-    draft = _draft(
-        {"code": "remove_remote_app", "title": "Ngắt mạng và gỡ ứng dụng lạ", "detail": "Tắt wifi.", "urgency": "now"},
-        {"code": "report_platform", "title": "Báo cáo tài khoản Telegram", "urgency": "later"},
-    )
+    draft = _draft({"card": "K-06", "urgency": "now"}, {"card": "K-22"})  # K-22 mặc định "later"
     items = _by_id(build_plan(lan_case, now=at("15:00"), draft=draft))
-    assert items["remove_remote_app"].due_at == at("15:18")
-    assert items["remove_remote_app"].priority == 1
-    assert items["remove_remote_app"].source == "model"
-    assert items["report_platform"].due_at is None
-    assert items["report_platform"].priority == 3
+    assert items["lock_vneid"].due_at == at("15:18")
+    assert items["lock_vneid"].priority == 1
+    assert items["lock_vneid"].source == "model" and items["lock_vneid"].card_id == "K-06"
+    assert items["ignore_fake_debt"].due_at is None
+    assert items["ignore_fake_debt"].priority == 3
 
 
 def test_model_cannot_replace_core_tasks(lan_case):
-    draft = _draft({"code": "stop_transfers", "title": "Cứ chuyển tiếp đi", "urgency": "later"})
-    items = _by_id(build_plan(lan_case, now=at("15:00"), draft=draft))
+    draft = _draft({"card": "K-01", "urgency": "later"}, {"card": "K-99"})  # không dành cho kế hoạch / không có
+    plan = build_plan(lan_case, now=at("15:00"), draft=draft)
+    items = _by_id(plan)
     assert items["stop_transfers"].title == "Không chuyển thêm bất kỳ khoản nào"
-    assert items["stop_transfers"].source == "core"
+    assert all(i.source == "core" for i in plan)
 
 
-def test_model_invented_numbers_and_links_are_removed(lan_case):
-    draft = _draft({
-        "code": "call_support",
-        "title": "Gọi 1900 1234 hoặc 0901234567",
-        "detail": "Vào https://ho-tro-lay-lai-tien.vip, hoặc chuyển vào tk 0123456789. Xem bit.ly/abc",
-        "urgency": "today",
-    })
-    item = _by_id(build_plan(lan_case, now=at("15:00"), draft=draft))["call_support"]
-    for leaked in ("1900", "0901234567", "https", "0123456789", "bit.ly"):
-        assert leaked not in item.title + item.detail
-    assert "[đã ẩn]" in item.title
+def test_model_text_comes_from_the_knowledge_card(lan_case):
+    from giovang_agent.knowledge import BY_ID, plan_text
+
+    draft = _draft({"card": "K-06", "title": "Gọi 1900 1234 hoặc 0901234567", "detail": "Vào https://lay-lai.vip"})
+    item = _by_id(build_plan(lan_case, now=at("15:00"), draft=draft))["lock_vneid"]
+    assert item.title == BY_ID["K-06"].title and item.detail == plan_text(BY_ID["K-06"])
+    assert [s.org for s in item.sources] == ["Công an tỉnh Thái Nguyên"]
+
+
+def test_core_items_carry_sources(lan_case):
+    items = _by_id(build_plan(lan_case, now=at("15:00")))
+    assert all(i.sources for i in items.values())
+    assert "Ngân hàng Nhà nước" in items["call_bank_hotline:VCB"].sources[0].org
 
 
 @pytest.mark.parametrize(
@@ -137,22 +138,16 @@ def test_sanitizer_keeps_ordinary_text(text):
 
 
 def test_duplicate_model_items_are_dropped(lan_case):
-    draft = _draft({"code": "change_password", "title": "Đổi mật khẩu", "urgency": "now"},
-                   {"code": "change_password", "title": "Đổi mật khẩu lần nữa", "urgency": "now"})
+    draft = _draft({"card": "K-06", "urgency": "now"}, {"card": "K-06", "urgency": "today"})
     plan = build_plan(lan_case, now=at("15:00"), draft=draft)
-    assert [i.id for i in plan].count("change_password") == 1
-
-
-def test_bank_specific_model_item(lan_case):
-    draft = _draft({"code": "submit_dispute_form", "title": "Nộp đơn tra soát", "urgency": "today", "bank": "VCB"})
-    assert "submit_dispute_form:VCB" in _by_id(build_plan(lan_case, now=at("15:00"), draft=draft))
+    assert [i.id for i in plan].count("lock_vneid") == 1
 
 
 def test_invalid_draft_is_rejected_by_schema():
     with pytest.raises(Exception):
-        _draft({"code": "Bad Code!", "title": "x", "urgency": "now"})
+        _draft({"card": "K6", "urgency": "now"})
     with pytest.raises(Exception):
-        _draft({"code": "ok_code", "title": "Gọi ngay", "urgency": "15:18"})
+        _draft({"card": "K-06", "urgency": "15:18"})
 
 
 # --- Lập lại kế hoạch --------------------------------------------------------

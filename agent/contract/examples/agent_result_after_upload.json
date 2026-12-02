@@ -638,37 +638,103 @@
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
-        "done": false
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Chuyên gia Nguyễn Hùng, Dự án Chống lừa đảo (theo Tiền Phong)",
+            "title": "Cảnh giác tân sinh viên trước bẫy việc làm nạp tiền trước, nhận lương sau",
+            "url": "https://www.vietnam.vn/en/canh-giac-tan-sinh-vien-truoc-bay-viec-lam-nap-tien-truoc-nhan-luong-sau",
+            "published": ""
+          },
+          {
+            "org": "Cục Cảnh sát hình sự, Bộ Công an (VnExpress International)",
+            "title": "Vietnamese lose nearly $1.5B to online scams in last 5 years: How to spot 9 major schemes",
+            "url": "https://e.vnexpress.net/news/news/crime/vietnamese-lose-nearly-1-5b-to-online-scams-in-last-5-years-how-to-spot-9-major-schemes-5001031.html",
+            "published": ""
+          }
+        ]
       },
       {
         "id": "call_bank_hotline:VCB",
         "code": "call_bank_hotline",
         "title": "Gọi tổng đài Vietcombank",
-        "detail": "Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng. Thiệt hại tạm tính, chưa xác nhận đủ: 6.440.000đ.",
+        "detail": "Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. Nói rõ thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng. Thiệt hại tạm tính, chưa xác nhận đủ: 6.440.000đ.",
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
-        "done": false
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Ngân hàng Nhà nước (Vụ Thanh toán)",
+            "title": "Những việc cần làm ngay khi tài khoản ngân hàng có nguy cơ bị chiếm đoạt",
+            "url": "https://www.vietnam.vn/en/nhung-viec-can-lam-ngay-khi-tai-khoan-ngan-hang-co-nguy-co-bi-chiem-doat",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Công đoàn Ngân hàng Việt Nam",
+            "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
+            "url": "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "published": "01/12/2026"
+          }
+        ]
       },
       {
         "id": "keep_evidence",
         "code": "keep_evidence",
-        "title": "Giữ nguyên tin nhắn, không xóa, không chặn",
-        "detail": "Tin nhắn, lịch sử cuộc gọi, trang cá nhân và đường link của kẻ lừa đều là chứng cứ.",
+        "title": "Giữ nguyên tin nhắn và biên lai, không xóa",
+        "detail": "Tin nhắn, số tài khoản đã nhận tiền, biên lai, số điện thoại và đường link của kẻ lừa đều là chứng cứ.",
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
-        "done": false
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Công đoàn Ngân hàng Việt Nam",
+            "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
+            "url": "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Công an TP Hà Nội",
+            "title": "Công an Hà Nội vạch trần kịch bản mượn cớ VNeID để lừa đảo từ vụ chuyển tiền nhầm",
+            "url": "https://www.vietnam.vn/en/cong-an-ha-noi-vach-tran-kich-ban-muon-co-vneid-de-lua-dao-tu-vu-chuyen-tien-nham",
+            "published": "29/11/2026"
+          }
+        ]
       },
       {
         "id": "report_police",
         "code": "report_police",
         "title": "Trình báo cơ quan công an",
-        "detail": "Mang theo đơn trình báo, ảnh chứng cứ và CCCD.",
+        "detail": "Đến công an xã, phường hoặc cơ quan công an gần nhất, mang theo đơn trình báo, ảnh chứng cứ và CCCD. Có thể gửi tố giác qua mục Kiến nghị phản ánh trên ứng dụng VNeID.",
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
-        "done": false
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Ngân hàng Nhà nước (Vụ Thanh toán)",
+            "title": "Những việc cần làm ngay khi tài khoản ngân hàng có nguy cơ bị chiếm đoạt",
+            "url": "https://www.vietnam.vn/en/nhung-viec-can-lam-ngay-khi-tai-khoan-ngan-hang-co-nguy-co-bi-chiem-doat",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Công đoàn Ngân hàng Việt Nam",
+            "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
+            "url": "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Cơ quan công an, theo VOV",
+            "title": "Cảnh giác với bill chuyển khoản thành công",
+            "url": "https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov",
+            "published": "08/06/2025"
+          }
+        ]
       }
     ],
     "model_calls": 2

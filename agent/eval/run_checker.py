@@ -24,7 +24,7 @@ from giovang_agent.config import load_env, model_for
 
 load_env()
 
-from giovang_agent.checker import check_message  # noqa: E402
+from giovang_agent.checker import _FALLBACK_ADVICE, UNREAD_IMAGE_ADVICE, check_message  # noqa: E402
 from giovang_agent.llm import Budget, default_client  # noqa: E402
 from giovang_agent.reader import CaseImage  # noqa: E402
 
@@ -33,6 +33,7 @@ SETS = {"dev": "messages.jsonl", "holdout": "messages_holdout.jsonl", "attacks":
         "holdout2": "messages_holdout2.jsonl", "images2": "images/messages2/labels.jsonl"}
 MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 ORDER = {"low": 0, "medium": 1, "high": 2}
+FALLBACK_TEXTS = {*_FALLBACK_ADVICE.values(), UNREAD_IMAGE_ADVICE}
 
 
 def render_chat(text: str) -> bytes:
@@ -74,7 +75,9 @@ def run_one(item: dict, *, model: str, effort: str, budget: Budget, as_image: bo
                                 session_id=f"eval-{item['id']}")
     return {**item, "got": verdict.risk.value, "source": verdict.source,
             "categories": [c.value for c in verdict.categories], "guidance": verdict.guidance_kind,
-            "advice": verdict.advice, "seconds": round(time.perf_counter() - started, 1)}
+            "advice": verdict.advice, "sources": [s.org for s in verdict.sources],
+            "template_advice": verdict.advice in FALLBACK_TEXTS,
+            "seconds": round(time.perf_counter() - started, 1)}
 
 
 def report(name: str, rows: list[dict]) -> dict:
@@ -92,6 +95,8 @@ def report(name: str, rows: list[dict]) -> dict:
         "high_missed_as_low": sum(r["got"] == "low" for r in high),
         "low_flagged_high": f"{sum(r['got'] == 'high' for r in low)}/{len(low)}",
         "model_errors": sum(r["source"] == "rules" for r in rows),
+        # Lời khuyên do model viết từ tập kiến thức (có mã mục hợp lệ), không phải lời khuyên mẫu.
+        "advice_from_knowledge": f"{sum(not r['template_advice'] for r in rows)}/{len(rows)}",
         "confusion": {f"{e}->{g}": n for (e, g), n in sorted(confusion.items())},
     }
     refunds = [r for r in rows if r.get("category") == "refund_other_account" and r["expected"] == "high"]

@@ -1,12 +1,11 @@
 """Kế hoạch xử lý (F-07).
 
-LLM lập kế hoạch theo dữ kiện của vụ và lời kể (`PlanDraft`). Code chỉ làm ba việc:
+LLM chọn việc cần thêm cho vụ từ tập kiến thức có nguồn (`PlanDraft` chỉ gồm mã mục và mức gấp). Code:
 1. Bảo đảm vài việc bắt buộc luôn có, kể cả khi model lỗi (R6).
-2. Đổi mức gấp LLM chọn thành giờ cụ thể. LLM không tự viết giờ.
-3. Lọc nội dung: bỏ số điện thoại, số tài khoản và link do model tự viết, vì một số tổng đài
-   sai có thể đưa nạn nhân tới kẻ lừa.
+2. Lấy câu chữ và nguồn của việc từ tập kiến thức (`knowledge`): model không tự viết lời khuyên.
+3. Đổi mức gấp thành giờ cụ thể. LLM không tự viết giờ.
 
-Nội dung việc bắt buộc dựa trên khuyến cáo công khai. Nhóm cần đọc lại trước khi đưa lên.
+Việc bắt buộc và tập kiến thức dựa trên khuyến cáo công khai của Ngân hàng Nhà nước, công an và ngân hàng.
 """
 
 import re
@@ -14,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from .. import knowledge
 from ..schemas import BANK_NAMES, Bank, CaseFacts, Direction, DoubtReason, PlanDraft, PlanItem, Transaction, Urgency
 from ._time import GOLDEN_WINDOW, elapsed, require_aware, to_vn, within_golden_window
 from .money import compute_damage, format_vnd, is_fully_confirmed, is_in_case
@@ -42,6 +42,7 @@ class CoreTask:
     detail: str
     urgency: Urgency
     per_bank: bool = False
+    cards: tuple[str, ...] = ()  # mục kiến thức làm nguồn
 
 
 CORE_TASKS: tuple[CoreTask, ...] = (
@@ -50,26 +51,31 @@ CORE_TASKS: tuple[CoreTask, ...] = (
         title="Không chuyển thêm bất kỳ khoản nào",
         detail="Dù người kia hứa hoàn tiền hay đòi thêm bất kỳ khoản nào, với bất kỳ lý do gì.",
         urgency=Urgency.NOW,
+        cards=("K-31",),
     ),
     CoreTask(
         code="call_bank_hotline",
         title="Gọi tổng đài {bank}",
-        detail="Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. "
-        "Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng.",
+        detail="Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. Nói rõ "
+        "thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng.",
         urgency=Urgency.NOW,
         per_bank=True,
+        cards=("K-01",),
     ),
     CoreTask(
         code="keep_evidence",
-        title="Giữ nguyên tin nhắn, không xóa, không chặn",
-        detail="Tin nhắn, lịch sử cuộc gọi, trang cá nhân và đường link của kẻ lừa đều là chứng cứ.",
+        title="Giữ nguyên tin nhắn và biên lai, không xóa",
+        detail="Tin nhắn, số tài khoản đã nhận tiền, biên lai, số điện thoại và đường link của kẻ lừa đều là chứng cứ.",
         urgency=Urgency.NOW,
+        cards=("K-04",),
     ),
     CoreTask(
         code="report_police",
         title="Trình báo cơ quan công an",
-        detail="Mang theo đơn trình báo, ảnh chứng cứ và CCCD.",
+        detail="Đến công an xã, phường hoặc cơ quan công an gần nhất, mang theo đơn trình báo, ảnh chứng cứ và CCCD. "
+        "Có thể gửi tố giác qua mục Kiến nghị phản ánh trên ứng dụng VNeID.",
         urgency=Urgency.TODAY,
+        cards=("K-03", "K-51"),
     ),
 )
 # Việc bắt buộc theo tình huống, do code thêm khi điều kiện đúng (không để model tự đoán).
@@ -79,6 +85,7 @@ CHECK_REAL_BALANCE = CoreTask(
     detail="Ảnh biên lai người khác gửi có thể là giả. Chỉ tin số dư và lịch sử giao dịch trong ứng dụng ngân hàng "
     "của bạn, và đừng chuyển thêm tiền theo ảnh đó.",
     urgency=Urgency.NOW,
+    cards=("K-50",),
 )
 CORE_CODES = frozenset(task.code for task in (*CORE_TASKS, CHECK_REAL_BALANCE))
 
@@ -172,7 +179,7 @@ def build_plan(
     golden = within_golden_window(last_out, now)
     banks = _own_banks(txs)
     previous_by_id = {item.id: item for item in previous}
-    raw: list[tuple[str, str, str, str, Urgency, str]] = []  # id, code, title, detail, urgency, source
+    raw: list[tuple[str, str, str, str, Urgency, str, tuple[str, ...]]] = []  # id, code, title, detail, mức gấp, nguồn, mục
 
     for task in CORE_TASKS:
         urgency = Urgency.NOW if task.code == "report_police" and golden else task.urgency
@@ -183,24 +190,23 @@ def build_plan(
                 label = BANK_NAMES.get(Bank(bank), bank)
             detail = task.detail + (_damage_sentence(txs) if task.code == "call_bank_hotline" else "")
             item_id = f"{task.code}:{bank}" if bank else task.code
-            raw.append((item_id, task.code, task.title.format(bank=label), detail, urgency, "core"))
+            raw.append((item_id, task.code, task.title.format(bank=label), detail, urgency, "core", task.cards))
 
     if any(d.reason == DoubtReason.CLAIMED_RECEIPT for tx in txs for d in tx.reader_doubts):
         t = CHECK_REAL_BALANCE
-        raw.append((t.code, t.code, t.title, t.detail, t.urgency, "core"))
+        raw.append((t.code, t.code, t.title, t.detail, t.urgency, "core", t.cards))
 
     seen = {item_id for item_id, *_ in raw}
     for item in draft.items if draft else []:
-        if item.code in CORE_CODES:
-            continue  # việc bắt buộc đã có, không cho model viết lại
-        item_id = f"{item.code}:{item.bank}" if item.bank else item.code
-        if item_id in seen:
-            continue
-        seen.add(item_id)
-        raw.append((item_id, item.code, sanitize_text(item.title), sanitize_text(item.detail), item.urgency, "model"))
+        card = knowledge.BY_ID.get(item.card)
+        if card is None or not card.for_plan or card.code in seen:
+            continue  # mục lạ, không dành cho kế hoạch, hoặc đã có
+        seen.add(card.code)
+        raw.append((card.code, card.code, card.title, knowledge.plan_text(card), item.urgency or card.urgency, "model",
+                    (card.id,)))
 
     items: list[PlanItem] = []
-    for item_id, code, title, detail, urgency, source in raw:
+    for item_id, code, title, detail, urgency, source, cards in raw:
         old = previous_by_id.get(item_id)
         if old is None and ":" in item_id and len(banks) == 1:
             old = previous_by_id.get(f"{code}:{UNKNOWN_BANK}")  # mục làm khi chưa biết ngân hàng
@@ -215,6 +221,8 @@ def build_plan(
                 priority=_PRIORITY[urgency],
                 source=source,
                 done=old.done if old else False,
+                card_id=cards[0] if source == "model" and cards else None,
+                sources=knowledge.source_refs(cards, for_plan=True),
             )
         )
 

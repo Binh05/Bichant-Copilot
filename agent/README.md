@@ -13,6 +13,7 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 | Tiền, dòng thời gian (F-05) | Không | Chỉ dòng người dùng đã xác nhận mới vào con số chính thức |
 | Hồ sơ (F-06) | Viết mục diễn biến của đơn trình báo | Bố cục đơn trình báo và đơn tra soát theo mẫu thật, bảng giao dịch, số tiền bằng chữ, thông tin nạn nhân và người thân (F-14) |
 | Kiểm tra tin nhắn (F-08) | Phân loại văn bản hoặc ảnh chụp tin nhắn theo yêu cầu trong tin, không theo người tự xưng; viết lời khuyên | Kết quả không thấp hơn 4 luật sàn (câu phủ định như "không bao giờ yêu cầu OTP" chỉ nâng lên mức đáng ngờ); hướng dẫn "chuyển nhầm" cố định (US-08) |
+| Lời khuyên (kế hoạch, kiểm tra tin nhắn) | Chọn mục kiến thức hợp với vụ; viết lời khuyên ngắn từ các mục đó | Tập kiến thức có nguồn (Ngân hàng Nhà nước, công an, ngân hàng) trong `knowledge.py`; mỗi lời khuyên kèm nguồn; không có mã mục hợp lệ thì dùng lời khuyên mẫu |
 | Tóm tắt cụm (F-12) | Viết tóm tắt và đề nghị phối hợp | Gom cụm, tính mọi con số, chép định danh vào đề nghị; nhân viên duyệt |
 
 **Cách ly lệnh ẩn.** Model đọc ảnh không có công cụ. Agent ra quyết định chỉ thấy số, giờ, enum và id; không thấy chữ đọc từ ảnh, lời kể gốc hay thông tin nạn nhân (có test kiểm). Mọi văn bản model viết cho người dùng đi qua lớp chặn: số điện thoại, số tài khoản, link bị xóa; con số không có trong vụ thì câu hỏi bị loại, việc bị bỏ, mục diễn biến chuyển sang bản mẫu; sai chính tả thì model phải viết lại.

@@ -59,13 +59,10 @@ def _draft_from_plan(plan: Sequence[PlanItem]) -> PlanDraft:
     """Giữ việc model đã đề xuất khi lượt này không lập lại kế hoạch (ví dụ model lỗi)."""
     items = []
     for item in plan:
-        if item.source != "model":
+        if item.source != "model" or not item.card_id:
             continue
-        bank_part = item.id.split(":", 1)[1] if ":" in item.id else None
-        bank = Bank(bank_part) if bank_part in Bank._value2member_map_ else None
         try:
-            items.append(PlanDraftItem(code=item.code, title=item.title, detail=item.detail,
-                                       urgency=urgency_of(item.priority), bank=bank))
+            items.append(PlanDraftItem(card=item.card_id, urgency=urgency_of(item.priority)))
         except ValueError:
             continue
     return PlanDraft(items=items[:12])
