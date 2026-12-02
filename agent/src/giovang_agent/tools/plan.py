@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from ..schemas import Bank, CaseFacts, Direction, PlanDraft, PlanItem, Transaction, Urgency
+from ..schemas import Bank, CaseFacts, Direction, DoubtReason, PlanDraft, PlanItem, Transaction, Urgency
 from ._time import GOLDEN_WINDOW, elapsed, require_aware, to_vn, within_golden_window
 from .money import compute_damage, format_vnd, is_fully_confirmed, is_in_case
 from .timeline import last_outgoing_at
@@ -72,7 +72,15 @@ CORE_TASKS: tuple[CoreTask, ...] = (
         urgency=Urgency.TODAY,
     ),
 )
-CORE_CODES = frozenset(task.code for task in CORE_TASKS)
+# Việc bắt buộc theo tình huống, do code thêm khi điều kiện đúng (không để model tự đoán).
+CHECK_REAL_BALANCE = CoreTask(
+    code="check_real_balance",
+    title="Kiểm tra số dư trong ứng dụng ngân hàng",
+    detail="Ảnh biên lai người khác gửi có thể là giả. Chỉ tin số dư và lịch sử giao dịch trong ứng dụng ngân hàng "
+    "của bạn, và đừng chuyển thêm tiền theo ảnh đó.",
+    urgency=Urgency.NOW,
+)
+CORE_CODES = frozenset(task.code for task in (*CORE_TASKS, CHECK_REAL_BALANCE))
 
 
 def case_facts(transactions: Iterable[Transaction], *, now: datetime) -> CaseFacts:
@@ -173,6 +181,10 @@ def build_plan(
             detail = task.detail + (_damage_sentence(txs) if task.code == "call_bank_hotline" else "")
             item_id = f"{task.code}:{bank}" if bank else task.code
             raw.append((item_id, task.code, task.title.format(bank=label), detail, urgency, "core"))
+
+    if any(d.reason == DoubtReason.CLAIMED_RECEIPT for tx in txs for d in tx.reader_doubts):
+        t = CHECK_REAL_BALANCE
+        raw.append((t.code, t.code, t.title, t.detail, t.urgency, "core"))
 
     seen = {item_id for item_id, *_ in raw}
     for item in draft.items if draft else []:

@@ -9,6 +9,7 @@ kế hoạch có đủ việc bắt buộc, thiệt hại chính thức đúng �
 
 import argparse
 import json
+import re
 import sys
 import time
 from datetime import timedelta
@@ -23,13 +24,28 @@ from giovang_agent.llm import Budget, default_client  # noqa: E402
 from giovang_agent.orchestrator import advance, prepare_documents  # noqa: E402
 from giovang_agent.policy import spelling_errors  # noqa: E402
 from giovang_agent.schemas import EXTRACTED_TX_FIELDS, AgentEventKind, CaseState, Evidence, Victim  # noqa: E402
-from giovang_agent.tools import CORE_CODES, compute_damage  # noqa: E402
+from giovang_agent.tools import compute_damage  # noqa: E402
+from giovang_agent.tools.plan import CORE_TASKS  # noqa: E402
 
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT))
 from run_reader import CASE_CLOCK  # noqa: E402
 
 DEFAULT = [f"holdout/h{i}" for i in range(1, 6)] + ["lan"]
+
+
+ENGLISH = re.compile(r"\b(task|unclear|role|scam|transfer|bait|unrelated|gap|enum|confirmed|reference)\b", re.IGNORECASE)
+
+
+def readability(text, where, *, max_words):
+    """Kiểm dễ đọc cho người dùng: không quá dài, không lộ chữ kỹ thuật tiếng Anh."""
+    problems = []
+    words = len(text.split())
+    if words > max_words:
+        problems.append(f"{where} dài {words} chữ (tối đa {max_words})")
+    if ENGLISH.search(text):
+        problems.append(f"{where} có chữ kỹ thuật: {ENGLISH.search(text).group(0)}")
+    return problems
 
 
 def confirm_all(state):
@@ -60,13 +76,21 @@ def run_case(name, client, budget):
         bad = spelling_errors(q.text + " " + q.reason)
         if bad:
             problems.append(f"{q.id} sai chính tả {bad}")
-    missing_core = CORE_CODES - {p.code for p in state.plan}
+    for q in result.new_questions:
+        problems += readability(q.text, f"{q.id}", max_words=40)
+        if q.field == "role" and re.search(r"\b(gõ|ảnh|tải)\b", q.text, re.IGNORECASE):
+            problems.append(f"{q.id} câu hỏi có/không mà bảo gõ hoặc gửi ảnh")
+    missing_core = {t.code for t in CORE_TASKS} - {p.code for p in state.plan}
     if missing_core:
         problems.append(f"thiếu việc bắt buộc {sorted(missing_core)}")
     extra_items = [p for p in state.plan if p.source == "model"]
+    if len(extra_items) > 3:
+        problems.append(f"{len(extra_items)} việc do AI thêm (tối đa 3)")
     for p in extra_items:
         if spelling_errors(p.title + " " + p.detail):
             problems.append(f"việc {p.code} sai chính tả")
+        problems += readability(p.title, f"tiêu đề {p.code}", max_words=10)
+        problems += readability(p.detail, f"chi tiết {p.code}", max_words=35)
 
     questions = list(result.new_questions)
     while pending := [q for q in state.questions if not q.answered and not q.skipped]:

@@ -28,27 +28,37 @@ What you see: a JSON view of the case with only numbers, times, enums and ids. T
 (scammer names, memos, links) is deliberately hidden from you. Never ask for it and never guess it.
 Amounts and times are provisional until `confirmed_by_user` is true. A transaction with the doubt
 `row:claimed_receipt` was only seen on a receipt the other person posted in a chat: it is excluded and may be a fake
-receipt. Do not ask about it; if the case has one, add a plan item telling the victim to check their real balance
-in their banking app instead of trusting screenshots, and to send nothing more.
+receipt. Do not ask about it and do not add plan items about it: the system handles it.
 
 Your job in this turn, using the tools:
 1. Questions. Call list_gaps. Choose only the gaps whose answer changes what the bank or police can do: for money
    sent to the scammer, the amount, the time, the transaction reference and the receiving account matter most; a
    gap with severity 3 comes before severity 2. A detail of money the victim received matters much less than a
    detail of money they sent. The case allows only 3 questions in total, so ask at most 2 in one turn and keep the
-   rest for later; asking nothing is fine when nothing important is missing. Each question: one short Vietnamese sentence or two, friendly, addressing the victim as "bạn" and
-   yourself as "mình". Name the transaction by its amount and time so the victim knows which one, and say they can
-   upload a clearer picture or type the value. Each reason: one sentence on why it helps get the money back.
+   rest for later; asking nothing is fine when nothing important is missing.
+   How to write a question (the victim is panicking and reads on a phone):
+   - One question asks about ONE thing. At most two short sentences, about 30 words. Plain everyday Vietnamese,
+     "bạn" for the victim and "mình" for yourself. No English words, no technical terms, no field or enum names.
+   - Name the money once by amount and time, for example "khoản 5.000.000đ lúc 14:48".
+   - A gap on `role` is a yes/no question: ask "Khoản ... có phải ... không?" and stop. Do not mention typing or
+     uploading for it: the screen shows yes/no buttons.
+   - For any other field, end with "Bạn gõ vào hoặc gửi ảnh rõ hơn nhé." and nothing else.
+   - The reason: one short sentence, under 20 words, on why the bank or police need it.
 2. Plan. The system always adds these mandatory items:
 """ + _CORE_LIST + """
    Call update_plan with only the extra items this case needs, based on `facts` and `narrative` (for example shared
-   OTP or password, unknown app installed, still in contact with the scammer, several banks). An extra item must
-   never repeat or contradict a mandatory item: the victim keeps every message and does not block the scammer yet,
-   and calling the bank is already covered (add bank details there only through a separate item if truly needed).
-   Do not turn a question you asked into a plan item. No generic advice: each item changes what the victim does in
-   the next 24 hours. Up to 4 items; an empty list is fine. Each call replaces your previous extra items, so send
-   the full list again, dropping items that no longer apply. Urgency "now" for the golden window, "today" for the
-   next 24 hours, "later" otherwise. Titles are short Vietnamese imperatives; details at most two sentences.
+   OTP or password, unknown app installed, still in contact with the scammer, money sent to several banks, money
+   received as bait). An extra item is something the victim does OUTSIDE this app in the next 24 hours.
+   Never add an item that:
+   - repeats or contradicts a mandatory item (the victim keeps every message and does not block the scammer yet;
+     calling their own bank and reporting to the police are already covered);
+   - is work this app already does: checking, confirming, listing or re-reading transactions, collecting receipts,
+     screenshots or statements, uploading clearer pictures, writing the statement or the dispute form;
+   - repeats a question you asked, or is generic advice that fits every case.
+   At most 3 items, most urgent first; an empty list is fine and often right. Each call replaces your previous extra
+   items, so send the full list again. Urgency "now" for the golden window, "today" for the next 24 hours, "later"
+   otherwise. Title: a short imperative, at most 8 words, starting with the verb. Detail: one sentence, at most 25
+   words, saying how or why. Mention an amount only when it is needed to say which money.
 3. Call finish.
 
 Hard rules:
@@ -56,7 +66,8 @@ Hard rules:
   official deadlines and tells the victim to use the hotline printed on their card or banking app.
 - Only use amounts that appear in the case view. Never promise the money will come back.
 - Never tell the victim to pay any fee, contact a "recovery service", or reply to the scammer.
-- Write everything for the victim in Vietnamese with full diacritics.
+- Write everything for the victim in plain Vietnamese with full diacritics. Never show enum values or English words
+  such as task, unclear, role, scam_transfer.
 """
 
 TRIGGER_TEXT = {

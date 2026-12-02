@@ -121,6 +121,9 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
 TOOLS_BY_NAME = {spec.name: spec for spec in TOOL_SPECS}
 
 
+MAX_MODEL_ITEMS = 3
+
+
 class ToolInputError(ValueError):
     """Đầu vào của model sai: gửi lại cho model như kết quả lỗi để nó sửa."""
 
@@ -234,7 +237,11 @@ class Toolbox:
     def _tool_update_plan(self, draft: PlanDraft) -> dict[str, Any]:
         allowed = allowed_numbers(self.state.transactions, now=self.now, confirmed_only=False)
         kept, dropped = [], []
-        for item in draft.items:
+        order = {Urgency.NOW: 0, Urgency.TODAY: 1, Urgency.LATER: 2}
+        items = sorted(draft.items, key=lambda i: order[i.urgency])
+        for extra in items[MAX_MODEL_ITEMS:]:  # người dùng đang hoảng: ít việc, gấp nhất trước
+            dropped.append((extra, ["more than 3 extra items"]))
+        for item in items[:MAX_MODEL_ITEMS]:
             bad = unknown_numbers(sanitize_text(f"{item.title} {item.detail}"), allowed)
             bad += [f"misspelled:{w}" for w in spelling_errors(f"{item.title} {item.detail}")]
             (dropped if bad else kept).append((item, bad))

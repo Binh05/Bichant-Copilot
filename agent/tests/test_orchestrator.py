@@ -709,3 +709,27 @@ def test_own_bank_comes_from_the_form_and_fake_receipts_are_flagged(budget):
     assert "row:claimed_receipt" in seen["view"]
     assert all(claim.id not in g["transaction_ids"] for g in seen["gaps"]["gaps"])
     assert not any(g["field"] == "own_bank" for g in seen["gaps"]["gaps"])
+
+
+
+def test_at_most_three_extra_plan_items_most_urgent_first(lan, budget):
+    state, images, expected = lan
+    items = [{"code": f"extra_{i}", "title": f"Việc thêm số {i}", "urgency": u}
+             for i, u in enumerate(["later", "today", "now", "today", "now"])]
+    fake = FakeClient(reader_reply(expected), tool_reply("update_plan", {"items": items}), tool_reply("finish", {}))
+    s = upload(state, images, fake, budget).state
+    extra = [p for p in s.plan if p.source == "model"]
+    assert len(extra) == 3 and {p.code for p in extra} == {"extra_2", "extra_4", "extra_1"}
+
+
+
+def test_check_balance_item_only_when_a_receipt_may_be_fake(lan_case):
+    from giovang_agent.schemas import ReaderDoubt
+    from giovang_agent.tools import build_plan
+
+    assert "check_real_balance" not in {p.code for p in build_plan(lan_case, now=NOW)}
+    flagged = [lan_case[0].model_copy(update={"reader_doubts": [ReaderDoubt(field=None, reason="claimed_receipt")],
+                                              "role": lan_case[0].role.model_copy(update={"value": "unrelated"})}),
+               *lan_case[1:]]
+    item = next(p for p in build_plan(flagged, now=NOW) if p.code == "check_real_balance")
+    assert item.source == "core" and item.priority == 1
