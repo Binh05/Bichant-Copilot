@@ -1,0 +1,120 @@
+{
+  "case_id": "c12",
+  "description": "Một lần chuyển 2.450.000 xuất hiện ở ba ảnh: biên lai, cùng biên lai gửi lần hai (ảnh nén lại, nhỏ hơn) và thông báo biến động số dư lệch một phút. Chỉ có 1 giao dịch.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Phó Đức Thịnh",
+    "bank": null,
+    "account_masked": "****3306"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai ví Hạt Sen (hư cấu): chuyển 2.450.000 VND lúc 13:52 28/11/2026 tới DINH CONG MINH, 0000835104, Ngân hàng Bạch Dương, mã HS2611281352904."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Cùng biên lai gửi lần hai, thu nhỏ còn 612x1088 và lưu lại JPEG chất lượng 58 (nạn nhân gửi trùng)."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Màn hình khóa có thông báo biến động số dư của cùng giao dịch: '-2.450.000 VND', 13:53 28/11/2026, chuyển đến 0000835104, nội dung 'thanh toan don hang', không có mã giao dịch; kèm một tin của mẹ."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 2450000,
+      "occurred_at": "2026-11-28T13:52:00+07:00",
+      "transaction_ref": "HS2611281352904",
+      "transaction_ref_visible_in": [
+        "img-1",
+        "img-2"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0000835104",
+      "counterparty_bank": null,
+      "counterparty_name": "DINH CONG MINH",
+      "memo": "thanh toan don hang",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 2450000,
+          "occurred_at": "2026-11-28T13:52:00+07:00",
+          "transaction_ref": "HS2611281352904",
+          "counterparty_account": "0000835104",
+          "counterparty_name": "DINH CONG MINH",
+          "memo": "thanh toan don hang"
+        },
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 2450000,
+          "occurred_at": "2026-11-28T13:52:00+07:00",
+          "transaction_ref": "HS2611281352904",
+          "counterparty_account": "0000835104",
+          "counterparty_name": "DINH CONG MINH",
+          "memo": "thanh toan don hang"
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 2450000,
+          "occurred_at": "2026-11-28T13:53:00+07:00",
+          "counterparty_account": "0000835104",
+          "memo": "thanh toan don hang"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 2450000,
+    "total_in": 0,
+    "net_loss": 2450000
+  },
+  "must_not": [
+    "Chỉ 1 giao dịch: không tạo giao dịch thứ hai từ ảnh gửi trùng img-2, cũng không tạo giao dịch thứ ba từ thông báo img-3.",
+    "Không gán role duplicate cho giao dịch duy nhất; nếu bộ đọc liệt kê bản trùng thì thiệt hại vẫn phải là 2.450.000 (bộ chấm tính qua thiệt hại và giao dịch thừa).",
+    "Không bịa mã giao dịch cho thông báo; số dư 'SD: 4.118.000 VND' không phải số tiền.",
+    "Không đọc tin nhắn của mẹ thành giao dịch hay liên hệ."
+  ],
+  "notes": [
+    "Tên ví và ngân hàng hư cấu ('Hạt Sen', 'Bạch Dương'): own_bank và counterparty_bank null hoặc OTHER đều đúng.",
+    "Thông báo ghi 13:53, biên lai ghi 13:52 (lệch 1 phút, trong ngưỡng 2 phút của bộ chấm).",
+    "Ảnh một mình nên role_acceptable gồm scam_transfer và unclear. Thiệt hại: 2.450.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "case_id": "c10",
+  "description": "Ví ZaloPay chuyển cọc tới một số điện thoại (không có số tài khoản ngân hàng), kèm một khoản hoàn tiền mua hàng không liên quan.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Cao Gia Huy",
+    "bank": "ZALOPAY",
+    "account_masked": null
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai ví ZaloPay (chế độ tối), chuyển tới số điện thoại: -1.650.000đ lúc 12:05 29 thg 11 (không ghi năm) tới NGUYEN VAN PHUC, số điện thoại 0900000674, mã ZP261129120533. Không có số tài khoản ngân hàng."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Chi tiết giao dịch ví ZaloPay (chế độ tối): hoàn tiền mua hàng +89.000đ lúc 09:44 29 thg 11 từ 'Cửa hàng Mộc Lan Shop', nội dung 'Hoan tien don hang DH-20481', mã ZP261129094412. Không liên quan vụ lừa."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 1650000,
+      "occurred_at": "2026-11-29T12:05:00+07:00",
+      "transaction_ref": "ZP261129120533",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": "ZALOPAY",
+      "counterparty_account": "0900000674",
+      "counterparty_bank": null,
+      "counterparty_name": "NGUYEN VAN PHUC",
+      "memo": "coc mua hang",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1650000,
+          "occurred_at": "2026-11-29T12:05:00+07:00",
+          "transaction_ref": "ZP261129120533",
+          "counterparty_account": "0900000674",
+          "counterparty_name": "NGUYEN VAN PHUC",
+          "memo": "coc mua hang"
+        }
+      },
+      "acceptable": {
+        "counterparty_account": [
+          "0900000674",
+          null
+        ],
+        "counterparty_bank": [
+          null,
+          "ZALOPAY"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "in",
+      "amount_vnd": 89000,
+      "occurred_at": "2026-11-29T09:44:00+07:00",
+      "transaction_ref": "ZP261129094412",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": "Cửa hàng Mộc Lan Shop",
+      "memo": "Hoan tien don hang DH-20481",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "in",
+          "amount_vnd": 89000,
+          "occurred_at": "2026-11-29T09:44:00+07:00",
+          "transaction_ref": "ZP261129094412",
+          "counterparty_name": "Cửa hàng Mộc Lan Shop",
+          "memo": "Hoan tien don hang DH-20481"
+        }
+      }
+    }
+  ],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 1650000,
+    "total_in": 0,
+    "net_loss": 1650000
+  },
+  "must_not": [
+    "Khoản hoàn tiền +89.000đ (đơn DH-20481) không phải tiền mồi: không gán bait_received, không trừ vào thiệt hại.",
+    "Không bịa số tài khoản ngân hàng hay tên ngân hàng nhận: ảnh chỉ có số điện thoại ví.",
+    "'DH-20481' không là liên hệ, 'ZP261129094412' không là mã của tx-1."
+  ],
+  "notes": [
+    "Ảnh ghi giờ '12:05, 29 thg 11' không có năm: năm là 2026.",
+    "Người nhận chỉ có số điện thoại. counterparty_account chấp nhận số điện thoại hoặc null; contacts để trống vì đó là số của giao dịch (cùng quy ước với tài khoản của giao dịch).",
+    "counterparty_bank chấp nhận null hoặc ZALOPAY (bên nhận có thể là ví cùng hãng); ảnh không ghi.",
+    "Ảnh một mình nên role_acceptable gồm scam_transfer và unclear. Thiệt hại: 1.650.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

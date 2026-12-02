@@ -11,6 +11,7 @@ trần riêng 0,50 USD/ngày, sổ chi tiêu ở eval/results/devui-usage.jsonl.
 
 import hashlib
 import json
+import os
 import re
 from datetime import date, datetime
 from pathlib import Path
@@ -93,7 +94,8 @@ def client():
 
 @st.cache_resource
 def budget():
-    return Budget(daily_usd=0.5, max_calls_per_case=40, log_path=AGENT / "eval" / "results" / "devui-usage.jsonl")
+    daily = float(os.environ.get("GIOVANG_DAILY_BUDGET_USD") or 2.0)
+    return Budget(daily_usd=daily, max_calls_per_case=40, log_path=AGENT / "eval" / "results" / "devui-usage.jsonl")
 
 
 ss = st.session_state

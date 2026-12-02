@@ -94,7 +94,7 @@ def write_statement(
     now: datetime,
     model: str,
     budget: Budget | None = None,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> tuple[StatementDoc, list[str]]:
     """Trả về mục diễn biến và cảnh báo. `LLMError` được ném ra; vi phạm lớp chặn thì dùng mẫu."""
     result = structured_call(

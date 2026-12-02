@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 from .budget import Budget, UsageRecord, default_budget
 from .client import Block, ConverseRequest, ConverseResponse, LLMClient, LLMError, LLMTimeout, Message, Usage
 from .content import strip_cache_points, strip_cache_points_from_messages, text, tool_result
-from .pricing import ModelSpec, compute_cost, get_model
+from .pricing import ModelSpec, REASONING_HEADROOM, compute_cost, get_model
 
 M = TypeVar("M", bound=BaseModel)
 T = TypeVar("T")
@@ -117,9 +117,14 @@ def build_request(
     temperature: float | None = None,
     tool_config: dict[str, Any] | None = None,
     model_id: str | None = None,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> ConverseRequest:
-    """Tạo yêu cầu cho model: bỏ khối model không nhận, gắn tham số suy luận theo `effort`."""
+    """Tạo yêu cầu cho model: bỏ khối model không nhận, gắn tham số suy luận theo `effort`.
+
+    `effort=None` dùng mức mặc định của model (`ModelSpec.default_effort`). Khi bật suy luận, giới hạn
+    output được cộng `REASONING_HEADROOM` vì token suy luận tính vào giới hạn này.
+    """
+    effort = effort or spec.default_effort
     system_blocks = [text(system)] if isinstance(system, str) else list(system)
     message_list = list(messages)
     if not spec.cache_points:
@@ -141,7 +146,7 @@ def build_request(
         model_id=model_id or spec.model_id(),
         system=system_blocks,
         messages=message_list,
-        max_tokens=max(max_tokens, spec.min_max_tokens),
+        max_tokens=max(max_tokens + (REASONING_HEADROOM[effort] if thinking_on else 0), spec.min_max_tokens),
         temperature=temperature,
         tool_config=tool_config,
         additional_fields=reasoning or None,
@@ -292,7 +297,7 @@ def structured_call(
     repair_attempts: int = 1,
     parse: None = None,
     temperature: float | None = None,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> StructuredResult[M]: ...
 
 
@@ -313,7 +318,7 @@ def structured_call(
     repair_attempts: int = 1,
     parse: Callable[[Any], T],
     temperature: float | None = None,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> StructuredResult[T]: ...
 
 
@@ -333,7 +338,7 @@ def structured_call(
     repair_attempts: int = 1,
     parse: Callable[[Any], Any] | None = None,
     temperature: float | None = None,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> StructuredResult[Any]:
     """Bắt model gọi công cụ `tool_name` với đầu vào theo `schema`, kiểm và trả kết quả.
 

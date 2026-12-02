@@ -36,6 +36,9 @@ class ModelPrice(BaseModel):
 
 Effort = Literal["off", "low", "medium", "high"]
 EFFORTS: tuple[str, ...] = ("off", "low", "medium", "high")
+# Token suy luận tính vào giới hạn output (Responses API, Claude). Cộng thêm khi bật suy luận để câu trả lời
+# không bị cắt; trần chi tiêu giữ chỗ theo giới hạn đã cộng.
+REASONING_HEADROOM: dict[str, int] = {"off": 0, "low": 2000, "medium": 6000, "high": 16000}
 
 
 class ModelSpec(BaseModel):
@@ -54,8 +57,10 @@ class ModelSpec(BaseModel):
     # - "kimi": `reasoning_effort`, mặc định của model là `max` nên luôn phải đặt
     # - "nova": `reasoningConfig`
     reasoning: Literal["claude_adaptive", "kimi", "nova", "openai_effort"] | None = None
-    provider: Literal["bedrock", "deepinfra"] = "bedrock"
+    provider: Literal["bedrock", "deepinfra", "openai"] = "bedrock"
     accepts_temperature: bool = True  # Kimi K3 từ chối tham số nhiệt độ
+    # Mức suy luận khi người gọi không chỉ định (`effort=None`). DeepSeek đo tốt nhất khi tắt.
+    default_effort: Effort = "off"
     # Claude không cho ép gọi một công cụ cụ thể khi đang suy luận.
     forced_tool_blocks_reasoning: bool = False
     # Kimi trên Converse lỗi nếu lượt trước còn khối suy luận: phải bỏ đi trước khi gửi lại.
@@ -120,6 +125,17 @@ MODELS: dict[str, ModelSpec] = {
             provider="deepinfra",
             reasoning="openai_effort",
             tool_choice="tool",
+        ),
+        # OpenAI Responses API. Giá: https://developers.openai.com/api/docs/models/gpt-6.1-terra (02/12/2026):
+        # input 1,00 / output 5,00 / đọc cache 0,05 / ghi cache 1,25 (giữ 30 phút).
+        ModelSpec(
+            alias="gpt-6.1-terra",
+            price=_price(1.00, 5.00, 0.05, cache_write=True),
+            provider="openai",
+            reasoning="openai_effort",
+            tool_choice="tool",
+            accepts_temperature=False,
+            default_effort="medium",
         ),
         ModelSpec(alias="nova-pro", price=_price(0.80, 3.20), tool_choice="tool", tool_result_status=True),
         # Nova: cachePoint trong system và messages, không trong tools. Giá cache chưa rõ.

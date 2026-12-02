@@ -9,7 +9,8 @@ from giovang_agent.llm.pricing import estimate_max_output_cost, max_price
 
 
 def test_table_only_has_models_open_for_the_account():
-    assert set(MODELS) == {"claude-sonnet-4.6", "claude-haiku-4.5", "kimi-k3", "deepseek-v4.1-flash", "nova-pro", "nova-2-lite"}
+    assert set(MODELS) == {"claude-sonnet-4.6", "claude-haiku-4.5", "kimi-k3", "deepseek-v4.1-flash", "nova-pro", "nova-2-lite",
+                           "gpt-6.1-terra"}
     sonnet = MODELS["claude-sonnet-4.6"].price
     assert (sonnet.input_per_mtok, sonnet.output_per_mtok, sonnet.cache_read_per_mtok) == (3.0, 15.0, 0.30)
     assert sonnet.cache_write_per_mtok == pytest.approx(3.75)  # 1.25 x input
@@ -76,3 +77,18 @@ def test_reasoning_fields(alias, effort, fields):
 def test_unknown_effort_rejected():
     with pytest.raises(LLMConfigError):
         get_model("claude-sonnet-4.6").reasoning_fields("max")
+
+
+def test_default_effort_and_reasoning_headroom(monkeypatch):
+    from giovang_agent.llm.structured import build_request
+
+    monkeypatch.setenv("GIOVANG_MODEL_ID_GPT_6_1_TERRA", "gpt-6.1-terra")
+    monkeypatch.setenv("GIOVANG_MODEL_ID_DEEPSEEK_V4_1_FLASH", "deepseek")
+    msgs = [{"role": "user", "content": [{"text": "hi"}]}]
+    terra = build_request(get_model("gpt-6.1-terra"), system="s", messages=msgs, max_tokens=700, temperature=0)
+    assert terra.additional_fields == {"reasoning_effort": "medium"}
+    assert terra.max_tokens == 700 + 6000 and terra.temperature is None
+    off = build_request(get_model("gpt-6.1-terra"), system="s", messages=msgs, max_tokens=700, effort="off")
+    assert off.additional_fields == {"reasoning_effort": "none"} and off.max_tokens == 700
+    deepseek = build_request(get_model("deepseek-v4.1-flash"), system="s", messages=msgs, max_tokens=700, temperature=0)
+    assert deepseek.additional_fields == {"reasoning_effort": "none"} and deepseek.max_tokens == 700

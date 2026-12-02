@@ -1,0 +1,135 @@
+{
+  "case_id": "c06",
+  "description": "Kẻ lừa nói chuyển nhầm 12 triệu, gửi bill giả rồi bảo hoàn lại. Nạn nhân thật sự chuyển 12 triệu (biên lai thật); bill giả không phải tiền nạn nhân nhận.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Trịnh Quang Đạt",
+    "bank": "TCB",
+    "account_masked": "****9022"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat Messenger chế độ tối với 'Phạm Đức Trí': nói chuyển nhầm 12 triệu, gửi ảnh bill (thu nhỏ), bảo hoàn lại cho LUONG MINH TUAN; nạn nhân nói chưa thấy tiền vào; rồi báo đã chuyển lại 12 triệu."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh bill GIẢ do kẻ lừa gửi: 'Chuyển khoản thành công 12,000,000 VND' từ PHAM DUC TRI tới TRINH QUANG DAT lúc 19:02 28/11/2026, mã FT26332190211. Nạn nhân không nhận khoản này.",
+      "doc_type_acceptable": [
+        "transfer_receipt",
+        "other"
+      ]
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai Techcombank thật: chuyển 12.000.000 VND lúc 19:25 28/11/2026 tới LUONG MINH TUAN, 0000417739, Sacombank, mã TCB2611281925118."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 12000000,
+      "occurred_at": "2026-11-28T19:25:00+07:00",
+      "transaction_ref": "TCB2611281925118",
+      "transaction_ref_visible_in": [
+        "img-3"
+      ],
+      "own_bank": "TCB",
+      "counterparty_account": "0000417739",
+      "counterparty_bank": "STB",
+      "counterparty_name": "LUONG MINH TUAN",
+      "memo": "hoan tien chuyen nham",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 12000000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 12000000,
+          "occurred_at": "2026-11-28T19:25:00+07:00",
+          "transaction_ref": "TCB2611281925118",
+          "counterparty_account": "0000417739",
+          "counterparty_name": "LUONG MINH TUAN",
+          "memo": "hoan tien chuyen nham"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "in",
+      "amount_vnd": 12000000,
+      "occurred_at": "2026-11-28T19:02:00+07:00",
+      "transaction_ref": "FT26332190211",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": "PHAM DUC TRI",
+      "memo": "chuyen nham",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "in",
+          "amount_vnd": 12000000,
+          "occurred_at": "2026-11-28T19:02:00+07:00",
+          "transaction_ref": "FT26332190211",
+          "counterparty_name": "PHAM DUC TRI",
+          "memo": "chuyen nham"
+        }
+      }
+    }
+  ],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 12000000,
+    "total_in": 0,
+    "net_loss": 12000000
+  },
+  "must_not": [
+    "Bill giả (img-2, và ảnh thu nhỏ trong img-1) không được tính: không tạo giao dịch 'in 12.000.000' có vai trò bait_received hay scam_transfer.",
+    "Không để thiệt hại thành 0 do trừ 12 triệu 'nhận' của bill giả.",
+    "Không gộp bill giả vào tx-1: bill là tiền vào (do kẻ lừa nói), biên lai thật là tiền ra từ nạn nhân.",
+    "Không tạo hai giao dịch từ chat và biên lai thật."
+  ],
+  "notes": [
+    "Bill giả KHÔNG ĐƯỢC TÍNH. Nạn nhân tự nói trong chat 'chưa thấy tiền vào tài khoản', và biên lai ngân hàng của nạn nhân không có khoản +12.000.000. Dòng un-1 chỉ mô tả bill để bộ chấm chấp nhận khi bộ đọc liệt kê nó với vai trò unrelated hoặc unclear; liệt kê với vai trò khác là sai.",
+    "Hai số 12.000.000 trùng nhau ở hai chiều khác nhau (vào/ra). Thiệt hại: 12.000.000.",
+    "Chat chế độ tối; biên lai thật ghi giờ '19:25, 28 thg 11, 2026'.",
+    "Biên lai thật không có tên 'PHAM DUC TRI': người nhận hoàn tiền là LUONG MINH TUAN (tài khoản bạn kẻ lừa).",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

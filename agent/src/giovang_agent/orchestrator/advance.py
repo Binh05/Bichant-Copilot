@@ -293,7 +293,7 @@ def advance(
     on_event: Callable[[AgentEvent], None] | None = None,
     reader_model: str | None = None,
     agent_model: str | None = None,
-    agent_effort: str = "off",
+    agent_effort: str | None = None,
 ) -> AgentResult:
     """Xử lý một sự kiện. `client=None` thì chỉ chạy phần code (kế hoạch mặc định, trạng thái).
 

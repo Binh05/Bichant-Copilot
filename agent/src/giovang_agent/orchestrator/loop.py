@@ -97,7 +97,7 @@ def run_agent(
     model: str,
     case_id: str,
     budget: Budget | None = None,
-    effort: str = "off",
+    effort: str | None = None,
     max_steps: int = MAX_STEPS,
     temperature: float | None = 0.3,
 ) -> AgentRun:

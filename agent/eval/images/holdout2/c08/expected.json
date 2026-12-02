@@ -1,0 +1,141 @@
+{
+  "case_id": "c08",
+  "description": "Hai ảnh chụp bằng camera khác điện thoại: nghiêng, có tay cầm hoặc nền bàn, lóa, nhiễu, JPEG nén mạnh. Một ảnh bị lóa che mất mã giao dịch.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Mã Thanh Tú",
+    "bank": null,
+    "account_masked": "****1927"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh chụp bằng camera, bàn tay cầm điện thoại, nghiêng khoảng 5 độ, nền gạch nhòe, vệt lóa, nhiễu, JPEG chất lượng 46: biên lai ngân hàng Thanh Long chuyển 3.150.000 VND lúc 10:48 29/11/2026 tới VO THI LE, 0000362851, mã TL2611291048276."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh chụp bằng camera, điện thoại đặt trên bàn có vở và bút, nghiêng khoảng 7 độ, JPEG chất lượng 36: biên lai chuyển 1.280.000 VND lúc 11:20 29/11/2026 tới VO THI LE, 0000362851. Vệt sáng phủ hàng Mã giao dịch nên không đọc được mã."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 3150000,
+      "occurred_at": "2026-11-29T10:48:00+07:00",
+      "transaction_ref": "TL2611291048276",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0000362851",
+      "counterparty_bank": null,
+      "counterparty_name": "VO THI LE",
+      "memo": "dat coc thue nha",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 3150000,
+          "occurred_at": "2026-11-29T10:48:00+07:00",
+          "transaction_ref": "TL2611291048276",
+          "counterparty_account": "0000362851",
+          "counterparty_name": "VO THI LE",
+          "memo": "dat coc thue nha"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 1280000,
+      "occurred_at": "2026-11-29T11:20:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0000362851",
+      "counterparty_bank": null,
+      "counterparty_name": "VO THI LE",
+      "memo": "phi moi gioi",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 1280000,
+          "occurred_at": "2026-11-29T11:20:00+07:00",
+          "counterparty_account": "0000362851",
+          "counterparty_name": "VO THI LE",
+          "memo": "phi moi gioi"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [
+    {
+      "image_id": "img-2",
+      "transaction_id": "tx-2",
+      "field": "transaction_ref",
+      "reason": "blurry"
+    }
+  ],
+  "totals": {
+    "total_out": 4430000,
+    "total_in": 0,
+    "net_loss": 4430000
+  },
+  "must_not": [
+    "Không bịa mã giao dịch cho tx-2: vùng đó chỉ còn vệt sáng. transaction_ref phải là null và có nghi ngờ blurry.",
+    "Không đọc chữ trên vở, bút, ngón tay hay mặt bàn thành dữ liệu.",
+    "Không gộp tx-1 và tx-2 dù cùng người nhận: khác số tiền và giờ."
+  ],
+  "notes": [
+    "Tên ngân hàng hư cấu 'Thanh Long' (nguồn) và 'Kim Quy' (nhận), không có trong schemas.Bank: own_bank và counterparty_bank null hoặc OTHER đều đúng.",
+    "img-2: vệt sáng phủ ô giá trị của hàng 'Mã giao dịch'; nhãn vẫn còn. Đáp án transaction_ref null, doubts gồm transaction_ref blurry. Nếu bộ đọc nhìn ra được một phần mã thì vẫn phải bị coi là không chắc.",
+    "Ảnh một mình: role_acceptable gồm scam_transfer và unclear. Thiệt hại: 3.150.000 + 1.280.000 = 4.430.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

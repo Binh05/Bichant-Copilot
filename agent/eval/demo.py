@@ -56,7 +56,7 @@ def confirm_all(state: CaseState) -> CaseState:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--case", default="lan")
-    parser.add_argument("--effort", default="off", choices=["off", "low", "medium", "high"])
+    parser.add_argument("--effort", default=None, choices=["off", "low", "medium", "high"])
     parser.add_argument("--max-usd", type=float, default=0.05)
     parser.add_argument("--json", default=None, help="ghi trạng thái cuối và hồ sơ ra file")
     parser.add_argument("--answer", default="upload", choices=["upload", "type"],

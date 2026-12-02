@@ -143,7 +143,7 @@ def read_case(
     now: datetime | None = None,
     budget: Budget | None = None,
     max_tokens: int = 6000,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> ReadResult:
     """Đọc mọi ảnh và văn bản của vụ. Mọi `LLMError` (kể cả hết ngân sách) nghĩa là chuyển sang nhập tay."""
     if not images and not texts:

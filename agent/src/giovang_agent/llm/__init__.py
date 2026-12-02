@@ -23,6 +23,7 @@ from .client import (
 )
 from .fake import FakeClient, reply, text_reply, tool_reply, tool_use_block
 from .openai_compat import OpenAICompatClient
+from .openai_responses import OpenAIResponsesClient
 from .routing import RoutingClient, default_client
 from .pricing import MODELS, ModelPrice, ModelSpec, compute_cost, cost_usd, get_model, price_for
 from .structured import (
@@ -38,6 +39,7 @@ from .structured import (
 __all__ = [
     "MODELS",
     "OpenAICompatClient",
+    "OpenAIResponsesClient",
     "RoutingClient",
     "BedrockClient",
     "Budget",

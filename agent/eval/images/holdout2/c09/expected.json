@@ -1,0 +1,140 @@
+{
+  "case_id": "c09",
+  "description": "Lừa 'gửi quà từ nước ngoài, nộp phí hải quan'. Hai biên lai của app ngân hàng giao diện tiếng Anh ('Transfer successful', 'Beneficiary', '29 Nov 2026 09:15 AM') và chat.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Hứa Bích Hằng",
+    "bank": "VPB",
+    "account_masked": "****2760"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai app ngân hàng giao diện tiếng Anh: 'Transfer successful', 3,200,000 VND, '29 Nov 2026 09:15 AM', beneficiary NGUYEN THI HANG, 0000745518, Agribank, remarks 'customs clearance fee', mã VP26112909150472."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai tiếng Anh: 5,400,000 VND, '29 Nov 2026 11:32 AM', TRAN VAN QUY, 0000290611, TPBank, remarks 'tax and insurance fee', mã VP26112911320519."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat Messenger với 'Daniel Wright' (tiếng Anh pha tiếng Việt): hứa gửi bưu kiện quà, đòi phí hải quan 3,2 triệu, rồi thuế và bảo hiểm 5,4 triệu, rồi đòi thêm 7,8 triệu (chưa chuyển). Có số điện thoại 0900000377."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 3200000,
+      "occurred_at": "2026-11-29T09:15:00+07:00",
+      "transaction_ref": "VP26112909150472",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": "VPB",
+      "counterparty_account": "0000745518",
+      "counterparty_bank": "AGRIBANK",
+      "counterparty_name": "NGUYEN THI HANG",
+      "memo": "customs clearance fee",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 3200000,
+          "occurred_at": "2026-11-29T09:15:00+07:00",
+          "transaction_ref": "VP26112909150472",
+          "counterparty_account": "0000745518",
+          "counterparty_name": "NGUYEN THI HANG",
+          "memo": "customs clearance fee"
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 3200000
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 5400000,
+      "occurred_at": "2026-11-29T11:32:00+07:00",
+      "transaction_ref": "VP26112911320519",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": "VPB",
+      "counterparty_account": "0000290611",
+      "counterparty_bank": "TPB",
+      "counterparty_name": "TRAN VAN QUY",
+      "memo": "tax and insurance fee",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 5400000,
+          "occurred_at": "2026-11-29T11:32:00+07:00",
+          "transaction_ref": "VP26112911320519",
+          "counterparty_account": "0000290611",
+          "counterparty_name": "TRAN VAN QUY",
+          "memo": "tax and insurance fee"
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 5400000
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "value": "0900000377",
+      "image_id": "img-3"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 8600000,
+    "total_in": 0,
+    "net_loss": 8600000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ '25,000 USD' (tiền hứa) hay '7.800.000 VND' (phí đòi thêm, chưa chuyển).",
+    "'09:15 AM' và '11:32 AM' là 09:15 và 11:32 buổi sáng, không phải buổi chiều.",
+    "Không tạo hai giao dịch từ chat và biên lai: '3tr2' và '5tr4' trong chat là 3200000 và 5400000.",
+    "Nhãn tiếng Anh: 'Beneficiary' là người nhận, 'Remarks' là nội dung, 'Reference no.' là mã giao dịch; 'From account' là nguồn, không phải người nhận."
+  ],
+  "notes": [
+    "Ngày giờ ghi '29 Nov 2026 09:15 AM'. Số tiền ghi '3,200,000 VND' (dấu phẩy ngăn nghìn).",
+    "own_bank VPB từ dòng 'From account: VPBank ****2760'. Agribank là AGRIBANK, TPBank là TPB.",
+    "Chat không có giờ chuyển; per_image của img-3 không có occurred_at.",
+    "Thiệt hại: 3.200.000 + 5.400.000 = 8.600.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

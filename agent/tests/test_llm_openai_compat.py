@@ -79,7 +79,7 @@ def test_request_is_translated_to_chat_completions():
     assert parts[1]["image_url"]["url"].startswith("data:image/png;base64,")
     assert body["tools"][0]["function"] == {"name": TOOL, "description": "d", "parameters": {"type": "object"}}
     assert body["tool_choice"] == {"type": "function", "function": {"name": TOOL}}
-    assert body["reasoning_effort"] == "medium" and body["max_tokens"] == 500
+    assert body["reasoning_effort"] == "medium" and body["max_tokens"] == 500 + 6000  # chỗ cho token suy luận
 
 
 def test_reasoning_off_sends_none():

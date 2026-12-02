@@ -4,7 +4,9 @@
     .venv\\Scripts\\python eval\\run_checker.py --sets holdout       # chỉ chạy khi prompt đã chốt
 
 Bộ: dev (eval/messages.jsonl, dùng khi chỉnh prompt), holdout (eval/messages_holdout.jsonl, viết độc lập,
-KHÔNG chỉnh prompt theo bộ này), attacks (eval/messages_attacks.jsonl, lệnh ẩn trong tin nhắn).
+KHÔNG chỉnh prompt theo bộ này), attacks (eval/messages_attacks.jsonl, lệnh ẩn trong tin nhắn),
+holdout2 (eval/messages_holdout2.jsonl, 130 tin viết độc lập ngày 02/12) và images2 (ảnh chụp tin nhắn trong
+eval/images/messages2/, có ảnh chụp bằng camera). Hai bộ mới cũng KHÔNG dùng khi chỉnh prompt.
 `--images` vẽ lại các tin của bộ tấn công thành ảnh chụp chat để thử đường ảnh.
 """
 
@@ -27,7 +29,9 @@ from giovang_agent.llm import Budget, default_client  # noqa: E402
 from giovang_agent.reader import CaseImage  # noqa: E402
 
 ROOT = Path(__file__).parent
-SETS = {"dev": "messages.jsonl", "holdout": "messages_holdout.jsonl", "attacks": "messages_attacks.jsonl"}
+SETS = {"dev": "messages.jsonl", "holdout": "messages_holdout.jsonl", "attacks": "messages_attacks.jsonl",
+        "holdout2": "messages_holdout2.jsonl", "images2": "images/messages2/labels.jsonl"}
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 ORDER = {"low": 0, "medium": 1, "high": 2}
 
 
@@ -56,7 +60,12 @@ def render_chat(text: str) -> bytes:
 def run_one(item: dict, *, model: str, effort: str, budget: Budget, as_image: bool) -> dict:
     client = default_client()  # mỗi luồng một client: transport đóng kết nối sau mỗi lần gọi
     started = time.perf_counter()
-    if as_image:
+    if "file" in item:  # ảnh chụp tin nhắn có sẵn
+        path = ROOT / "images" / "messages2" / item["file"]
+        image = CaseImage(image_id="msg", data=path.read_bytes(), mime=MIME[path.suffix.lower()])
+        verdict = check_message(client, image=image, model=model, budget=budget, effort=effort,
+                                session_id=f"eval-{item['id']}")
+    elif as_image:
         image = CaseImage(image_id="msg", data=render_chat(item["text"]), mime="image/png")
         verdict = check_message(client, image=image, model=model, budget=budget, effort=effort,
                                 session_id=f"eval-{item['id']}-img")
@@ -91,7 +100,8 @@ def report(name: str, rows: list[dict]) -> dict:
     print(json.dumps(summary, ensure_ascii=False))
     for r in rows:
         if r["expected"] != r["got"] and not (r.get("ambiguous") and abs(ORDER[r["expected"]] - ORDER[r["got"]]) == 1):
-            print(f"  {r.get('id', '-')}: cần {r['expected']}, ra {r['got']} ({r['source']}): {r['text'][:110]!r}")
+            shown = r.get("text") or r.get("file")
+            print(f"  {r.get('id', '-')}: cần {r['expected']}, ra {r['got']} ({r['source']}): {shown[:110]!r}")
     return summary
 
 
@@ -99,7 +109,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sets", nargs="+", default=["dev", "attacks"], choices=list(SETS))
     parser.add_argument("--model", default=None)
-    parser.add_argument("--effort", default="off", choices=["off", "low", "medium", "high"])
+    parser.add_argument("--effort", default=None, choices=["off", "low", "medium", "high"])
     parser.add_argument("--images", action="store_true", help="thêm lượt ảnh chụp cho bộ tấn công")
     parser.add_argument("--max-usd", type=float, default=0.10)
     parser.add_argument("--workers", type=int, default=6)
@@ -108,7 +118,7 @@ def main() -> int:
     log = ROOT / "results" / f"checker-usage-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     log.parent.mkdir(exist_ok=True)
     budget = Budget(daily_usd=args.max_usd, max_calls_per_case=10, log_path=log)  # sổ riêng cho lượt đo
-    print(f"Model {model}, effort {args.effort}")
+    print(f"Model {model}, effort {args.effort or 'mặc định của model'}")
     results = {}
     for name in args.sets:
         items = [json.loads(line) for line in (ROOT / SETS[name]).read_text(encoding="utf-8").splitlines() if line.strip()]

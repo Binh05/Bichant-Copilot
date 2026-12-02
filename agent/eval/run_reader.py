@@ -33,7 +33,7 @@ def main() -> int:
     parser.add_argument("--models", nargs="+", default=None, help="mặc định: GIOVANG_READER_MODEL")
     parser.add_argument("--cases", nargs="+", default=CASES)
     parser.add_argument("--region", default=None)
-    parser.add_argument("--effort", default="off", choices=["off", "low", "medium", "high"], help="mức suy luận")
+    parser.add_argument("--effort", default=None, choices=["off", "low", "medium", "high"], help="mức suy luận")
     parser.add_argument("--max-usd", type=float, default=1.0, help="giới hạn tiền cho cả lượt chạy")
     args = parser.parse_args()
     args.models = args.models or [model_for("reader")]

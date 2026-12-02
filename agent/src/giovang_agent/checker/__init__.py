@@ -95,7 +95,7 @@ def check_message(
     model: str | None = None,
     session_id: str | None = None,
     budget: Budget | None = None,
-    effort: str = "off",
+    effort: str | None = None,
 ) -> ScamVerdict:
     """Một tin nhắn: `text` (dán vào) hoặc `image` (ảnh chụp). `client=None` thì chỉ dùng luật sàn.
 

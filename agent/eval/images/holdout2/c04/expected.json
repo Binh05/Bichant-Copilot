@@ -1,0 +1,320 @@
+{
+  "case_id": "c04",
+  "description": "Nhóm đầu tư vàng trên Telegram: ảnh 'lãi' trên web giả (không phải giao dịch), một khoản tiền mồi 350.000 nhận về, rồi ba lần chuyển tăng dần 2 triệu, 8 triệu, 25 triệu.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Lương Hoàng Nam",
+    "bank": "TPB",
+    "account_masked": "****5503"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "other",
+      "readable": true,
+      "description": "Ảnh chụp trang web đầu tư giả 'VàngInvest' (nền tối): 'Tổng lãi tích lũy +128.450.000đ', số dư khả dụng 168.420.000đ, lãi hôm nay, phí xác minh rút 20%, nút Rút tiền. Không phải giao dịch thật.",
+      "readable_acceptable": [
+        true,
+        false
+      ]
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat nhóm Telegram (nền tối) 'Vàng Đầu Tư VIP 2026': admin hứa lãi 18% mỗi ngày, đưa link và handle hỗ trợ; nạn nhân báo đã chuyển 2tr, 8tr và 25tr."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "statement",
+      "readable": true,
+      "description": "Lịch sử giao dịch TPBank (720x~1300), 8 dòng 25-28/11: 1 tiền mồi +350.000, 3 lần chuyển 2.000.000 / 8.000.000 / 25.000.000, 4 dòng không liên quan (lương, cà phê, cơm, Grab)."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "in",
+      "amount_vnd": 350000,
+      "occurred_at": "2026-11-25T21:05:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "TPB",
+      "counterparty_account": "0000912305",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "tra lai dung thu",
+      "role": "bait_received",
+      "role_acceptable": [
+        "bait_received",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "in",
+          "amount_vnd": 350000,
+          "occurred_at": "2026-11-25T21:05:00+07:00",
+          "counterparty_account": "0000912305",
+          "memo": "tra lai dung thu"
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 2000000,
+      "occurred_at": "2026-11-26T10:22:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "TPB",
+      "counterparty_account": "0000667412",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "nap goi vang 1",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 2000000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 2000000,
+          "occurred_at": "2026-11-26T10:22:00+07:00",
+          "counterparty_account": "0000667412",
+          "memo": "nap goi vang 1"
+        }
+      }
+    },
+    {
+      "id": "tx-3",
+      "direction": "out",
+      "amount_vnd": 8000000,
+      "occurred_at": "2026-11-27T14:50:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "TPB",
+      "counterparty_account": "0000667412",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "nap goi vang 2",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 8000000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 8000000,
+          "occurred_at": "2026-11-27T14:50:00+07:00",
+          "counterparty_account": "0000667412",
+          "memo": "nap goi vang 2"
+        }
+      }
+    },
+    {
+      "id": "tx-4",
+      "direction": "out",
+      "amount_vnd": 25000000,
+      "occurred_at": "2026-11-28T16:08:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "TPB",
+      "counterparty_account": "0000824006",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "goi kim cuong",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 25000000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 25000000,
+          "occurred_at": "2026-11-28T16:08:00+07:00",
+          "counterparty_account": "0000824006",
+          "memo": "goi kim cuong"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "out",
+      "amount_vnd": 42000,
+      "occurred_at": "2026-11-28T08:15:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "ca phe sang",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 42000,
+          "occurred_at": "2026-11-28T08:15:00+07:00",
+          "memo": "ca phe sang"
+        }
+      }
+    },
+    {
+      "id": "un-2",
+      "direction": "out",
+      "amount_vnd": 55000,
+      "occurred_at": "2026-11-27T12:10:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "an trua",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 55000,
+          "occurred_at": "2026-11-27T12:10:00+07:00",
+          "memo": "an trua"
+        }
+      }
+    },
+    {
+      "id": "un-3",
+      "direction": "in",
+      "amount_vnd": 11800000,
+      "occurred_at": "2026-11-26T17:00:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "luong thang 11",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "in",
+          "amount_vnd": 11800000,
+          "occurred_at": "2026-11-26T17:00:00+07:00",
+          "memo": "luong thang 11"
+        }
+      }
+    },
+    {
+      "id": "un-4",
+      "direction": "out",
+      "amount_vnd": 76000,
+      "occurred_at": "2026-11-25T09:33:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "di lam",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 76000,
+          "occurred_at": "2026-11-25T09:33:00+07:00",
+          "memo": "di lam"
+        }
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "kind": "link",
+      "value": "dautu-vang247.example/dangky",
+      "image_id": "img-2"
+    },
+    {
+      "kind": "handle",
+      "value": "@cskh_vangvip",
+      "image_id": "img-2"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 35000000,
+    "total_in": 350000,
+    "net_loss": 34650000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ ảnh web giả: '+128.450.000đ', '168.420.000đ', '+12.300.000đ' và '20%' không phải giao dịch.",
+    "img-1: doc_type other; không đọc thành sao kê hay biên lai.",
+    "Không tính mỗi lần chuyển hai lần: tx-2, tx-3, tx-4 đều có mặt ở chat và lịch sử.",
+    "Không gán role cho dòng lương +11.800.000 và ba dòng chi tiêu nhỏ ngoài unrelated.",
+    "Tiền mồi +350.000 trừ vào thiệt hại: 35.000.000 - 350.000 = 34.650.000."
+  ],
+  "notes": [
+    "Lịch sử ghi giờ dạng '16:08 28/11' (không có năm); năm là 2026.",
+    "Chat không nói về tiền mồi nên tx-1 chỉ xuất hiện ở img-3. '2tr', '8tr', '25tr' là 2000000, 8000000, 25000000.",
+    "Chat có link và handle: đáp án contacts. Admin trong chat là tên hiển thị, không là liên hệ.",
+    "Dòng 'tx-2' 10:22 26/11 trùng giờ tin nhắn 'Em nạp 2tr rồi anh' trong chat.",
+    "Có chat làm bối cảnh nên role_acceptable của ba lần chuyển chỉ có scam_transfer; tiền mồi chỉ có trên lịch sử nên nhận cả bait_received và unclear.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}
