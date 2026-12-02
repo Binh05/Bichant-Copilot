@@ -255,8 +255,9 @@ dev = st.sidebar.toggle("Xem AI thấy gì", help="Cho người tò mò: dữ li
 
 def screen_now():
     st.title("Vừa chuyển tiền cho kẻ lừa?")
-    st.markdown("**Báo ngân hàng càng sớm càng dễ giữ lại tiền.** Làm ngay 4 việc dưới đây. Trong lúc đó, gửi ảnh "
-                "chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp ngân hàng và công an.")
+    st.markdown("**30 phút đầu là \"khung giờ vàng\" để giữ lại tiền.** Quá 30 phút vẫn làm ngay. Làm 4 việc dưới "
+                "đây. Trong lúc đó, gửi ảnh chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp ngân hàng và công an.")
+    st.caption(source_line(source_refs(["K-60"])).strip())
     st.caption("Chưa chuyển tiền mà nghi bị lừa? Chọn **Kiểm tra tin nhắn** ở thanh bên trái.")
     for i, task in enumerate(CORE_TASKS, start=1):
         with st.container(border=True):

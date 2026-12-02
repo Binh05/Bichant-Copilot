@@ -60,7 +60,7 @@ CORE_TASKS: tuple[CoreTask, ...] = (
         "thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng.",
         urgency=Urgency.NOW,
         per_bank=True,
-        cards=("K-01",),
+        cards=("K-01", "K-60"),
     ),
     CoreTask(
         code="keep_evidence",
@@ -72,10 +72,10 @@ CORE_TASKS: tuple[CoreTask, ...] = (
     CoreTask(
         code="report_police",
         title="Trình báo cơ quan công an",
-        detail="Đến công an xã, phường hoặc cơ quan công an gần nhất, mang theo đơn trình báo, ảnh chứng cứ và CCCD. "
-        "Có thể gửi tố giác qua mục Kiến nghị phản ánh trên ứng dụng VNeID.",
+        detail="Đến công an xã, phường hoặc cơ quan công an gần nhất, mang theo căn cước, sao kê giao dịch, ảnh tin "
+        "nhắn và đơn trình báo Giờ Vàng đã soạn. Có thể gửi tố giác qua mục Kiến nghị phản ánh trên ứng dụng VNeID.",
         urgency=Urgency.TODAY,
-        cards=("K-03", "K-51"),
+        cards=("K-03", "K-52", "K-51"),
     ),
 )
 # Việc bắt buộc theo tình huống, do code thêm khi điều kiện đúng (không để model tự đoán).

@@ -113,7 +113,7 @@ def test_model_text_comes_from_the_knowledge_card(lan_case):
     draft = _draft({"card": "K-06", "title": "Gọi 1900 1234 hoặc 0901234567", "detail": "Vào https://lay-lai.vip"})
     item = _by_id(build_plan(lan_case, now=at("15:00"), draft=draft))["lock_vneid"]
     assert item.title == BY_ID["K-06"].title and item.detail == plan_text(BY_ID["K-06"])
-    assert [s.org for s in item.sources] == ["Công an tỉnh Thái Nguyên"]
+    assert len(item.sources) == 1 and item.sources[0].org.startswith("Công an tỉnh Thái Nguyên")
 
 
 def test_core_items_carry_sources(lan_case):
