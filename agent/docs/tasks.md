@@ -25,22 +25,28 @@ Số liệu: 149 test qua, độ phủ nhánh 99%.
 - [ ] **Cần API:** `check_bedrock.py` lấy model id; so sánh Sonnet 5.5 và GPT-6.1 Terra trên bộ ảnh; chốt model
 - [ ] **Cần API:** xác minh giá trên trang AWS, và Claude 5.5 nhận `toolResult.status`
 
-## Bước 2: agent (01/12)
-- [ ] Góc nhìn an toàn, công cụ agent, vòng lặp tối đa 8 bước, `advance`, `on_event`
-- [ ] Nội dung hồ sơ: đơn tra soát do code điền, tường trình do LLM viết
-- [ ] `demo.py`: chạy trọn ca chị Lan bằng dòng lệnh
+## Bước 2: agent (xong 02/12)
+- [x] Góc nhìn an toàn, 5 công cụ, vòng lặp tối đa 8 bước, `advance`, `on_event`
+- [x] Tải thêm ảnh: đọc lại cả vụ, chỉ bổ sung, không đếm trùng
+- [x] Hồ sơ: tường trình do LLM viết, thông tin nạn nhân và người thân do code chèn (F-14)
+- [x] `eval/demo.py`: trọn ca chị Lan với model thật
+- [x] Review giai đoạn 3 (2 blocker, 2 nên sửa, đã sửa)
 
-## Bước 3: kiểm tra tin nhắn và lớp chặn (01/12)
-- [ ] `check_message`: LLM + luật sàn; đo trên bộ giữ lại
-- [ ] Lớp chặn số liệu trong văn bản
-- [ ] 10 ca tấn công lệnh ẩn
+## Bước 3: kiểm tra tin nhắn và lớp chặn (xong 02/12)
+- [x] `check_message`: LLM + luật sàn, văn bản và ảnh; hướng dẫn "chuyển nhầm" (US-08)
+- [x] Lớp chặn số liệu (cả số viết bằng chữ) và chính tả
+- [x] 10 ca tấn công lệnh ẩn, đo cả văn bản và ảnh
+- [x] Đo trên 80 tin giữ lại
 
-## Bước 4: bàn điều tra (sáng 02/12, cắt đầu tiên nếu trễ)
-- [ ] `summarize_cluster`
+## Bước 4: bàn điều tra (xong 02/12)
+- [x] 200 vụ giả lập, 5 cụm có đáp án; `group_cases` tham chiếu
+- [x] `summarize_cluster`: đề nghị phối hợp mỗi ngân hàng một bản
 
-## Bước 5: tích hợp và gia cố (02/12)
-- [ ] Nối `advance` vào API của B, SSE cho nhật ký
-- [ ] Giới hạn chi trên bản triển khai, chạy bộ đánh giá cuối, phần AI trong README
+## Bước 5: tích hợp và gia cố
+- [x] Model: DeepSeek V4.1 Flash trên DeepInfra; đo lại bộ đọc 8 ca, demo, tấn công
+- [x] README phần AI, cập nhật hợp đồng
+- [ ] B nối `advance` vào API, SSE cho nhật ký; khóa DeepInfra dài hạn trên bản triển khai
+- [ ] Nhóm xác nhận G1-G9, 4 việc bắt buộc, công thức điểm khẩn; màn đồng ý F-09 nêu DeepInfra
 - [ ] Khóa code
 
 ## Quy trình mỗi bước

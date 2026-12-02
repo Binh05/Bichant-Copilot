@@ -65,7 +65,9 @@ def main() -> int:
 
     images, _ = load_case(ROOT / "images" / args.case)
     client = default_client()
-    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=40)
+    log = ROOT / "results" / f"demo-usage-{int(time.time())}.jsonl"
+    log.parent.mkdir(exist_ok=True)
+    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=40, log_path=log)  # sổ riêng cho lượt chạy thử
     now = CASE_CLOCK - timedelta(hours=2)  # 15:00, trong vòng một giờ sau lần chuyển cuối của ca chị Lan
     case_id = f"demo-{args.case.replace('/', '-')}-{int(time.time())}"
     state = CaseState(

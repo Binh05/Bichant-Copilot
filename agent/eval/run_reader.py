@@ -39,7 +39,9 @@ def main() -> int:
     args.models = args.models or [model_for("reader")]
 
     client = default_client(region=args.region)
-    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=50)
+    log = ROOT / "results" / f"reader-usage-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+    log.parent.mkdir(exist_ok=True)
+    budget = Budget(daily_usd=args.max_usd, max_calls_per_case=50, log_path=log)  # sổ riêng cho lượt đo
     results = []
     for model in args.models:
         for case in args.cases:

@@ -13,7 +13,7 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 | `CaseState`, `Transaction`, `Evidence`, `Victim`, `Question`, `PlanItem` | **Đã chốt** |
 | `CaseEvent`, `AgentResult`, `AgentEvent` | **Đã chốt** |
 | `DamageSummary`, `Timeline`, `CaseDocuments`, `ScamVerdict`, `UrgencyScore` | **Đã chốt** |
-| Tóm tắt cụm cho bàn điều tra (F-12) | Chưa có, chờ B chốt dữ liệu đồ thị |
+| `Cluster`, `ClusterSummary` (bàn điều tra, F-11, F-12) | **Mới**, B xem định dạng `Cluster` |
 
 ## Những điều B và C cần biết
 
@@ -46,11 +46,20 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 
 | Hàm | Khi nào |
 |---|---|
-| `read_case(client, images, texts=..., model=..., case_id=...)` | Người dùng tải ảnh hoặc dán văn bản |
-| `analyze_narrative(client, text, ...)` | Người dùng kể lại chuyện (tùy chọn) |
-| `advance(state, event, on_event=...)` | Mọi sự kiện của vụ. **Đang làm**, sẽ gói luôn các bước trên |
-| `check_message(...)` | Màn "Kiểm tra tin nhắn". **Đang làm**, tạm dùng `tools.evaluate_rules(text)` |
-| `tools.compute_damage`, `tools.build_timeline`, `tools.build_documents` | Màn tổng quan và hồ sơ |
-| `tools.case_urgency(state, now=..., linked_case_count=...)` | Hàng đợi bàn điều tra |
+| `orchestrator.advance(state, event, now=..., client=..., images=..., texts=..., narrative_text=..., on_event=...)` | Mọi sự kiện của vụ. Trả `AgentResult`: lưu `state`, đẩy `events` lên màn "Đang xử lý" (SSE), hiện `new_questions` |
+| `orchestrator.prepare_documents(state, now=..., client=...)` | Mở màn hồ sơ. Trả `(CaseDocuments, cảnh báo)`; model chỉ viết tường trình khi mọi giao dịch đã xác nhận |
+| `checker.check_message(client, text=... hoặc image=...)` | Màn "Kiểm tra tin nhắn". Trả `ScamVerdict`; có `guidance` khi là chiêu "chuyển nhầm" |
+| `cluster.group_cases(cases)`, `cluster.summarize_cluster(client, cluster, now=...)` | Bàn điều tra. B có thể tự gom cụm bằng networkx rồi dựng `Cluster` |
+| `tools.compute_damage`, `tools.build_timeline`, `tools.case_urgency` | Màn tổng quan và hàng đợi |
+| `llm.default_client()` | Tạo client một lần khi khởi động, dùng chung |
 
-Mọi lỗi model (`LLMError`, kể cả hết ngân sách) nghĩa là chuyển sang nhập tay. Kế hoạch mặc định và luật sàn vẫn chạy.
+**Lưu ý khi gọi `advance`:**
+- `evidence_uploaded`: truyền `images`/`texts` của **cả vụ** (ảnh cũ và mới), không chỉ ảnh mới. Bộ đọc đọc lại cả vụ để biết ảnh mới thuộc giao dịch nào, nên không đếm trùng.
+- `narrative_submitted`: truyền `narrative_text` (lời kể gốc). Agent không lưu lời kể, chỉ lưu `NarrativeFacts`.
+- `question_answered`: B cập nhật trường người dùng sửa (đặt `confirmed`, `edited_by_user`) trước khi gửi sự kiện.
+- Ngân hàng của nạn nhân trên đơn tra soát lấy từ `Victim.own_accounts` người dùng nhập, không lấy từ ảnh.
+- `now` phải có múi giờ. Mỗi lượt có thể mất 5-30 giây vì gọi model: chạy nền và đẩy `on_event` qua SSE.
+
+Mọi lỗi model (`LLMError`, kể cả hết ngân sách) đã được xử lý bên trong: vụ chuyển sang nhập tay, kế hoạch mặc định và luật sàn vẫn chạy.
+
+Dữ liệu cho bàn điều tra: `eval/cases/cases.jsonl` (200 vụ giả lập) và `eval/cases/clusters.json` (đáp án 5 cụm, gồm cụm 3 vụ của chị Lan).

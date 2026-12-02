@@ -38,9 +38,10 @@ agent/src/giovang_agent/
   llm/              # (giai đoạn 2) Bedrock Converse, structured_call, ngân sách, FakeClient
   reader/           # (giai đoạn 2) chuẩn bị ảnh, prompt, gọi CaseReading
   narrative/        # (giai đoạn 2) lời kể -> NarrativeFacts
-  orchestrator/     # (giai đoạn 3) góc nhìn an toàn, công cụ agent, vòng lặp, advance
-  checker/          # (giai đoạn 4) check_message: LLM + luật sàn
-  policy/           # (giai đoạn 4) kiểm số liệu trong văn bản
+  orchestrator/     # góc nhìn an toàn, công cụ agent, vòng lặp, advance, tường trình
+  checker/          # check_message: LLM + luật sàn, văn bản hoặc ảnh
+  policy/           # kiểm số liệu và chính tả trong văn bản model viết
+  cluster/          # gom cụm tham chiếu, tóm tắt cụm và đề nghị phối hợp
 eval/
   messages.jsonl          # bộ tin nhắn phát triển
   messages_holdout.jsonl  # (đang làm) bộ giữ lại, viết độc lập
@@ -96,12 +97,10 @@ Lớp phòng thủ chính: **agent không bao giờ nhìn thấy chuỗi đọc 
 - Kết quả kiểm tra tin nhắn không thấp hơn luật sàn.
 
 ## 6. Ngân sách
-
-- Ứng viên: Claude Sonnet 5.5 và GPT-6.1 Terra. Chốt sau khi đo trên bộ ảnh.
+- Model: DeepSeek V4.1 Flash trên DeepInfra cho cả ba việc, suy luận tắt (Claude trên Bedrock bị chặn với tài khoản nhóm). Số đo và chi phí: `agent/README.md`.
 - Ảnh thu nhỏ còn khoảng 1500 px, xóa EXIF.
-- Giới hạn tiền mỗi ngày và số lần gọi mỗi vụ trong code. Vượt thì tắt model, chuyển nhập tay; kế hoạch mặc định và luật sàn vẫn chạy.
-- Ghi token và tiền của từng lần gọi để đưa chi phí thật vào README.
-
+- Giới hạn tiền mỗi ngày và số lần gọi mỗi vụ (40) trong code. Vượt thì tắt model, chuyển nhập tay; kế hoạch mặc định và luật sàn vẫn chạy.
+- Ghi token và tiền của từng lần gọi; script đo ghi sổ riêng trong `eval/results/`.
 ## 7. Kiểm thử
 
 - `tests/`: bất biến của code, gồm dữ liệu bẩn (chưa xác nhận, cùng mã khác số liệu, giờ ở tương lai, đầu ra bộ đọc sai định dạng, nội dung model tự bịa số điện thoại).
