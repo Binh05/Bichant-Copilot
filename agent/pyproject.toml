@@ -7,6 +7,7 @@ dependencies = ["pydantic>=2.7,<3", "boto3>=1.35", "pillow>=10"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov>=5"]
+devui = ["streamlit>=1.40"]  # giao diện thử, không phải sản phẩm
 
 [build-system]
 requires = ["setuptools>=68"]
