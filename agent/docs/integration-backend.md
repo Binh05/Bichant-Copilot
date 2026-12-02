@@ -144,7 +144,7 @@ chỗ ký), không viết thêm câu.
 
 ```powershell
 cd agent
-.venv\Scripts\python -m pytest -q -p no:cacheprovider     # 426 test, không gọi mạng
+.venv\Scripts\python -m pytest -q -p no:cacheprovider     # 428 test, không gọi mạng
 .venv\Scripts\python eval\demo.py                          # trọn ca chị Lan, gọi model thật (khoảng 0,06 USD)
 .venv\Scripts\streamlit run devui\app.py                   # giao diện thử: làm mẫu cách gọi thư viện
 ```
