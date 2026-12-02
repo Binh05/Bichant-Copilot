@@ -1,10 +1,7 @@
-from typing import Any, Generic, Self, TypeVar
+from typing import Any, Self
 
 from pydantic import BaseModel, Field, model_validator
 from starlette.requests import Request
-
-
-DataT = TypeVar("DataT")
 
 
 class ErrorDetail(BaseModel):
@@ -23,7 +20,7 @@ class ResponseMeta(BaseModel):
     request_id: str
 
 
-class ApiResponse(BaseModel, Generic[DataT]):
+class ApiResponse[DataT](BaseModel):
     success: bool
     data: DataT | None
     error: ApiError | None
@@ -38,7 +35,7 @@ class ApiResponse(BaseModel, Generic[DataT]):
         return self
 
 
-def success_response(request: Request, data: DataT) -> ApiResponse[DataT]:
+def success_response[DataT](request: Request, data: DataT) -> ApiResponse[DataT]:
     return ApiResponse[DataT](
         success=True,
         data=data,

@@ -18,7 +18,6 @@ from app.core.exceptions import (
 from app.core.request_id import REQUEST_ID_HEADER, create_request_id
 from app.core.responses import ErrorDetail, error_response
 
-
 logger = logging.getLogger("app.errors")
 
 

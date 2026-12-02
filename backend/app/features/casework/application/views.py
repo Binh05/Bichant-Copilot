@@ -1,0 +1,205 @@
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+
+@dataclass(frozen=True, slots=True)
+class CaseSummary:
+    id: UUID
+    status: str
+    reporter_role: str
+    expires_at: datetime
+    allowed_actions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CaseCreated:
+    case: CaseSummary
+    access_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class CaseProgress:
+    image_count: int
+    text_evidence_count: int
+    pending_field_count: int
+    pending_question_count: int
+    document_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class CaseDetail:
+    id: UUID
+    status: str
+    reporter_role: str
+    incident_summary: str | None
+    incident_at: datetime | None
+    urgent_score: int
+    progress: CaseProgress
+    expires_at: datetime
+    allowed_actions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceView:
+    id: UUID
+    evidence_type: str
+    original_filename: str | None
+    mime_type: str
+    size_bytes: int
+    processing_status: str
+    error_code: str | None
+    created_at: datetime
+    content_text: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ImageUploadResult:
+    created: tuple[EvidenceView, ...]
+    duplicates: tuple[EvidenceView, ...]
+    remaining_image_slots: int
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceContent:
+    kind: str
+    content_type: str
+    url: str | None
+    expires_at: datetime | None
+    expires_in_seconds: int | None
+    text: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessingResult:
+    case_id: UUID
+    status: str
+    processed_evidence_count: int
+    field_count: int
+    pending_question_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class FieldView:
+    id: UUID
+    evidence_id: UUID | None
+    field_key: str
+    raw_value: Any
+    confidence: float | None
+    status: str
+    confirmed_value: Any | None
+    confirmed_at: datetime | None
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
+class TransactionView:
+    id: UUID
+    evidence_id: UUID | None
+    direction: str
+    amount_vnd: int
+    occurred_at: datetime
+    transaction_code: str | None
+    bank_name: str | None
+    counterparty_name: str | None
+    counterparty_account_masked: str | None
+    is_confirmed: bool
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictView:
+    field_key: str
+    field_ids: tuple[UUID, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceImageView:
+    evidence_id: UUID
+    url: str
+    expires_at: datetime
+    expires_in_seconds: int
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewView:
+    fields: tuple[FieldView, ...]
+    transactions: tuple[TransactionView, ...]
+    conflicts: tuple[ConflictView, ...]
+    required_field_keys: tuple[str, ...]
+    source_images: tuple[SourceImageView, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class QuestionView:
+    id: UUID
+    sequence_no: int
+    question: str
+    reason: str
+    status: str
+    answer: dict[str, Any] | None
+    answered_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class TotalsView:
+    total_outgoing_vnd: int
+    total_incoming_vnd: int
+    loss_vnd: int
+    currency: str = "VND"
+
+
+@dataclass(frozen=True, slots=True)
+class TimelineView:
+    transactions: tuple[TransactionView, ...]
+    totals: TotalsView
+
+
+@dataclass(frozen=True, slots=True)
+class TransactionUpdateResult:
+    transaction: TransactionView
+    totals: TotalsView
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmResult:
+    case: CaseDetail
+    totals: TotalsView
+    action_item_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class ActionItemView:
+    id: UUID
+    rule_code: str
+    title: str
+    instructions: str
+    priority: int
+    due_at: datetime | None
+    status: str
+    completed_at: datetime | None
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentView:
+    id: UUID
+    document_type: str
+    bank_name: str | None
+    created_at: datetime
+    is_stale: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentAccess:
+    url: str
+    expires_at: datetime
+    expires_in_seconds: int
+    content_type: str
+    disclaimer: str
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentList:
+    items: tuple[DocumentView, ...]

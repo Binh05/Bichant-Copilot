@@ -16,6 +16,10 @@ def get_engine() -> AsyncEngine:
     return create_async_engine(
         settings.sqlalchemy_database_url,
         pool_pre_ping=True,
+        connect_args={
+            "statement_cache_size": 0,
+            "prepared_statement_cache_size": 0,
+        },
         pool_size=settings.database_pool_size,
         max_overflow=settings.database_max_overflow,
         pool_timeout=settings.database_pool_timeout,

@@ -1,0 +1,2 @@
+class VisionProviderError(Exception):
+    pass
