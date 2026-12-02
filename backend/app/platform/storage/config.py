@@ -1,10 +1,3 @@
-"""Configuration for any S3-compatible object storage provider.
-
-The application only depends on this provider-neutral configuration. Supabase
-Storage, Cloudflare R2, and AWS S3 can therefore be swapped by changing the
-S3_* environment variables, without changing storage code.
-"""
-
 from functools import lru_cache
 from typing import Any
 
@@ -13,8 +6,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class S3StorageSettings(BaseSettings):
-    """Connection settings for Supabase Storage or another S3-compatible API."""
-
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -35,11 +26,6 @@ class S3StorageSettings(BaseSettings):
 
     @property
     def client_kwargs(self) -> dict[str, Any]:
-        """Return credentials/options ready for an S3-compatible client.
-
-        The secret values are deliberately unwrapped only at this boundary,
-        where the client needs their plain-text representation.
-        """
         kwargs: dict[str, Any] = {
             "aws_access_key_id": self.access_key_id,
             "aws_secret_access_key": self.secret_access_key.get_secret_value(),
@@ -56,5 +42,4 @@ class S3StorageSettings(BaseSettings):
 
 @lru_cache
 def get_s3_settings() -> S3StorageSettings:
-    """Load and cache S3 settings from the environment."""
     return S3StorageSettings()

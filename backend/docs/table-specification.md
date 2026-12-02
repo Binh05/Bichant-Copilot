@@ -1,4 +1,4 @@
-# Đặc tả 12 bảng dữ liệu — Giờ Vàng
+# Đặc tả 11 bảng dữ liệu — Giờ Vàng
 
 Tài liệu này mô tả schema PostgreSQL trong `alembic/schema.sql`.
 
@@ -51,7 +51,7 @@ Là bảng gốc của toàn bộ quy trình xử lý một vụ lừa đảo. B
 
 ### Quan hệ
 
-`cases` có quan hệ một-nhiều với `evidence`, `extracted_fields`, `transactions`, `followup_questions`, `action_items`, `generated_documents`, `agent_events` và `case_entities`.
+`cases` có quan hệ một-nhiều với `evidence`, `extracted_fields`, `transactions`, `followup_questions`, `action_items`, `generated_documents` và `case_entities`.
 
 ---
 
@@ -248,31 +248,7 @@ Chỉ dữ liệu đã xác nhận được đưa vào `input_snapshot`. Nếu d
 
 ---
 
-## 9. `agent_events` — Nhật ký xử lý của agent
-
-### Mục đích
-
-Cung cấp tiến trình ngắn, an toàn cho màn hình “Đang xử lý” và hỗ trợ tìm lỗi vận hành.
-
-### Các trường
-
-| Trường | Kiểu | Bắt buộc | Mặc định/ràng buộc | Mô tả |
-|---|---|---:|---|---|
-| `id` | `BIGINT IDENTITY` | Có | PK, tự tăng | Số thứ tự sự kiện, dùng phát sự kiện mới theo đúng thứ tự. |
-| `case_id` | `UUID` | Có | FK → `cases.id`, cascade | Vụ việc phát sinh sự kiện. |
-| `event_type` | `TEXT` | Có | Không có mặc định | Mã sự kiện, ví dụ `evidence_uploaded`, `vision_completed`, `followup_required`, `pdf_generated`. |
-| `step_status` | `TEXT` | Có | Bốn giá trị cho phép | Trạng thái bước: `started`, `completed`, `failed`, `info`. |
-| `display_message` | `TEXT` | Có | Không có mặc định | Câu tiếng Việt an toàn để hiển thị, ví dụ “Đã đọc 4/6 ảnh”. |
-| `payload` | `JSONB` | Có | `{}` | Metadata nhỏ phục vụ UI, ví dụ số ảnh đã xử lý. Không chứa prompt đầy đủ, chain-of-thought, secret hoặc chữ OCR thô. |
-| `created_at` | `TIMESTAMPTZ` | Có | `now()` | Thời điểm sự kiện xảy ra. |
-
-### Luật nghiệp vụ
-
-UI truy vấn theo `(case_id, id)` để lấy các sự kiện mới. `agent_events` không phải audit log pháp lý và sẽ bị xóa cùng vụ.
-
----
-
-## 10. `case_entities` — Liên kết vụ việc với định danh
+## 9. `case_entities` — Liên kết vụ việc với định danh
 
 ### Mục đích
 
@@ -299,7 +275,7 @@ Một cụm là connected component của đồ thị hai phía `case ↔ entity
 
 ---
 
-## 11. `risk_flags` — Cờ cảnh báo rủi ro
+## 10. `risk_flags` — Cờ cảnh báo rủi ro
 
 ### Mục đích
 
@@ -330,7 +306,7 @@ Lưu đánh giá rủi ro đối với một định danh. Cờ chỉ được t
 
 ---
 
-## 12. `appeals` — Khiếu nại cảnh báo
+## 11. `appeals` — Khiếu nại cảnh báo
 
 ### Mục đích
 
@@ -359,7 +335,7 @@ Khi chấp nhận khiếu nại, service cập nhật `appeals.status = 'resolve
 
 | Bản ghi bị xóa | Kết quả |
 |---|---|
-| `cases` | Cascade đến chứng cứ, trường trích xuất, giao dịch, câu hỏi, công việc, PDF, agent event và liên kết định danh. File storage phải được service xóa trước transaction DB. |
+| `cases` | Cascade đến chứng cứ, trường trích xuất, giao dịch, câu hỏi, công việc, PDF và liên kết định danh. File storage phải được service xóa trước transaction DB. |
 | `evidence` | Cascade trường trích xuất lấy từ chứng cứ; `transactions.evidence_id` chuyển thành `NULL`. |
 | `entities` | Cascade liên kết `case_entities` và các `risk_flags`. Chỉ xóa entity khi không còn vụ hoặc cờ cần giữ. |
 | `risk_flags` | Cascade các `appeals` của cờ đó. |
@@ -375,13 +351,12 @@ Khi chấp nhận khiếu nại, service cập nhật `appeals.status = 'resolve
 5. `followup_questions`
 6. `action_items`
 7. `generated_documents`
-8. `agent_events`
 
 ### Làm sau để hoàn thiện vòng cảnh báo
 
-9. `entities`
-10. `case_entities`
-11. `risk_flags`
-12. `appeals`
+8. `entities`
+9. `case_entities`
+10. `risk_flags`
+11. `appeals`
 
-Nếu thiếu thời gian, chỉ triển khai CRUD đầy đủ cho tám bảng đầu. Bốn bảng cuối có thể seed dữ liệu demo và cung cấp API đọc trước, sau đó mới bổ sung workflow duyệt và khiếu nại.
+Nếu thiếu thời gian, triển khai đầy đủ bảy bảng của luồng nạn nhân trước, sau đó hoàn thiện bốn bảng của vòng cảnh báo. Không seed dữ liệu để thay cho workflow động.
