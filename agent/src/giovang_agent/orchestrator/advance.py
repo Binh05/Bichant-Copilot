@@ -19,6 +19,10 @@ from ..reader import CaseImage, CaseText, read_case
 from ..schemas import (
     EXTRACTED_TX_FIELDS,
     MAX_IMAGES_PER_CASE,
+    Confidence,
+    Direction,
+    DoubtReason,
+    Extracted,
     AgentEvent,
     AgentEventKind,
     AgentResult,
@@ -32,7 +36,14 @@ from ..schemas import (
     ReadStatus,
     Transaction,
 )
-from ..tools import build_plan, find_duplicate_images, is_fully_confirmed, merge_transactions, to_case_records
+from ..tools import (
+    build_plan,
+    find_duplicate_images,
+    format_vnd,
+    is_fully_confirmed,
+    merge_transactions,
+    to_case_records,
+)
 from ..tools._time import require_aware
 from ..tools.money import is_in_case
 from .loop import run_agent
@@ -161,6 +172,23 @@ def _reconcile(state: CaseState, records: list[Transaction], new_ids: set[str]) 
     return added, filled
 
 
+def _fill_own_bank(state: CaseState) -> None:
+    """Nạn nhân khai đúng một ngân hàng trên form: điền vào các lần chuyển đi chưa có ngân hàng."""
+    banks = {a.bank for a in state.victim.own_accounts}
+    if len(banks) != 1:
+        return
+    bank = banks.pop()
+    filled = []
+    for tx in state.transactions:
+        if is_in_case(tx) and tx.direction.value == Direction.OUT and tx.own_bank.value is None \
+                and not tx.own_bank.confirmed:
+            filled.append(tx.model_copy(update={"own_bank": Extracted[Bank](
+                value=bank, confidence=Confidence.HIGH, source_image_id=None, confirmed=True)}))
+        else:
+            filled.append(tx)
+    state.transactions = filled
+
+
 def _read_evidence(
     state: CaseState,
     evidence_ids: list[str],
@@ -204,6 +232,7 @@ def _read_evidence(
     temp_ids = iter(range(1, 10_000))
     records, contacts = to_case_records(result.reading, new_id=lambda: f"read-{next(temp_ids)}")
     added, filled = _reconcile(state, records, new_ids)
+    _fill_own_bank(state)
     readable = {img.image_id: img for img in result.reading.images}
     unreadable = {w.split(":")[1] for w in result.warnings if w.startswith("image:")}
     sent = [i.image_id for i in images] + [t.evidence_id for t in texts]
@@ -233,6 +262,13 @@ def _read_evidence(
     if not added and not filled:
         message = "Ảnh vừa tải không giống biên lai, sao kê hay tin nhắn chuyển tiền"
     log(AgentEventKind.TOOL_RESULT, message, "read_case")
+    claims = [tx for tx in state.transactions[-added:] if added and any(
+        d.reason is DoubtReason.CLAIMED_RECEIPT for d in tx.reader_doubts)]
+    if claims:
+        amounts = ", ".join(format_vnd(tx.amount_vnd.value) for tx in claims if tx.amount_vnd.value)
+        log(AgentEventKind.WARNING, f"Ảnh biên lai trong tin nhắn ({amounts}) có thể là bill giả: mình chưa tính vào "
+            "thiệt hại. Bạn kiểm tra số dư trong ứng dụng ngân hàng; nếu tiền thật sự đã chạy, bật lại ô "
+            "\"Tính vào thiệt hại\".")
     for gap in find_duplicate_images(state.evidence):
         if set(gap.evidence_ids) & new_ids:
             log(AgentEventKind.WARNING, f"Ảnh {', '.join(gap.evidence_ids)} giống hệt nhau, mình chỉ tính một lần")

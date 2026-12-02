@@ -164,3 +164,43 @@ def test_too_many_items_are_truncated():
 def test_default_ids_are_valid_and_unique():
     txs, _ = to_case_records(_parse({"transactions": [{"amount_vnd": {"value": 1000}}] * 2}).reading)
     assert len({tx.id for tx in txs}) == 2
+
+
+
+def test_receipt_posted_by_other_party_is_not_counted():
+    from giovang_agent.tools import compute_damage, find_gaps
+    from conftest import at
+
+    raw = {"transactions": [
+        {"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 180_000_000},
+         "role": {"value": "scam_transfer", "confidence": "high"}, "shown_only_as_claim": True},
+        {"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 5_000},
+         "role": {"value": "scam_transfer"}, "shown_only_as_claim": "yes"},  # không phải bool: bỏ qua
+    ]}
+    txs, _ = to_case_records(_parse(raw).reading, new_id=_ids())
+    claim, normal = txs
+    assert claim.role.value == "unrelated" and claim.reader_doubts[0].reason == "claimed_receipt"
+    assert normal.role.value == "scam_transfer"
+    assert compute_damage(txs, confirmed_only=False).net_loss_vnd == 5_000
+    assert not [g for g in find_gaps(txs, now=at("15:00")) if claim.id in g.transaction_ids]
+
+
+def test_model_cannot_set_claimed_receipt_itself():
+    raw = {"transactions": [{"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 1000},
+                             "doubts": [{"field": None, "reason": "claimed_receipt"}]}]}
+    tx = _parse(raw).reading.transactions[0]
+    assert tx.doubts == [] and not tx.shown_only_as_claim
+
+
+def test_date_without_time_is_left_empty():
+    raw = {"transactions": [
+        {"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 1000},
+         "occurred_at": {"value": "2025-06-03T00:00:00+07:00", "confidence": "low"}},
+        {"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 2000},
+         "occurred_at": {"value": "2025-06-03T00:00:00+07:00", "confidence": "high"}},  # in rõ 00:00: giữ
+    ]}
+    parsed = _parse(raw)
+    first, second = parsed.reading.transactions
+    assert first.occurred_at.value is None and first.doubts[0].field == "occurred_at"
+    assert second.occurred_at.value is not None
+    assert "transactions[0].occurred_at:midnight" in parsed.warnings

@@ -158,7 +158,8 @@ def set_field(tx, name, value, *, confirmed=True):
 def field_input(name, current, key):
     if name in ("own_bank", "counterparty_bank"):
         options = [""] + BANKS
-        return st.selectbox(FIELD_LABEL[name], options, index=options.index(current.value) if current else 0, key=key)
+        return st.selectbox(FIELD_LABEL[name], options, index=options.index(current.value) if current else 0, key=key,
+                            format_func=lambda v: v or "— chưa rõ —")
     if name == "direction":
         options = ["", "out", "in"]
         return st.selectbox(FIELD_LABEL[name], options, index=options.index(current.value) if current else 0, key=key,
@@ -218,7 +219,7 @@ elif page == "Vụ việc":
             id_number = c2.text_input("CCCD/CMND")
             phone = c3.text_input("Số điện thoại")
             c4, c5 = st.columns(2)
-            own_bank = c4.selectbox("Ngân hàng của bạn", [""] + BANKS)
+            own_bank = c4.selectbox("Ngân hàng của bạn", [""] + BANKS, format_func=lambda v: v or "— chọn —")
             own_account = c5.text_input("Số tài khoản của bạn")
             helper = st.checkbox("Tôi làm hộ người thân (F-14)")
             h1, h2 = st.columns(2)
@@ -350,9 +351,12 @@ elif page == "Vụ việc":
                             st.text(f"{FIELD_LABEL[name]}: {f.value or '—'}  (chỉ hiển thị)")
                             continue
                         values[name] = field_input(name, f.value, f"cf-{tx.id}-{name}")
-                        flag = "đã xác nhận" if f.confirmed else f"AI đọc, chắc chắn {f.confidence}"
+                        flag = ("bạn đã nhập" if f.source_image_id is None and f.confirmed and not f.edited_by_user
+                                else "đã xác nhận" if f.confirmed else f"AI đọc, chắc chắn {f.confidence}")
                         st.caption(f"↳ {flag}; ảnh gốc {f.source_image_id or 'người dùng nhập'}")
-                    counted = st.checkbox("Tính vào thiệt hại", value=tx.role.value in COUNTED_ROLES)
+                    # Mặc định theo gợi ý của bộ đọc; "không chắc" cũng bật như con số tạm tính.
+                    counted = st.checkbox("Tính vào thiệt hại",
+                                          value=tx.role.value in COUNTED_ROLES or tx.role.value == TxRole.UNCLEAR)
                     if tx.reader_doubts:
                         st.warning("AI không chắc: " + ", ".join(f"{d.field or 'cả dòng'} ({d.reason})"
                                                                   for d in tx.reader_doubts))

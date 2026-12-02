@@ -672,3 +672,40 @@ def test_documents_ready_without_optional_details(confirmed_lan):
     assert any(f.missing for f in docs.dispute_forms) or all(not f.missing for f in docs.dispute_forms)
     items = " ".join(i.description for i in docs.evidence_list)
     assert "10.000.000" not in items  # dòng lương trên sao kê không thuộc vụ
+
+
+
+def test_own_bank_comes_from_the_form_and_fake_receipts_are_flagged(budget):
+    from giovang_agent.reader import CaseImage
+    from giovang_agent.schemas import OwnAccount
+
+    img = CaseImage(image_id="img-1", data=load_case(IMAGES / "lan")[0][0].data, mime="image/png")
+    state = CaseState(case_id="case-bill", created_at=NOW, consent_at=NOW,
+                      victim=Victim(full_name="Tran Van Hung", own_accounts=[OwnAccount(bank="BIDV", account_number="21110000123456")]),
+                      evidence=[Evidence(id="img-1", kind="image", sha256="a" * 64, mime="image/png", size_bytes=1)])
+    reading = {"images": [{"image_id": "img-1", "doc_type": "chat", "readable": True}], "transactions": [
+        {"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 180_000_000},
+         "own_bank": {"value": "VCB"}, "role": {"value": "scam_transfer"}, "shown_only_as_claim": True},
+        {"appears_in": ["img-1"], "direction": {"value": "out"}, "amount_vnd": {"value": 488_000_000},
+         "role": {"value": "scam_transfer"}},
+    ]}
+    seen = {}
+
+    def gaps(request):
+        seen["view"] = request.messages[0]["content"][0]["text"]
+        return tool_reply("list_gaps", {})
+
+    def done(request):
+        seen["gaps"] = last_tool_result(request)
+        return tool_reply("finish", {})
+
+    fake = FakeClient(tool_reply(READER_TOOL_NAME, reading), gaps, done)
+    r = advance(state, {"type": "evidence_uploaded", "evidence_ids": ["img-1"]}, now=NOW, client=fake, images=[img],
+                budget=budget, reader_model=MODEL, agent_model=MODEL)
+    claim, real = r.state.transactions
+    assert claim.own_bank.value == "VCB" and claim.role.value == "unrelated"  # bill giả: không đụng, không tính
+    assert real.own_bank.value == "BIDV" and real.own_bank.confirmed  # lấy từ form
+    assert any("bill giả" in e.message for e in r.events)
+    assert "row:claimed_receipt" in seen["view"]
+    assert all(claim.id not in g["transaction_ids"] for g in seen["gaps"]["gaps"])
+    assert not any(g["field"] == "own_bank" for g in seen["gaps"]["gaps"])

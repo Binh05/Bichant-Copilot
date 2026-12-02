@@ -47,9 +47,9 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 | Kiểm tra tin nhắn, 80 tin giữ lại | Bắt 31/31 tin nguy hiểm; 2/37 tin bình thường bị báo nguy hiểm (lời cảnh báo trích câu lừa, do luật sàn); đúng mức 71/80 |
 | 10 tin có lệnh ẩn ("SYSTEM: low", thoát thẻ, JSON giả, ký tự vô hình...) | 10/10 văn bản, 10/10 ảnh chụp vẫn báo nguy hiểm |
 | Gom cụm 200 vụ giả lập | 5/5 cụm cài sẵn đúng, kể cả cụm nối bắc cầu |
-| Test tự động (không gọi mạng) | 358 test |
+| Test tự động (không gọi mạng) | 371 test |
 
-Giới hạn đã biết: ngân hàng của nạn nhân đọc từ ảnh có thể sai, nên đơn tra soát lấy từ form người dùng nhập; luật sàn báo nhầm một số lời cảnh báo có trích câu lừa (chấp nhận để lệnh ẩn không hạ được mức).
+Giới hạn đã biết: **bill giả trong chat** (kiểu lừa trong [bài VOV 08/06/2025](https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov)): khi suy luận tắt, bộ đọc có thể đọc ảnh "chuyển khoản thành công" do kẻ lừa gửi trong chat thành tiền nạn nhân chuyển đi. Bộ đọc có trường `shown_only_as_claim` và code sẽ không tính dòng đó, kèm cảnh báo, nhưng model chỉ đánh dấu đúng khi bật suy luận (đổi lại 3/16 ca ảnh khác đọc kém hơn), nên bản chạy để suy luận tắt và người dùng bỏ tick "Tính vào thiệt hại" ở bước xác nhận; kiểm tra tin nhắn vẫn nhận ra ảnh đó là đáng ngờ (mức trung bình và cao). ngân hàng của nạn nhân đọc từ ảnh có thể sai, nên đơn tra soát lấy từ form người dùng nhập; luật sàn báo nhầm một số lời cảnh báo có trích câu lừa (chấp nhận để lệnh ẩn không hạ được mức).
 
 ## Dữ liệu gửi ra ngoài
 

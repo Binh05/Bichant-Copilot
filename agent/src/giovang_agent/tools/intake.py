@@ -10,8 +10,14 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
 
+from pydantic import AwareDatetime
+
 from ..schemas import (
+    VN_TZ,
+    Confidence,
     ContactKind,
+    DoubtReason,
+    TxRole,
     MAX_IMAGES_PER_CASE,
     MAX_READER_ITEMS,
     READER_TX_FIELDS,
@@ -80,7 +86,18 @@ def _parse_transaction(raw: object, index: int, known_images: set[str], warnings
         warnings.append(f"{where}.doubts")
         raw_doubts = []
     doubts = _parse_items(raw_doubts[:8], ReaderDoubt, f"{where}.doubts", warnings)
-    return ReaderTransaction(appears_in=appears_in, doubts=doubts, **fields)
+    doubts = [d for d in doubts if d.reason is not DoubtReason.CLAIMED_RECEIPT]  # lý do này chỉ code đặt
+    claim = raw.get("shown_only_as_claim") is True
+    when = fields.get("occurred_at")
+    if when is not None and when.value is not None and when.confidence is not Confidence.HIGH:
+        local = when.value.astimezone(VN_TZ)
+        if (local.hour, local.minute, local.second) == (0, 0, 0):
+            # Có ngày mà không có giờ: model hay điền 00:00. Giờ sai còn tệ hơn để trống.
+            fields["occurred_at"] = ReaderField[AwareDatetime]()
+            if not any(d.field == "occurred_at" for d in doubts):
+                doubts.append(ReaderDoubt(field="occurred_at", reason=DoubtReason.OTHER))
+            warnings.append(f"{where}.occurred_at:midnight")
+    return ReaderTransaction(appears_in=appears_in, doubts=doubts[:8], shown_only_as_claim=claim, **fields)
 
 
 def parse_case_reading(raw: object, *, image_ids: Iterable[str]) -> ParsedReading:
@@ -136,14 +153,17 @@ def to_case_records(
         if reader_tx.amount_vnd.value is None and not unreadable_amount:
             continue
         source = reader_tx.appears_in[0] if reader_tx.appears_in else None
-        data: dict = {
-            "id": new_id(),
-            "source_image_ids": list(reader_tx.appears_in),
-            "reader_doubts": [d.model_dump() for d in reader_tx.doubts],
-        }
+        doubts = [d.model_dump() for d in reader_tx.doubts]
+        data: dict = {"id": new_id(), "source_image_ids": list(reader_tx.appears_in)}
         for name in READER_TX_FIELDS:
             field = getattr(reader_tx, name)
             data[name] = {"value": field.value, "confidence": field.confidence, "source_image_id": source}
+        if reader_tx.shown_only_as_claim:
+            # Biên lai người kia gửi trong chat chưa chứng minh tiền đã chạy: mặc định không tính.
+            # Người dùng vẫn bật lại được ô "Tính vào thiệt hại" nếu đó là giao dịch thật.
+            data["role"] = {"value": TxRole.UNRELATED, "confidence": Confidence.LOW, "source_image_id": source}
+            doubts = [{"field": None, "reason": DoubtReason.CLAIMED_RECEIPT}, *doubts][:8]
+        data["reader_doubts"] = doubts
         transactions.append(Transaction.model_validate(data))
 
     contacts = [

@@ -270,6 +270,7 @@
         "conflicting_images",
         "unsure_same_transaction",
         "unsure_related",
+        "claimed_receipt",
         "other"
       ],
       "title": "DoubtReason",

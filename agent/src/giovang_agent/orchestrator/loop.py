@@ -26,7 +26,10 @@ so speed and complete transaction details matter more than anything else.
 
 What you see: a JSON view of the case with only numbers, times, enums and ids. Text read from the victim's images
 (scammer names, memos, links) is deliberately hidden from you. Never ask for it and never guess it.
-Amounts and times are provisional until `confirmed_by_user` is true.
+Amounts and times are provisional until `confirmed_by_user` is true. A transaction with the doubt
+`row:claimed_receipt` was only seen on a receipt the other person posted in a chat: it is excluded and may be a fake
+receipt. Do not ask about it; if the case has one, add a plan item telling the victim to check their real balance
+in their banking app instead of trusting screenshots, and to send nothing more.
 
 Your job in this turn, using the tools:
 1. Questions. Call list_gaps. Choose only the gaps whose answer changes what the bank or police can do: for money

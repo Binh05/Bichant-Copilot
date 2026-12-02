@@ -44,6 +44,7 @@ _REASON_LABEL = {
     "conflicting_images": "các ảnh ghi khác nhau",
     "unsure_same_transaction": "không chắc là cùng giao dịch",
     "unsure_related": "không chắc thuộc vụ",
+    "claimed_receipt": "có thể là bill giả",
 }
 _KIND_LABEL = {
     GapKind.MISSING: "còn thiếu",
