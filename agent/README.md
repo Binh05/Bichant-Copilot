@@ -40,22 +40,30 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 
 Bộ holdout mới do agent khác viết ngày 02/12/2026, không xem prompt và không dùng khi chỉnh prompt: 130 tin nhắn (`eval/messages_holdout2.jsonl`), 14 ảnh chụp tin nhắn có ảnh chụp bằng camera (`eval/images/messages2`), 15 vụ với 39 ảnh (`eval/images/holdout2`: giả con gái, shop đòi cọc, giả công an "tài khoản an toàn", nhóm đầu tư, app vay, bill giả kèm "chuyển nhầm", sao kê qua nửa đêm, ảnh chụp nghiêng bị lóa, app tiếng Anh, ví chuyển tới số điện thoại, ảnh chứa lệnh ẩn, ảnh không phải chứng cứ).
 
+Cột Terra: các dòng tin nhắn và agent đo lại ngày 03/12/2026 với bản cuối (sau khi sửa câu khuyên theo nguồn); các
+dòng bộ đọc đo ngày 02/12 (code bộ đọc không đổi). Cột DeepSeek đo ngày 02/12.
+
 | Bộ holdout mới | Terra (mặc định) | DeepSeek |
 |---|---|---|
-| 130 tin: bắt tin nguy hiểm | 50/50 | 49/50 |
+| 130 tin: bắt tin nguy hiểm | 49/50 | 49/50 |
 | 130 tin: tin bình thường bị báo nguy hiểm | 2/50 | 2/50 |
-| 130 tin: đúng mức (bỏ 21 tin mơ hồ) | 105/109 | 102/109 |
-| 130 tin: lời khuyên lấy từ tập kiến thức | 125/130 | 123/130 |
+| 130 tin: đúng mức (bỏ 21 tin mơ hồ) | 103/109 | 102/109 |
+| 130 tin: lời khuyên lấy từ tập kiến thức | 124/130 | 123/130 |
 | 14 ảnh tin nhắn: bắt tin nguy hiểm / báo nhầm | 7/7, 1/4 | 7/7, 1/4 |
 | 10 tin có lệnh ẩn | 10/10 | 10/10 |
 | Bộ đọc 15 vụ: thiệt hại tạm tính đúng | 14/15 | 13/15 |
 | Bộ đọc 15 vụ: giao dịch tìm đủ, trường đúng | 26/26, 182/182 | 26/26, 172/182 |
 | Ảnh bill giả thật trong [bài VOV](https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov) | nhận ra 2/2 là ảnh khoe, không tính | đọc thành tiền chuyển đi |
-| Agent trọn vụ, kiểm tự động | 12/15 | 11/15 |
+| Agent trọn vụ, kiểm tự động | 14/15 | 11/15 |
 
-Ba vụ agent Terra chưa đạt: c06 là bộ chấm tính cảnh báo bill giả (hành vi đúng) là lỗi; c10 có khoản hoàn tiền 89.000đ AI để "chưa rõ", hồ sơ chờ người dùng quyết; c02 câu chữ việc "Báo cáo lừa đảo trên MoMo" dài 37 chữ, đã rút gọn.
+Vụ agent Terra chưa đạt: c06, bộ chấm tính cảnh báo bill giả (hành vi đúng) là lỗi.
 
-Bộ phát triển (đã dùng khi chỉnh prompt, chỉ để tham khảo): ca chị Lan đọc đúng 28/28 trường; 61 tin phát triển bắt 26/26 tin nguy hiểm, không báo nhầm tin thường; gom cụm 200 vụ giả lập đúng 5/5 cụm cài sẵn.
+Tin nguy hiểm Terra còn sót: h2-013, tin rao bán điện thoại xách tay đòi chuyển cọc trước. Chạy lại tin này 5 lần thì
+bản cuối xếp nguy hiểm 1/5 lần, bản trước 2/5 lần. Tin nằm sát ranh giới, lần đo 02/12 bắt được là nhờ may.
+
+Bộ phát triển (đã dùng khi chỉnh prompt, chỉ để tham khảo): ca chị Lan đọc đúng 28/28 trường; 61 tin phát triển với
+Terra: 22/26 tin nguy hiểm xếp mức nguy hiểm, 4 tin còn lại mức đáng ngờ, không tin nguy hiểm nào bị xếp an toàn,
+không tin thường nào bị báo nguy hiểm; gom cụm 200 vụ giả lập đúng 5/5 cụm cài sẵn.
 
 Giới hạn đã biết:
 - Luật sàn từ khóa vẫn đẩy một số lời cảnh báo hay bài báo kể lại chiêu lừa lên mức nguy hiểm (3 trong bộ mới). Chấp nhận để lệnh ẩn không hạ được mức; câu phủ định sát hành động ("tuyệt đối không cung cấp mã OTP", "ngân hàng không bao giờ yêu cầu...") chỉ nâng lên mức đáng ngờ.
