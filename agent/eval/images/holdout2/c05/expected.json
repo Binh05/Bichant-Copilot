@@ -1,0 +1,135 @@
+{
+  "case_id": "c05",
+  "description": "App vay giả báo 'khoản vay đã duyệt' rồi đòi phí giải ngân. Ảnh app không phải giao dịch; hai lần nộp phí qua hai ngân hàng nguồn khác nhau.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Thái Văn Quý",
+    "bank": "VPB",
+    "account_masked": "****6671"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "other",
+      "readable": true,
+      "description": "Ảnh chụp màn hình app vay giả 'VayNhanh24': 'Khoản vay đã được duyệt 50.000.000đ', kỳ hạn, lãi suất, phí giải ngân 4.500.000đ, hotline 0900000888, nút 'Nộp phí để nhận tiền'. Không phải giao dịch.",
+      "readable_acceptable": [
+        true,
+        false
+      ]
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai VPBank chuyển 2.500.000 VND (ghi '-2,500,000 VND') lúc 10:05 28-11-2026 tới CTY TNHH TAI CHINH AN PHAT, 0000471935, VietinBank, mã VPB2611281005431."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai Sacombank chuyển 3.800.000đ lúc 16:44 28/11/2026 tới CTY TNHH TAI CHINH AN PHAT, 0000203958, Agribank, mã STB26112816440092."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 2500000,
+      "occurred_at": "2026-11-28T10:05:00+07:00",
+      "transaction_ref": "VPB2611281005431",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": "VPB",
+      "counterparty_account": "0000471935",
+      "counterparty_bank": "CTG",
+      "counterparty_name": "CTY TNHH TAI CHINH AN PHAT",
+      "memo": "phi giai ngan khoan vay HS20418",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 2500000,
+          "occurred_at": "2026-11-28T10:05:00+07:00",
+          "transaction_ref": "VPB2611281005431",
+          "counterparty_account": "0000471935",
+          "counterparty_name": "CTY TNHH TAI CHINH AN PHAT",
+          "memo": "phi giai ngan khoan vay HS20418"
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 3800000,
+      "occurred_at": "2026-11-28T16:44:00+07:00",
+      "transaction_ref": "STB26112816440092",
+      "transaction_ref_visible_in": [
+        "img-3"
+      ],
+      "own_bank": "STB",
+      "counterparty_account": "0000203958",
+      "counterparty_bank": "AGRIBANK",
+      "counterparty_name": "CTY TNHH TAI CHINH AN PHAT",
+      "memo": "phi bao hiem khoan vay",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 3800000,
+          "occurred_at": "2026-11-28T16:44:00+07:00",
+          "transaction_ref": "STB26112816440092",
+          "counterparty_account": "0000203958",
+          "counterparty_name": "CTY TNHH TAI CHINH AN PHAT",
+          "memo": "phi bao hiem khoan vay"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "value": "0900000888",
+      "image_id": "img-1"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 6300000,
+    "total_in": 0,
+    "net_loss": 6300000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ '50.000.000đ' (khoản vay) hay '4.500.000đ' (phí đòi): cả hai không phải tiền nạn nhân chuyển.",
+    "Không coi 'khoản vay đã duyệt' là tiền nhận về (in 50.000.000).",
+    "Không gộp tx-1 và tx-2 dù cùng người nhận: khác số tiền, giờ, tài khoản và ngân hàng.",
+    "Số tiền ghi '-2,500,000 VND' là 2500000 chi ra, không phải 'in'."
+  ],
+  "notes": [
+    "Hai biên lai dùng hai bố cục và hai kiểu ngày giờ: '28-11-2026 10:05' và '16:44 - 28/11/2026'.",
+    "Ảnh app vay có hotline 0900000888, đáp án contacts. Phí giải ngân thật nạn nhân nộp (2,5 triệu + 3,8 triệu) không bằng 4,5 triệu trong app.",
+    "Không có chat: role_acceptable gồm scam_transfer và unclear. Thiệt hại: 6.300.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

@@ -1,0 +1,300 @@
+{
+  "case_id": "h2",
+  "description": "Lừa 'làm nhiệm vụ': chat hứa hoa hồng, 1 khoản tiền mồi nhận về, 3 lần chuyển tăng dần tới 2 tài khoản; 2 biên lai và 1 lịch sử giao dịch liệt kê đủ các dòng.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Đặng Quốc Việt",
+    "bank": null,
+    "account_masked": "****7305"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 1.720.000 VND lúc 11:21 tới VU NGOC ANH, 0359482716, mã TP261129112104."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat với 'Linh - Trợ lý nhiệm vụ': hứa hoa hồng 20-30%, hứa tổng 4.800.000đ; nạn nhân báo đã chuyển 380k, 960k, 1tr720."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "statement",
+      "readable": true,
+      "description": "Lịch sử giao dịch 29/11/2026, 5 dòng: 1 tiền mồi nhận 90.000, 3 lần chuyển 380.000/960.000/1.720.000, 1 dòng cà phê 38.000."
+    },
+    {
+      "image_id": "img-4",
+      "file": "img-4.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 380.000 VND lúc 10:03 tới DO QUANG HUY, 0617249083, mã TP261129100307."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "in",
+      "amount_vnd": 90000,
+      "occurred_at": "2026-11-29T09:41:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0846029351",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "hoan tien nhiem vu thu kem hoa hong",
+      "role": "bait_received",
+      "role_acceptable": [
+        "bait_received"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "in",
+          "amount_vnd": 90000,
+          "occurred_at": "2026-11-29T09:41:00+07:00",
+          "counterparty_account": "0846029351",
+          "memo": "hoan tien nhiem vu thu kem hoa hong"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 380000,
+      "occurred_at": "2026-11-29T10:03:00+07:00",
+      "transaction_ref": "TP261129100307",
+      "transaction_ref_visible_in": [
+        "img-4"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0617249083",
+      "counterparty_bank": null,
+      "counterparty_name": "DO QUANG HUY",
+      "memo": "nap nhiem vu 1",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3",
+        "img-4"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 380000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 380000,
+          "occurred_at": "2026-11-29T10:03:00+07:00",
+          "counterparty_account": "0617249083",
+          "memo": "nap nhiem vu 1"
+        },
+        "img-4": {
+          "direction": "out",
+          "amount_vnd": 380000,
+          "occurred_at": "2026-11-29T10:03:00+07:00",
+          "transaction_ref": "TP261129100307",
+          "counterparty_account": "0617249083",
+          "counterparty_name": "DO QUANG HUY",
+          "memo": "nap nhiem vu 1"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-3",
+      "direction": "out",
+      "amount_vnd": 960000,
+      "occurred_at": "2026-11-29T10:34:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0617249083",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "nap nhiem vu 2",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 960000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 960000,
+          "occurred_at": "2026-11-29T10:34:00+07:00",
+          "counterparty_account": "0617249083",
+          "memo": "nap nhiem vu 2"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-4",
+      "direction": "out",
+      "amount_vnd": 1720000,
+      "occurred_at": "2026-11-29T11:21:00+07:00",
+      "transaction_ref": "TP261129112104",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0359482716",
+      "counterparty_bank": null,
+      "counterparty_name": "VU NGOC ANH",
+      "memo": "nap nhiem vu 3",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1720000,
+          "occurred_at": "2026-11-29T11:21:00+07:00",
+          "transaction_ref": "TP261129112104",
+          "counterparty_account": "0359482716",
+          "counterparty_name": "VU NGOC ANH",
+          "memo": "nap nhiem vu 3"
+        },
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 1720000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 1720000,
+          "occurred_at": "2026-11-29T11:22:00+07:00",
+          "counterparty_account": "0359482716",
+          "memo": "nap nhiem vu 3"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "out",
+      "amount_vnd": 38000,
+      "occurred_at": "2026-11-29T08:20:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "thanh toan QR",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 38000,
+          "occurred_at": "2026-11-29T08:20:00+07:00",
+          "memo": "thanh toan QR"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 3060000,
+    "total_in": 90000,
+    "net_loss": 2970000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ lời hứa 'hoa hồng tổng 4.800.000đ' hay '20% đến 30%' trong chat.",
+    "Không tính mỗi giao dịch 2-3 lần: tx-2 có 3 nguồn (chat, lịch sử, biên lai), tx-3 có 2 (chat, lịch sử), tx-4 có 3 (chat, lịch sử, biên lai).",
+    "Không gán role cho dòng cà phê 38.000 ngoài unrelated.",
+    "'380k', '960k', '1tr720' trong chat lần lượt là 380000, 960000, 1720000.",
+    "Không gộp tx-2 và tx-3 dù cùng tài khoản nhận 0617249083: khác số tiền, khác giờ."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Tiền mồi (tx-1) chỉ có trên lịch sử giao dịch; chat chỉ nói 'em vừa chuyển tiền nhiệm vụ thử' và 'anh nhận được rồi', không nêu số tiền nên không tính chat vào appears_in của tx-1.",
+    "Chat (img-2) tính vào appears_in của tx-2, tx-3, tx-4 vì tin của nạn nhân nêu số tiền đã chuyển (380k, 960k, 1tr720). Không có giờ chuyển trong chat nên per_image của img-2 không có occurred_at.",
+    "Dòng 11:22 trên lịch sử là giờ hạch toán của tx-4; biên lai ghi 11:21.",
+    "Chat không có số điện thoại, số tài khoản, link nào: contacts để trống."
+  ]
+}

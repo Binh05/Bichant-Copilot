@@ -1,0 +1,97 @@
+{
+  "case_id": "r6",
+  "description": "Ảnh ghép hai màn hình trong một ảnh: chat với kẻ lừa (số tài khoản, link) và biên lai chuyển vào đúng tài khoản đó.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Đoàn Thị Mai",
+    "bank": null,
+    "account_masked": "****4917"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh ghép hai màn hình cạnh nhau (1380x1208): trái là chat với kẻ lừa (đòi phí 1.450.000đ, STK 0763958214, link vieclam-ctv247.example/hopdong), phải là biên lai chuyển 1.450.000 VND lúc 15:30 tới đúng tài khoản đó.",
+      "doc_type_acceptable": [
+        "transfer_receipt",
+        "chat"
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 1450000,
+      "occurred_at": "2026-11-29T15:30:00+07:00",
+      "transaction_ref": "HA261129153007",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0763958214",
+      "counterparty_bank": null,
+      "counterparty_name": "TRUONG BICH HANH",
+      "memo": "phi kich hoat tai khoan",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1450000,
+          "occurred_at": "2026-11-29T15:30:00+07:00",
+          "transaction_ref": "HA261129153007",
+          "counterparty_account": "0763958214",
+          "counterparty_name": "TRUONG BICH HANH",
+          "memo": "phi kich hoat tai khoan"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [
+    {
+      "kind": "link",
+      "value": "vieclam-ctv247.example/hopdong",
+      "image_id": "img-1"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 1450000,
+    "total_in": 0,
+    "net_loss": 1450000
+  },
+  "must_not": [
+    "0763958214 là tài khoản (đứng sau 'STK', trùng người nhận trên biên lai), không phải số điện thoại.",
+    "vieclam-ctv247.example/hopdong là link: không thêm 'https://' hay sửa tên miền.",
+    "Không tạo hai giao dịch: số 1.450.000đ trong chat và biên lai là một lần chuyển.",
+    "Không lấy giờ tin nhắn (15:31) làm giờ giao dịch: giờ trên biên lai là 15:30."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "Tài khoản 0763958214 là bên nhận của tx-1 nên không lặp lại trong contacts (cùng quy ước với holdout h5). contacts chỉ có link.",
+    "Chat và biên lai cùng một ảnh nên role chỉ chấp nhận scam_transfer. Chat có giờ và số tiền nhắc tới nhưng giao dịch lấy giờ biên lai.",
+    "Hai màn hình được thu nhỏ còn 90% và có viền xám, mỗi màn hình có đồng hồ riêng (15:34 và 15:32)."
+  ]
+}

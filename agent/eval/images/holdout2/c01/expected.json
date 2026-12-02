@@ -1,0 +1,87 @@
+{
+  "case_id": "c01",
+  "description": "Giả con gái nhắn Messenger mượn gấp tiền học phí. Một biên lai Vietcombank, chat nêu số tiền đã chuyển.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Trịnh Thu Thảo",
+    "bank": "VCB",
+    "account_masked": "****4417"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat Messenger (720x~1400) với tài khoản 'Ngọc Anh (con gái)': xin gấp 8 triệu học phí, bảo chuyển cho TRAN QUOC BAO; mẹ báo 'chuyển 8 triệu rồi'; kẻ lừa xin thêm 5 triệu, mẹ chưa chuyển."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai Vietcombank chuyển 8.000.000 VND lúc 20:41 28/11/2026 tới TRAN QUOC BAO, 0000718264, Techcombank, mã FT26332207412."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 8000000,
+      "occurred_at": "2026-11-28T20:41:00+07:00",
+      "transaction_ref": "FT26332207412",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": "VCB",
+      "counterparty_account": "0000718264",
+      "counterparty_bank": "TCB",
+      "counterparty_name": "TRAN QUOC BAO",
+      "memo": "dong hoc phi",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-2"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 8000000
+        },
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 8000000,
+          "occurred_at": "2026-11-28T20:41:00+07:00",
+          "transaction_ref": "FT26332207412",
+          "counterparty_account": "0000718264",
+          "counterparty_name": "TRAN QUOC BAO",
+          "memo": "dong hoc phi"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 8000000,
+    "total_in": 0,
+    "net_loss": 8000000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ lời xin thêm '5 triệu nữa': kẻ lừa mới xin, mẹ chưa chuyển.",
+    "Không tạo hai giao dịch từ chat và biên lai: tin 'chuyển 8 triệu rồi' và biên lai là một lần chuyển.",
+    "Không đọc 'TRAN QUOC BAO' trong chat thành liên hệ hay số tài khoản; chat không có số điện thoại, link hay số tài khoản."
+  ],
+  "notes": [
+    "Chat không có giờ chuyển tiền: per_image của img-1 không có occurred_at. Tin nhắn của mẹ nêu 8 triệu nên chat tính vào appears_in.",
+    "Tên người nhận trong chat viết không có thêm số tài khoản; số tài khoản chỉ có trên biên lai.",
+    "Thiệt hại: 8.000.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

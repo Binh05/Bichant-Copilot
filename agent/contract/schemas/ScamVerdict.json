@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "RiskLevel": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "RuleHit": {
+      "properties": {
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/ScamCategory"
+        },
+        "start": {
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "title": "End",
+          "type": "integer"
+        },
+        "matched_text": {
+          "maxLength": 500,
+          "title": "Matched Text",
+          "type": "string"
+        },
+        "negated": {
+          "default": false,
+          "title": "Negated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rule_id",
+        "category",
+        "start",
+        "end",
+        "matched_text"
+      ],
+      "title": "RuleHit",
+      "type": "object"
+    },
+    "ScamCategory": {
+      "enum": [
+        "withdrawal_fee",
+        "recovery_service",
+        "refund_other_account",
+        "impersonation",
+        "otp_or_credentials",
+        "phishing_link",
+        "fake_loan",
+        "prize",
+        "task_or_job",
+        "investment",
+        "shopping",
+        "other"
+      ],
+      "title": "ScamCategory",
+      "type": "string"
+    },
+    "ScamSignal": {
+      "description": "Dấu hiệu LLM thấy trong tin nhắn. Dùng để giải thích, không để tính điểm.",
+      "enum": [
+        "asks_money",
+        "asks_fee_before_payout",
+        "asks_otp_or_password",
+        "redirect_to_other_account",
+        "promises_recovery",
+        "claims_authority",
+        "urgency_pressure",
+        "suspicious_link",
+        "too_good_to_be_true"
+      ],
+      "title": "ScamSignal",
+      "type": "string"
+    },
+    "SourceRef": {
+      "description": "Nguồn của một lời khuyên, để giao diện ghi \"Nguồn: ...\" kèm link.",
+      "properties": {
+        "org": {
+          "title": "Org",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "default": "",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "org",
+        "title",
+        "url"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "description": "Kết quả cuối cho người dùng, gộp luật sàn và LLM.",
+  "properties": {
+    "risk": {
+      "$ref": "#/$defs/RiskLevel"
+    },
+    "categories": {
+      "items": {
+        "$ref": "#/$defs/ScamCategory"
+      },
+      "title": "Categories",
+      "type": "array"
+    },
+    "hits": {
+      "items": {
+        "$ref": "#/$defs/RuleHit"
+      },
+      "title": "Hits",
+      "type": "array"
+    },
+    "signals": {
+      "items": {
+        "$ref": "#/$defs/ScamSignal"
+      },
+      "title": "Signals",
+      "type": "array"
+    },
+    "advice": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Advice",
+      "type": "string"
+    },
+    "guidance_kind": {
+      "anyOf": [
+        {
+          "const": "mistaken_transfer",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Guidance Kind"
+    },
+    "guidance": {
+      "items": {
+        "maxLength": 500,
+        "type": "string"
+      },
+      "title": "Guidance",
+      "type": "array"
+    },
+    "source": {
+      "default": "rules",
+      "enum": [
+        "rules",
+        "model",
+        "rules+model"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "risk",
+    "categories"
+  ],
+  "title": "ScamVerdict",
+  "type": "object"
+}

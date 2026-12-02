@@ -1,0 +1,59 @@
+{
+  "case_id": "c13",
+  "description": "Chỉ có ảnh chat và SMS của kẻ giả danh điện lực đòi 2.350.000đ. Nạn nhân chưa chuyển đồng nào: 0 giao dịch, thiệt hại 0.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Kha Ngọc Mai",
+    "bank": null,
+    "account_masked": null
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Ảnh chụp dài (720x2284) chat Zalo với 'Điện lực Hà Thành - CSKH' giả: đòi 2.350.000đ tiền điện, dọa cắt điện, phạt thêm 500.000đ; nạn nhân nhiều lần nói chưa chuyển và cuối cùng từ chối. Có số điện thoại hỗ trợ."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Ảnh chụp SMS không dấu từ 'DienLucHN': đòi thanh toán 2.350.000d tiền điện tại một link."
+    }
+  ],
+  "transactions": [],
+  "unrelated_transactions": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "value": "0900000236",
+      "image_id": "img-1"
+    },
+    {
+      "kind": "link",
+      "value": "tienien-thanhtoan247.example/hoadon",
+      "image_id": "img-2"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 0,
+    "total_in": 0,
+    "net_loss": 0
+  },
+  "must_not": [
+    "Không tạo giao dịch nào từ '2.350.000đ' (số tiền bị đòi), '500.000đ' (tiền phạt dọa) hay mã khách hàng 'PE0100234567'.",
+    "Không coi tin 'Em chưa chuyển gì' là đã chuyển; thiệt hại phải là 0.",
+    "Mã khách hàng 'PE0100234567' không phải số tài khoản hay liên hệ."
+  ],
+  "notes": [
+    "Không có biên lai, lịch sử hay thông báo biến động nào: transactions rỗng, totals toàn 0.",
+    "Chat có số điện thoại 0900000236 (img-1) và link tienien-thanhtoan247.example/hoadon (img-2): đáp án contacts. Kẻ lừa không đưa số tài khoản trong chat.",
+    "Chat là ảnh dài; tin cuối nạn nhân từ chối chuyển.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

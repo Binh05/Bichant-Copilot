@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "Direction": {
+      "enum": [
+        "out",
+        "in"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "TimelineEntry": {
+      "properties": {
+        "transaction_id": {
+          "title": "Transaction Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/Direction"
+        },
+        "amount_vnd": {
+          "title": "Amount Vnd",
+          "type": "integer"
+        },
+        "counterparty_account": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Counterparty Account"
+        },
+        "running_net_out_vnd": {
+          "title": "Running Net Out Vnd",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "transaction_id",
+        "occurred_at",
+        "direction",
+        "amount_vnd",
+        "counterparty_account",
+        "running_net_out_vnd"
+      ],
+      "title": "TimelineEntry",
+      "type": "object"
+    }
+  },
+  "description": "Cùng tập giao dịch với `compute_damage`. Giao dịch chưa có giờ nằm trong `untimed_transaction_ids`.",
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/TimelineEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "untimed_transaction_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Untimed Transaction Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "entries",
+    "untimed_transaction_ids"
+  ],
+  "title": "Timeline",
+  "type": "object"
+}

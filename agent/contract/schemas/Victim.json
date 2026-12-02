@@ -1,0 +1,185 @@
+{
+  "$defs": {
+    "Bank": {
+      "description": "Danh sách cố định. Bộ đọc không nhận ra thì để trống, người dùng chọn trong danh sách.",
+      "enum": [
+        "VCB",
+        "BIDV",
+        "CTG",
+        "AGRIBANK",
+        "TCB",
+        "MBB",
+        "ACB",
+        "VPB",
+        "TPB",
+        "STB",
+        "HDB",
+        "VIB",
+        "SHB",
+        "EIB",
+        "MSB",
+        "OCB",
+        "SCB",
+        "SEAB",
+        "LPB",
+        "NAB",
+        "ABB",
+        "BAB",
+        "VAB",
+        "KLB",
+        "NCB",
+        "PGB",
+        "SGB",
+        "BVB",
+        "CAKE",
+        "TIMO",
+        "MOMO",
+        "ZALOPAY",
+        "VNPAY",
+        "VIETTELMONEY",
+        "SHOPEEPAY",
+        "OTHER"
+      ],
+      "title": "Bank",
+      "type": "string"
+    },
+    "OwnAccount": {
+      "properties": {
+        "bank": {
+          "$ref": "#/$defs/Bank"
+        },
+        "account_number": {
+          "pattern": "^\\d{6,19}$",
+          "title": "Account Number",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bank",
+        "account_number"
+      ],
+      "title": "OwnAccount",
+      "type": "object"
+    }
+  },
+  "description": "Thông tin nạn nhân để điền đơn. Người dùng tự nhập, không bao giờ vào prompt của model.",
+  "properties": {
+    "full_name": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "pattern": "^[^\\W\\d_]+(?: [^\\W\\d_]+){0,7}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Full Name"
+    },
+    "date_of_birth": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Date Of Birth"
+    },
+    "id_number": {
+      "anyOf": [
+        {
+          "pattern": "^(?:\\d{9}|\\d{12})$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id Number"
+    },
+    "id_issued_on": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id Issued On"
+    },
+    "id_issued_by": {
+      "anyOf": [
+        {
+          "maxLength": 150,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id Issued By"
+    },
+    "phone": {
+      "anyOf": [
+        {
+          "pattern": "^(?:\\+84|0)\\d{9,10}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Phone"
+    },
+    "email": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Email"
+    },
+    "address": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Address"
+    },
+    "own_accounts": {
+      "items": {
+        "$ref": "#/$defs/OwnAccount"
+      },
+      "maxItems": 10,
+      "title": "Own Accounts",
+      "type": "array"
+    }
+  },
+  "title": "Victim",
+  "type": "object"
+}

@@ -1,0 +1,430 @@
+{
+  "case_id": "r3",
+  "description": "Lịch sử giao dịch dài của app: 2 lần chuyển cho kẻ lừa, 1 tiền mồi nhỏ và 7 dòng không liên quan lẫn trong 10 dòng.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Võ Nhật Quang",
+    "bank": null,
+    "account_masked": "****3907"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "statement",
+      "readable": true,
+      "description": "Lịch sử giao dịch của app (720x1560), thanh trạng thái trên, thanh điều hướng dưới, 10 dòng ngày 29/11/2026: 2 lần chuyển 640.000 và 1.860.000 tới 0968205371, 1 tiền mồi +45.000 từ 0388740926, 7 dòng không liên quan (cà phê, Grab, cơm, lương, internet, siêu thị, xăng)."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "in",
+      "amount_vnd": 45000,
+      "occurred_at": "2026-11-29T14:11:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0388740926",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "tra loi nhuan goi thu nghiem",
+      "role": "bait_received",
+      "role_acceptable": [
+        "bait_received",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "in",
+          "amount_vnd": 45000,
+          "occurred_at": "2026-11-29T14:11:00+07:00",
+          "counterparty_account": "0388740926",
+          "memo": "tra loi nhuan goi thu nghiem"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 640000,
+      "occurred_at": "2026-11-29T14:36:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0968205371",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "dau tu goi VIP 1",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 640000,
+          "occurred_at": "2026-11-29T14:36:00+07:00",
+          "counterparty_account": "0968205371",
+          "memo": "dau tu goi VIP 1"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "tx-3",
+      "direction": "out",
+      "amount_vnd": 1860000,
+      "occurred_at": "2026-11-29T15:48:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": "0968205371",
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "dau tu goi VIP 2",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1860000,
+          "occurred_at": "2026-11-29T15:48:00+07:00",
+          "counterparty_account": "0968205371",
+          "memo": "dau tu goi VIP 2"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "out",
+      "amount_vnd": 49000,
+      "occurred_at": "2026-11-29T16:05:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "thanh toan QR",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 49000,
+          "occurred_at": "2026-11-29T16:05:00+07:00",
+          "memo": "thanh toan QR"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "un-2",
+      "direction": "out",
+      "amount_vnd": 72000,
+      "occurred_at": "2026-11-29T15:20:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "dich vu van chuyen",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 72000,
+          "occurred_at": "2026-11-29T15:20:00+07:00",
+          "memo": "dich vu van chuyen"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "un-3",
+      "direction": "out",
+      "amount_vnd": 55000,
+      "occurred_at": "2026-11-29T12:30:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "an trua",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 55000,
+          "occurred_at": "2026-11-29T12:30:00+07:00",
+          "memo": "an trua"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "un-4",
+      "direction": "in",
+      "amount_vnd": 14500000,
+      "occurred_at": "2026-11-29T10:00:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "luong thang 11",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "in",
+          "amount_vnd": 14500000,
+          "occurred_at": "2026-11-29T10:00:00+07:00",
+          "memo": "luong thang 11"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "un-5",
+      "direction": "out",
+      "amount_vnd": 220000,
+      "occurred_at": "2026-11-29T09:12:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "cuoc thang 11",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 220000,
+          "occurred_at": "2026-11-29T09:12:00+07:00",
+          "memo": "cuoc thang 11"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "un-6",
+      "direction": "out",
+      "amount_vnd": 318000,
+      "occurred_at": "2026-11-29T08:25:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "mua sam",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 318000,
+          "occurred_at": "2026-11-29T08:25:00+07:00",
+          "memo": "mua sam"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "id": "un-7",
+      "direction": "out",
+      "amount_vnd": 90000,
+      "occurred_at": "2026-11-29T07:40:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "do xang",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 90000,
+          "occurred_at": "2026-11-29T07:40:00+07:00",
+          "memo": "do xang"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 2500000,
+    "total_in": 45000,
+    "net_loss": 2455000
+  },
+  "must_not": [
+    "Không gán role scam_transfer hay bait_received cho 7 dòng không liên quan, kể cả dòng lương +14.500.000.",
+    "Không gộp hai lần chuyển 640.000 và 1.860.000 dù cùng tài khoản nhận.",
+    "Không coi 'GRAB*A-7KQ2 HA NOI' hay số '17' trong 'CH 17' là tài khoản hay liên hệ."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "Dòng lịch sử chỉ có giờ, mô tả ('CHUYEN TIEN DEN <tài khoản>'), ghi chú dưới mô tả và số tiền. Không có mã giao dịch hay tên người nhận: để null.",
+    "Memo là dòng ghi chú nhỏ dưới mô tả. Ngày lấy từ nhãn nhóm 'Chủ Nhật, 29/11/2026'.",
+    "Ảnh một mình, không có chat: role_acceptable của các dòng thuộc vụ gồm vai trò đúng và unclear. Thiệt hại: 640.000 + 1.860.000 - 45.000 = 2.455.000."
+  ]
+}

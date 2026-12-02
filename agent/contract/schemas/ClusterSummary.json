@@ -1,0 +1,260 @@
+{
+  "$defs": {
+    "Bank": {
+      "description": "Danh sách cố định. Bộ đọc không nhận ra thì để trống, người dùng chọn trong danh sách.",
+      "enum": [
+        "VCB",
+        "BIDV",
+        "CTG",
+        "AGRIBANK",
+        "TCB",
+        "MBB",
+        "ACB",
+        "VPB",
+        "TPB",
+        "STB",
+        "HDB",
+        "VIB",
+        "SHB",
+        "EIB",
+        "MSB",
+        "OCB",
+        "SCB",
+        "SEAB",
+        "LPB",
+        "NAB",
+        "ABB",
+        "BAB",
+        "VAB",
+        "KLB",
+        "NCB",
+        "PGB",
+        "SGB",
+        "BVB",
+        "CAKE",
+        "TIMO",
+        "MOMO",
+        "ZALOPAY",
+        "VNPAY",
+        "VIETTELMONEY",
+        "SHOPEEPAY",
+        "OTHER"
+      ],
+      "title": "Bank",
+      "type": "string"
+    },
+    "ClusterFacts": {
+      "description": "Dữ kiện do code tính, là thứ duy nhất model thấy khi tóm tắt cụm.",
+      "properties": {
+        "case_count": {
+          "title": "Case Count",
+          "type": "integer"
+        },
+        "total_loss_vnd": {
+          "title": "Total Loss Vnd",
+          "type": "integer"
+        },
+        "largest_loss_vnd": {
+          "title": "Largest Loss Vnd",
+          "type": "integer"
+        },
+        "first_reported_at": {
+          "format": "date-time",
+          "title": "First Reported At",
+          "type": "string"
+        },
+        "last_reported_at": {
+          "format": "date-time",
+          "title": "Last Reported At",
+          "type": "string"
+        },
+        "cases_in_golden_window": {
+          "title": "Cases In Golden Window",
+          "type": "integer"
+        },
+        "scam_types": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Scam Types",
+          "type": "object"
+        },
+        "channels": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Channels",
+          "type": "object"
+        },
+        "shared_identifiers": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Shared Identifiers",
+          "type": "object"
+        },
+        "receiving_banks": {
+          "items": {
+            "$ref": "#/$defs/Bank"
+          },
+          "title": "Receiving Banks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "case_count",
+        "total_loss_vnd",
+        "largest_loss_vnd",
+        "first_reported_at",
+        "last_reported_at",
+        "cases_in_golden_window",
+        "scam_types",
+        "channels",
+        "shared_identifiers",
+        "receiving_banks"
+      ],
+      "title": "ClusterFacts",
+      "type": "object"
+    },
+    "ClusterLink": {
+      "description": "Một định danh chung nối các vụ: tài khoản nhận, số điện thoại, link, tài khoản mạng xã hội.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ContactKind"
+        },
+        "value": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "case_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Case Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "case_ids"
+      ],
+      "title": "ClusterLink",
+      "type": "object"
+    },
+    "ContactKind": {
+      "enum": [
+        "phone",
+        "account",
+        "link",
+        "handle"
+      ],
+      "title": "ContactKind",
+      "type": "string"
+    },
+    "CoordinationRequest": {
+      "description": "Đề nghị phối hợp gửi ngân hàng nhận. Nhân viên duyệt trước khi gửi (US-14).",
+      "properties": {
+        "to_bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bank"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paragraphs": {
+          "items": {
+            "maxLength": 1500,
+            "type": "string"
+          },
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "identifiers": {
+          "items": {
+            "$ref": "#/$defs/ClusterLink"
+          },
+          "title": "Identifiers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "to_bank",
+        "paragraphs",
+        "identifiers"
+      ],
+      "title": "CoordinationRequest",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "cluster_id": {
+      "title": "Cluster Id",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "facts": {
+      "$ref": "#/$defs/ClusterFacts"
+    },
+    "summary": {
+      "items": {
+        "maxLength": 1200,
+        "type": "string"
+      },
+      "title": "Summary",
+      "type": "array"
+    },
+    "requests": {
+      "items": {
+        "$ref": "#/$defs/CoordinationRequest"
+      },
+      "title": "Requests",
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "model",
+        "template"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "approved": {
+      "default": false,
+      "title": "Approved",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "cluster_id",
+    "generated_at",
+    "facts",
+    "summary",
+    "requests",
+    "source"
+  ],
+  "title": "ClusterSummary",
+  "type": "object"
+}

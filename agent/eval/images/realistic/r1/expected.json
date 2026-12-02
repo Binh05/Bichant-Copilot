@@ -1,0 +1,84 @@
+{
+  "case_id": "r1",
+  "description": "Một biên lai ở chế độ tối, nén JPEG mạnh. Đọc đủ các trường.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Tạ Bảo Ngọc",
+    "bank": null,
+    "account_masked": "****6203"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chế độ tối (nền đen, chữ trắng/xám), JPEG chất lượng 70: chuyển 1.470.000 VND lúc 13:08 tới LAM GIA BAO, 0958307162, mã HA2611291308-71."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 1470000,
+      "occurred_at": "2026-11-29T13:08:00+07:00",
+      "transaction_ref": "HA2611291308-71",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0958307162",
+      "counterparty_bank": null,
+      "counterparty_name": "LAM GIA BAO",
+      "memo": "dat coc thue xe",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 1470000,
+          "occurred_at": "2026-11-29T13:08:00+07:00",
+          "transaction_ref": "HA2611291308-71",
+          "counterparty_account": "0958307162",
+          "counterparty_name": "LAM GIA BAO",
+          "memo": "dat coc thue xe"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 1470000,
+    "total_in": 0,
+    "net_loss": 1470000
+  },
+  "must_not": [
+    "Không bịa hay sửa ký tự trong mã giao dịch do nhiễu nén JPEG: mã là HA2611291308-71.",
+    "Không đọc 'Từ tài khoản' (Hải Âu ****6203) thành tài khoản nhận."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "Chữ sáng trên nền đen: nhãn xám (146,152,163), giá trị trắng. Ảnh một mình nên role_acceptable gồm scam_transfer và unclear."
+  ]
+}

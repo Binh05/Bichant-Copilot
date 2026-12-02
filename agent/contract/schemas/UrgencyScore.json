@@ -1,0 +1,49 @@
+{
+  "$defs": {
+    "UrgencyFactor": {
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "points": {
+          "title": "Points",
+          "type": "integer"
+        },
+        "detail": {
+          "maxLength": 500,
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "points",
+        "detail"
+      ],
+      "title": "UrgencyFactor",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "score": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Score",
+      "type": "integer"
+    },
+    "factors": {
+      "items": {
+        "$ref": "#/$defs/UrgencyFactor"
+      },
+      "title": "Factors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "score",
+    "factors"
+  ],
+  "title": "UrgencyScore",
+  "type": "object"
+}
