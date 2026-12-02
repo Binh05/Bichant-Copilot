@@ -35,9 +35,9 @@ agent/src/giovang_agent/
     plan.py         # dữ kiện vụ, việc bắt buộc, áp PlanDraft, lọc nội dung
     scam_rules.py   # luật sàn
     urgency.py      # điểm khẩn
-  llm/              # (giai đoạn 2) Bedrock Converse, structured_call, ngân sách, FakeClient
-  reader/           # (giai đoạn 2) chuẩn bị ảnh, prompt, gọi CaseReading
-  narrative/        # (giai đoạn 2) lời kể -> NarrativeFacts
+  llm/              # Bedrock Converse, structured_call, ngân sách, FakeClient
+  reader/           # chuẩn bị ảnh, prompt, gọi CaseReading
+  narrative/        # lời kể -> NarrativeFacts
   orchestrator/     # góc nhìn an toàn, công cụ agent, vòng lặp, advance, tường trình
   checker/          # check_message: LLM + luật sàn, văn bản hoặc ảnh
   policy/           # kiểm số liệu và chính tả trong văn bản model viết
@@ -61,11 +61,11 @@ eval/
 | `tools.build_plan(transactions, now=..., draft=..., previous=...)` | xong | F-07 |
 | `tools.evaluate_rules(text)` | xong | F-08: luật sàn |
 | `tools.case_urgency(state, now=..., linked_case_count=...)` | xong | F-10 |
-| `read_case(images) -> CaseReading` | giai đoạn 2 | F-03 |
-| `analyze_narrative(text) -> NarrativeFacts` | giai đoạn 2 | F-07 |
-| `advance(state, event, on_event=...) -> AgentResult` | giai đoạn 3 | F-04, F-06, F-07 |
-| `check_message(text hoặc ảnh) -> ScamVerdict` | giai đoạn 4 | F-08 |
-| `summarize_cluster(cluster) -> ClusterSummary` | giai đoạn 5 | F-12 |
+| `read_case(images) -> CaseReading` | xong | F-03 |
+| `analyze_narrative(text) -> NarrativeFacts` | xong | F-07 |
+| `advance(state, event, on_event=...) -> AgentResult` | xong | F-04, F-06, F-07 |
+| `check_message(text hoặc ảnh) -> ScamVerdict` | xong | F-08 |
+| `summarize_cluster(cluster) -> ClusterSummary` | xong | F-12 |
 
 Agent không đọc hay ghi database. B nạp `CaseState`, gọi `advance`, lưu `AgentResult.state`, đẩy `AgentResult.events` lên màn hình "Đang xử lý". Mọi hàm nhận `now` bắt buộc có múi giờ. Giờ trả ra theo giờ Việt Nam.
 

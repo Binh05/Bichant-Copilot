@@ -140,6 +140,7 @@ class Budget:
         if today != self._day:
             self._day = today
             self._spent = 0.0
+            self._case_calls.clear()  # trần mỗi vụ cũng tính theo ngày
 
     def spent_today(self) -> float:
         with self._lock:
@@ -260,8 +261,8 @@ class Budget:
         for entry in self._read_new_lines():
             if entry.ts.astimezone(VN_TZ).date() == self._day:
                 self._spent += entry.cost_usd
-            if entry.case_id is not None:
-                self._case_calls[entry.case_id] += 1
+                if entry.case_id is not None:
+                    self._case_calls[entry.case_id] += 1
 
 
 _default: Budget | None = None

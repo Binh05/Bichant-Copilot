@@ -23,7 +23,7 @@ from ..schemas import (
     Victim,
 )
 from ._time import require_aware, to_vn
-from .money import compute_damage, format_vnd, is_fully_confirmed, select_counted
+from .money import compute_damage, format_vnd, is_fully_confirmed, is_in_case, select_counted
 
 DISPUTE_REQUEST = (
     "Tôi bị lừa đảo chuyển tiền qua mạng. Đề nghị ngân hàng tra soát các giao dịch dưới đây, "
@@ -108,7 +108,7 @@ def build_evidence_list(state: CaseState) -> list[EvidenceListItem]:
         amounts = [
             format_vnd(tx.amount_vnd.value)
             for tx in by_evidence.get(evidence.id, [])
-            if tx.amount_vnd.confirmed and tx.amount_vnd.value
+            if tx.amount_vnd.confirmed and tx.amount_vnd.value and is_in_case(tx)
         ]
         description = f"{label}" + (f", giao dịch {', '.join(amounts)}" if amounts else "")
         items.append(EvidenceListItem(index=index, evidence_id=evidence.id, doc_type=evidence.doc_type, description=description))
@@ -160,5 +160,6 @@ def build_documents(state: CaseState, *, now: datetime, statement: StatementDoc 
         statement=statement or template_statement(state),
         helper=state.helper,
         evidence_list=build_evidence_list(state),
-        ready=is_fully_confirmed(state.transactions) and bool(forms) and not any(f.missing for f in forms),
+        # Thiếu mã giao dịch, số tài khoản hay CCCD vẫn in được (nạn nhân bổ sung tay); `missing` để nhắc.
+        ready=is_fully_confirmed(state.transactions) and bool(forms),
     )

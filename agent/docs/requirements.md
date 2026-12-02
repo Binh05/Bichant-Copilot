@@ -31,7 +31,7 @@ Ngoài phạm vi phần agent: F-01 (checklist tĩnh, không gọi AI), dựng P
 - R5. Agent không có hành động nào ra ngoài hệ thống (không gửi đơn, không gửi tin, không gọi mạng ngoài model).
 - R6. Khi model lỗi hoặc hết ngân sách, luồng vẫn chạy: người dùng nhập tay các trường, kế hoạch mặc định và luật F-08 vẫn chạy.
 - R7. Không có kết quả viết sẵn cho bất kỳ ca nào. Ảnh lạ của giám khảo phải đi qua đúng luồng thật.
-- R8. Có giới hạn chi tiêu trong code: tổng tiền mỗi ngày, số lần gọi model mỗi vụ và mỗi IP.
+- R8. Có giới hạn chi tiêu trong code: tổng tiền mỗi ngày và số lần gọi model mỗi vụ mỗi ngày (thư viện agent); số lượt mỗi IP (backend).
 
 ## 3. Giả định cần nhóm xác nhận
 
@@ -39,7 +39,7 @@ Ngoài phạm vi phần agent: F-01 (checklist tĩnh, không gọi AI), dựng P
 |---|---|---|
 | G1 | Công thức điểm khẩn tạm (thiếu mục 9): thời gian từ lần chuyển cuối 50 điểm, số tiền 30 điểm, số vụ liên quan 20 điểm | Sửa `tools/urgency.py` |
 | G2 | Agent là thư viện trong cùng repo, B gọi trực tiếp, không qua HTTP | Phải thêm một lớp API |
-| G3 | Model mặc định là Claude Haiku 5.5 trên Bedrock; chốt sau buổi thử 8 ảnh | Đổi model ID trong adapter |
+| G3 | Model mặc định là DeepSeek V4.1 Flash trên DeepInfra (Claude trên Bedrock bị chặn với tài khoản nhóm); đã đo trên 21 ca ảnh | Đổi bí danh trong `.env` |
 | G4 | Người dùng trả lời câu hỏi bù bằng cách sửa trường, chọn "trùng" hoặc "khác", hoặc tải thêm ảnh. Không gõ chat tự do vào agent | Phải thêm bước làm sạch câu trả lời |
 | G5 | Thiệt hại = tổng chuyển đi trừ tổng nhận về của các dòng có vai trò "chuyển cho kẻ lừa" hoặc "lãi mồi", không âm. Màn xác nhận hiện ô "Tính vào thiệt hại" cho từng dòng, **mặc định theo gợi ý của bộ đọc** (dòng lương bộ đọc gắn "không liên quan" thì ô tắt sẵn) | Sửa `tools/money.py` và màn xác nhận |
 | G6 | A làm 6 ảnh giả của ca chị Lan, dùng làm dữ liệu test cho bộ đọc | Chậm giai đoạn 2 |

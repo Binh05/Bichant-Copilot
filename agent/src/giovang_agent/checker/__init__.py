@@ -59,6 +59,11 @@ MISTAKEN_TRANSFER_GUIDANCE = (
     "Giữ lại tin nhắn. Nếu bị dọa nạt hoặc có người tự xưng công an, đòi nợ, hãy trình báo công an nơi bạn ở.",
 )
 
+UNREAD_IMAGE_ADVICE = (
+    "Mình chưa đọc được ảnh này nên chưa kết luận được. Bạn dán chữ trong tin nhắn vào ô văn bản để kiểm tra, "
+    "và đừng chuyển tiền hay gửi mã OTP cho tới khi kiểm tra xong."
+)
+
 _FALLBACK_ADVICE = {
     RiskLevel.HIGH: "Tin này có dấu hiệu lừa đảo. Bạn đừng chuyển tiền, đừng nộp phí và đừng gửi mã OTP. "
     "Nếu đã lỡ làm theo, hãy gọi ngay tổng đài ngân hàng in trên thẻ của bạn.",
@@ -78,13 +83,14 @@ def check_message(
     text: str | None = None,
     image: CaseImage | None = None,
     model: str | None = None,
-    session_id: str = "check",
+    session_id: str | None = None,
     budget: Budget | None = None,
     effort: str = "off",
 ) -> ScamVerdict:
     """Một tin nhắn: `text` (dán vào) hoặc `image` (ảnh chụp). `client=None` thì chỉ dùng luật sàn.
 
     Không bao giờ ném `LLMError`. `ValueError` khi không có đầu vào hoặc ảnh hỏng.
+    `session_id`: để trống thì chỉ áp trần tiền theo ngày; truyền mã phiên nếu muốn giới hạn số lần mỗi phiên.
     """
     from ..config import model_for
 
@@ -130,6 +136,9 @@ def check_message(
         risk = rule_risk
         categories = list(dict.fromkeys(rule_categories))
         signals, advice, source = [], _FALLBACK_ADVICE[risk], "rules"
+        if image is not None and not message and not hits:
+            # Chưa đọc được chữ trong ảnh: không có gì để nói là an toàn.
+            risk, advice = RiskLevel.MEDIUM, UNREAD_IMAGE_ADVICE
         mistaken = ScamCategory.REFUND_OTHER_ACCOUNT in categories
     else:
         risk = _max(verdict.risk, rule_risk)

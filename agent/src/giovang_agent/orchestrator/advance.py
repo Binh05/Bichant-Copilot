@@ -18,6 +18,7 @@ from ..narrative import analyze_narrative
 from ..reader import CaseImage, CaseText, read_case
 from ..schemas import (
     EXTRACTED_TX_FIELDS,
+    MAX_IMAGES_PER_CASE,
     AgentEvent,
     AgentEventKind,
     AgentResult,
@@ -31,7 +32,7 @@ from ..schemas import (
     ReadStatus,
     Transaction,
 )
-from ..tools import build_plan, is_fully_confirmed, merge_transactions, to_case_records
+from ..tools import build_plan, find_duplicate_images, is_fully_confirmed, merge_transactions, to_case_records
 from ..tools._time import require_aware
 from ..tools.money import is_in_case
 from .loop import run_agent
@@ -97,10 +98,12 @@ class _Log:
 def _fill_from(existing: Transaction, new: Transaction, new_ids: set[str]) -> Transaction:
     """Bổ sung bản ghi cũ bằng lần đọc mới. Không đụng trường người dùng đã xác nhận hay đã có giá trị."""
     updates: dict = {}
+    source = next((i for i in new.source_image_ids if i in new_ids), None)
     for name in EXTRACTED_TX_FIELDS:
         old, fresh = getattr(existing, name), getattr(new, name)
         if not old.confirmed and old.value is None and fresh.value is not None:
-            updates[name] = fresh.model_copy()
+            # Giá trị mới chỉ có nhờ ảnh mới: đặt ảnh đó cạnh trường trên màn xác nhận.
+            updates[name] = fresh.model_copy(update={"source_image_id": source or fresh.source_image_id})
     unconfirmed = {n for n in EXTRACTED_TX_FIELDS if not getattr(existing, n).confirmed}
     # Lần đọc mới nhìn cả vụ nên nghi ngờ của nó thay nghi ngờ cũ, trừ trường đã xác nhận.
     updates["reader_doubts"] = [d for d in new.reader_doubts if (d.field or "role") in unconfirmed]
@@ -193,6 +196,10 @@ def _read_evidence(
     except LLMError as exc:
         failed(f"Không đọc được chứng cứ ({exc.code}), bạn nhập giao dịch bằng tay giúp mình nhé", AgentEventKind.ERROR)
         return
+    except ValueError:
+        failed(f"Mỗi vụ đọc tối đa {MAX_IMAGES_PER_CASE} ảnh, bạn bớt ảnh trùng hoặc không liên quan giúp mình nhé",
+               AgentEventKind.ERROR)
+        return
 
     temp_ids = iter(range(1, 10_000))
     records, contacts = to_case_records(result.reading, new_id=lambda: f"read-{next(temp_ids)}")
@@ -223,7 +230,12 @@ def _read_evidence(
     message = f"Tìm thấy {in_case} giao dịch và {added - in_case} dòng không liên quan"
     if filled:
         message += f", bổ sung {filled} giao dịch đã có"
+    if not added and not filled:
+        message = "Ảnh vừa tải không giống biên lai, sao kê hay tin nhắn chuyển tiền"
     log(AgentEventKind.TOOL_RESULT, message, "read_case")
+    for gap in find_duplicate_images(state.evidence):
+        if set(gap.evidence_ids) & new_ids:
+            log(AgentEventKind.WARNING, f"Ảnh {', '.join(gap.evidence_ids)} giống hệt nhau, mình chỉ tính một lần")
     if unreadable & new_ids:
         log(AgentEventKind.WARNING, f"{len(unreadable & new_ids)} ảnh hỏng hoặc không đúng định dạng, bạn tải lại giúp mình")
 

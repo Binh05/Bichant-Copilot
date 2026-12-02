@@ -713,7 +713,7 @@ class CaseDocuments(BaseModel):
     statement: StatementDoc
     evidence_list: list[EvidenceListItem]
     helper: Helper | None = None  # F-14: người thân làm hộ, in trên hồ sơ
-    ready: bool  # False: còn giao dịch chưa xác nhận hoặc đơn còn thiếu thông tin
+    ready: bool  # False: còn giao dịch chưa xác nhận hoặc chưa có đơn nào; thiếu thông tin thì xem `missing` của đơn
 
 
 class UrgencyFactor(BaseModel):

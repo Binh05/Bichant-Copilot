@@ -36,7 +36,8 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 **Hồ sơ** (`CaseDocuments`):
 - Mỗi ngân hàng của nạn nhân một `DisputeForm`. `missing` liệt kê thông tin còn thiếu để C nhắc người dùng.
 - Đây là bản soạn sẵn, không thay mẫu đơn của ngân hàng.
-- `ready: false` thì chưa cho tải PDF.
+- `ready: false` thì chưa cho tải PDF (còn giao dịch chưa xác nhận). `ready: true` nhưng `missing` khác rỗng thì vẫn cho tải, và nhắc người dùng bổ sung tay (ví dụ mã giao dịch, số tài khoản).
+- `DisputeForm.total_vnd` là tổng tiền đã chuyển đi qua ngân hàng đó; ghi nhãn "Tổng tiền đã chuyển". Thiệt hại (đã trừ tiền nhận lại) là `CaseDocuments.confirmed_loss_vnd`.
 
 **Giờ** luôn có múi giờ, trả về theo giờ Việt Nam (+07:00). **Tiền** là số nguyên, đơn vị đồng.
 
@@ -48,8 +49,8 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 |---|---|
 | `orchestrator.advance(state, event, now=..., client=..., images=..., texts=..., narrative_text=..., on_event=...)` | Mọi sự kiện của vụ. Trả `AgentResult`: lưu `state`, đẩy `events` lên màn "Đang xử lý" (SSE), hiện `new_questions` |
 | `orchestrator.prepare_documents(state, now=..., client=...)` | Mở màn hồ sơ. Trả `(CaseDocuments, cảnh báo)`; model chỉ viết tường trình khi mọi giao dịch đã xác nhận |
-| `checker.check_message(client, text=... hoặc image=...)` | Màn "Kiểm tra tin nhắn". Trả `ScamVerdict`; có `guidance` khi là chiêu "chuyển nhầm" |
-| `cluster.group_cases(cases)`, `cluster.summarize_cluster(client, cluster, now=...)` | Bàn điều tra. B có thể tự gom cụm bằng networkx rồi dựng `Cluster` |
+| `checker.check_message(client, text=... hoặc image=...)` | Màn "Kiểm tra tin nhắn". Trả `ScamVerdict`; có `guidance` khi là chiêu "chuyển nhầm". Không cần `session_id` (chỉ áp trần tiền theo ngày); giới hạn lượt mỗi IP do B làm |
+| `cluster.case_from_state(state)`, `cluster.group_cases(cases)`, `cluster.summarize_cluster(client, cluster, now=...)` | Bàn điều tra. `case_from_state` đổi vụ thật đã xác nhận thành dữ liệu gom cụm, để vụ giám khảo vừa làm nối vào cụm có sẵn. B có thể tự gom cụm bằng networkx rồi dựng `Cluster` |
 | `tools.compute_damage`, `tools.build_timeline`, `tools.case_urgency` | Màn tổng quan và hàng đợi |
 | `llm.default_client()` | Tạo client một lần khi khởi động, dùng chung |
 
@@ -59,6 +60,9 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 - `question_answered`: B cập nhật trường người dùng sửa (đặt `confirmed`, `edited_by_user`) trước khi gửi sự kiện.
 - Ngân hàng của nạn nhân trên đơn tra soát lấy từ `Victim.own_accounts` người dùng nhập, không lấy từ ảnh.
 - `now` phải có múi giờ. Mỗi lượt có thể mất 5-30 giây vì gọi model: chạy nền và đẩy `on_event` qua SSE.
+- `case_id` phải duy nhất cho mỗi vụ (UUID là được). Trần 40 lần gọi mỗi vụ tính theo ngày.
+- **Ca mẫu chị Lan:** ảnh ghi ngày 29/11/2026, lần chuyển cuối 14:48. Truyền `now` = 29/11/2026 15:00 +07:00 (cộng thêm thời gian thật đã trôi trong phiên) để vụ còn trong giờ vàng và hạn 15:18 hiện đúng như kịch bản. Bàn điều tra dùng cùng đồng hồ này.
+- Vụ còn câu hỏi chưa trả lời thì `status` là `needs_input`: khi người dùng bỏ qua, gửi `question_answered` với `skipped: true`.
 
 Mọi lỗi model (`LLMError`, kể cả hết ngân sách) đã được xử lý bên trong: vụ chuyển sang nhập tay, kế hoạch mặc định và luật sàn vẫn chạy.
 

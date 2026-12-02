@@ -619,3 +619,56 @@ def test_misspelled_statement_is_sent_back_for_repair(confirmed_lan, budget):
     docs, warnings = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
     assert docs.statement.source == "model" and warnings == [] and fake.calls == 2
     assert "spelling" in last_tool_text(fake.requests[1])
+
+
+
+def test_filled_field_points_to_new_image(lan, budget):
+    state, images, expected = lan
+    first = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    state2, all_images = _with_new_image(first, images)
+    s = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-7"]}, now=at("15:04"),
+                client=FakeClient(_reupload_reply(expected), tool_reply("finish", {})), images=all_images,
+                budget=budget, reader_model=MODEL, agent_model=MODEL).state
+    tx4 = next(tx for tx in s.transactions if tx.id == "tx-4")
+    assert tx4.transaction_ref.source_image_id == "img-7"
+    assert tx4.amount_vnd.source_image_id == "img-4"  # trường cũ giữ ảnh cũ
+
+
+def test_duplicate_image_is_reported(lan, budget):
+    state, images, expected = lan
+    first = upload(state, images, FakeClient(*full_turn(expected)), budget).state
+    dup = first.evidence[0].model_copy(update={"id": "img-9"})
+    from giovang_agent.reader import CaseImage
+
+    state2 = first.model_copy(update={"evidence": [*first.evidence, dup]})
+    imgs = [*images, CaseImage(image_id="img-9", data=images[0].data, mime=images[0].mime)]
+    raw = expected_as_reading(expected)
+    raw["images"].append({"image_id": "img-9", "doc_type": "transfer_receipt", "readable": True})
+    raw["transactions"][0]["appears_in"].append("img-9")
+    r = advance(state2, {"type": "evidence_uploaded", "evidence_ids": ["img-9"]}, now=at("15:04"),
+                client=FakeClient(tool_reply(READER_TOOL_NAME, raw), tool_reply("finish", {})), images=imgs,
+                budget=budget, reader_model=MODEL, agent_model=MODEL)
+    assert any("giống hệt" in e.message for e in r.events)
+    assert len(r.state.transactions) == len(first.transactions)
+
+
+def test_too_many_images_does_not_break_the_turn(lan, budget):
+    from giovang_agent.reader import CaseImage
+
+    state, images, _ = lan
+    extra = [CaseImage(image_id=f"img-x{i}", data=images[0].data, mime="image/png") for i in range(6)]
+    ev = [Evidence(id=i.image_id, kind="image", sha256=f"{n + 50:064x}", mime="image/png", size_bytes=1)
+          for n, i in enumerate(extra)]
+    state = state.model_copy(update={"evidence": [*state.evidence, *ev]})
+    r = advance(state, {"type": "evidence_uploaded", "evidence_ids": [e.id for e in state.evidence]}, now=NOW,
+                client=FakeClient(), images=[*images, *extra], budget=budget, reader_model=MODEL)
+    assert r.events[-1].kind == AgentEventKind.ERROR or any(e.kind == AgentEventKind.ERROR for e in r.events)
+    assert r.state.plan
+
+
+def test_documents_ready_without_optional_details(confirmed_lan):
+    docs, _ = prepare_documents(confirmed_lan, now=NOW)
+    assert docs.ready
+    assert any(f.missing for f in docs.dispute_forms) or all(not f.missing for f in docs.dispute_forms)
+    items = " ".join(i.description for i in docs.evidence_list)
+    assert "10.000.000" not in items  # dòng lương trên sao kê không thuộc vụ

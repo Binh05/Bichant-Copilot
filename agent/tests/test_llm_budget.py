@@ -98,7 +98,7 @@ def test_free_text_cannot_reach_the_log(log_path, clock):
 def test_reload_across_instances(log_path, clock):
     first = Budget(daily_usd=1, max_calls_per_case=3, log_path=log_path, now=clock)
     clock.now -= timedelta(days=1)
-    spend(first, 0.50)  # hôm qua: không tính vào tiền hôm nay, vẫn tính vào số lần của vụ
+    spend(first, 0.50)  # hôm qua: không tính vào tiền hay số lần gọi của hôm nay
     clock.now += timedelta(days=1)
     spend(first, 0.20)
     spend(first, 0.10, case_id="case-2")
@@ -107,7 +107,7 @@ def test_reload_across_instances(log_path, clock):
 
     second = Budget(daily_usd=1, max_calls_per_case=3, log_path=log_path, now=clock)
     assert second.spent_today() == pytest.approx(0.30)
-    assert second.calls_for_case("case-1") == 2
+    assert second.calls_for_case("case-1") == 1
     assert second.calls_for_case("case-2") == 1
 
 
@@ -194,3 +194,20 @@ def test_default_budget_is_shared(monkeypatch, tmp_path):
         assert default_budget().log_path == tmp_path / "shared.jsonl"
     finally:
         reset_default_budget()
+
+
+def test_case_call_cap_resets_each_day(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    tz = timezone(timedelta(hours=7))
+    day = [datetime(2026, 12, 1, 10, tzinfo=tz)]
+    log = tmp_path / "u.jsonl"
+    b = Budget(daily_usd=10, max_calls_per_case=1, log_path=log, now=lambda: day[0])
+    r = b.reserve(case_id="case-lan", purpose="agent", model="m")
+    b.record(r, usage=None, cost_usd=0.0, latency_ms=1, outcome="ok")
+    with pytest.raises(BudgetExceeded):
+        b.reserve(case_id="case-lan", purpose="agent", model="m")
+    day[0] += timedelta(days=1)
+    b.reserve(case_id="case-lan", purpose="agent", model="m")  # ngày mới: được gọi lại
+    again = Budget(daily_usd=10, max_calls_per_case=1, log_path=log, now=lambda: day[0])
+    assert again.calls_for_case("case-lan") == 0  # khởi động lại chỉ đếm lần gọi hôm nay

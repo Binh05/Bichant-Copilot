@@ -140,3 +140,25 @@ def test_large_cluster_does_not_break_grouping():
     cases.append(_case("solo-2", contacts=[("phone", "0900000002")]))
     sizes = sorted(len(cl.cases) for cl in group_cases(cases))
     assert sizes == [2, 400]
+
+
+
+def test_lan_times_match_images(data):
+    cases, _, now = data
+    lan = next(c for c in cases if c["case_id"] == "case-lan")
+    assert [t["occurred_at"][11:16] for t in lan["transfers"]] == ["14:05", "14:20", "14:48"]
+    assert now.hour == 15
+
+
+def test_case_from_state_joins_the_lan_cluster(data):
+    from conftest import lan_case as _unused  # noqa: F401
+    from giovang_agent.cluster import case_from_state
+    from giovang_agent.schemas import CaseState
+    from conftest import make_tx, at
+
+    cases, _, now = data
+    txs = [make_tx("tx-1", "out", 900_000, "14:50", account="0555666777", bank="MBB")]
+    state = CaseState(case_id="case-judge", created_at=at("14:55"), consent_at=at("14:55"), transactions=txs)
+    joined = group_cases([*cases, case_from_state(state)])
+    lan = next(cl for cl in joined if any(c.case_id == "case-lan" for c in cl.cases))
+    assert "case-judge" in {c.case_id for c in lan.cases}

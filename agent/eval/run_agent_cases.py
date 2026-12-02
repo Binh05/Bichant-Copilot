@@ -8,6 +8,7 @@ kế hoạch có đủ việc bắt buộc, thiệt hại chính thức đúng �
 """
 
 import argparse
+import json
 import sys
 import time
 from datetime import timedelta
@@ -108,8 +109,13 @@ def main() -> int:
     log.parent.mkdir(exist_ok=True)
     budget = Budget(daily_usd=args.max_usd, max_calls_per_case=40, log_path=log)
     client = default_client()
-    passed = sum(run_case(name, client, budget) for name in args.cases)
+    results = {name: run_case(name, client, budget) for name in args.cases}
+    passed = sum(results.values())
     print(f"\nĐạt {passed}/{len(args.cases)} ca; {budget.spent_today():.4f} USD")
+    out = ROOT / "results" / f"agent-cases-{int(time.time())}.json"
+    out.write_text(json.dumps({"passed": passed, "total": len(results), "cases": results,
+                               "usd": budget.spent_today()}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Kết quả: {out}")
     return 0
 
 

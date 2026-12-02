@@ -95,3 +95,18 @@ def test_misspelled_advice_keeps_model_risk(budget):
     fake = FakeClient(verdict("high", categories=["prize"], advice="Đây là tin lừa, giá trị lớn nhãt."))
     v = check(fake, budget, text="Chúc mừng bạn trúng iPhone, bấm link để nhận")
     assert v.risk == RiskLevel.HIGH and v.source == "model" and "nhãt" not in v.advice and fake.calls == 1
+
+
+def test_unread_image_is_never_reported_safe(budget):
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 40), (255, 255, 255)).save(buf, format="JPEG")
+    image = CaseImage(image_id="m", data=buf.getvalue(), mime="image/jpeg")
+    v = check(FakeClient(LLMThrottled("429"), LLMThrottled("429")), budget, image=image)
+    assert v.risk == RiskLevel.MEDIUM and "chưa đọc được" in v.advice
+
+
+def test_checker_has_no_per_case_cap(tmp_path):
+    b = Budget(daily_usd=10, max_calls_per_case=2, log_path=tmp_path / "u.jsonl")
+    fake = FakeClient(*[verdict("high") for _ in range(5)])
+    sources = [check_message(fake, text=FEE, model=MODEL, budget=b).source for _ in range(5)]
+    assert sources == ["rules+model"] * 5

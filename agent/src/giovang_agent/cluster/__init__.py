@@ -175,6 +175,33 @@ def identifier_key(kind: str, value: str) -> tuple[str, str]:
     return (kind, v.lstrip("@").lower())
 
 
+def case_from_state(state) -> dict:
+    """Vụ thật (`CaseState`) thành dict cho `group_cases`. Chỉ lấy giao dịch đã xác nhận được tính tiền.
+
+    Liên hệ của kẻ lừa (số điện thoại, link) lấy từ `Evidence.contacts`: bộ đọc tìm ra, chưa có bước xác nhận;
+    nhân viên duyệt cụm trước khi công bố (US-14).
+    """
+    from ..tools import compute_damage, select_counted
+
+    counted, _ = select_counted(state.transactions, confirmed_only=True)
+    out = [tx for tx in counted if tx.direction.value == "out"]
+    last = max((tx.occurred_at.value for tx in out if tx.occurred_at.value), default=None)
+    damage = compute_damage(state.transactions, confirmed_only=True)
+    return {
+        "case_id": state.case_id,
+        "reported_at": state.created_at.isoformat(),
+        "last_transfer_at": last.isoformat() if last else None,
+        "scam_type": state.narrative.scam_type.value if state.narrative else "unknown",
+        "channel": state.narrative.channel.value if state.narrative else "unknown",
+        "transfers": [{"amount_vnd": tx.amount_vnd.value, "account": tx.counterparty_account.value,
+                       "bank": tx.counterparty_bank.value.value if tx.counterparty_bank.value else None}
+                      for tx in out],
+        "received_back_vnd": damage.total_in_vnd,
+        "contacts": [{"kind": c.kind.value, "value": c.value.value} for e in state.evidence for c in e.contacts
+                     if c.value.value and c.kind.value != "account"],
+    }
+
+
 def group_cases(cases: list[dict], *, min_size: int = 2) -> list[Cluster]:
     """Gom cụm tham chiếu (F-11): hai vụ cùng cụm khi chung một tài khoản nhận, số điện thoại, link hay tài khoản
     mạng xã hội, kể cả bắc cầu qua vụ khác. B có thể dùng hàm này hoặc tự làm trên đồ thị.
@@ -235,7 +262,7 @@ def group_cases(cases: list[dict], *, min_size: int = 2) -> list[Cluster]:
             ClusterCase(
                 case_id=c["case_id"],
                 reported_at=c["reported_at"],
-                last_transfer_at=c.get("last_transfer_at"),
+                last_transfer_at=c.get("last_transfer_at") or None,
                 net_loss_vnd=max(0, sum(t["amount_vnd"] for t in c["transfers"]) - c.get("received_back_vnd", 0)),
                 transfer_count=len(c["transfers"]),
                 scam_type=c.get("scam_type", "unknown"),
@@ -301,4 +328,4 @@ def summarize_cluster(
     return summary, warnings
 
 
-__all__ = ["CLUSTER_SYSTEM", "cluster_facts", "group_cases", "summarize_cluster"]
+__all__ = ["CLUSTER_SYSTEM", "case_from_state", "cluster_facts", "group_cases", "summarize_cluster"]

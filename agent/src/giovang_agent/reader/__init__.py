@@ -41,6 +41,7 @@ class CaseText:
 
 
 MAX_TEXT_CHARS = 4000
+MAX_TEXTS_PER_CASE = 5
 
 
 @dataclass
@@ -147,8 +148,8 @@ def read_case(
     """Đọc mọi ảnh và văn bản của vụ. Mọi `LLMError` (kể cả hết ngân sách) nghĩa là chuyển sang nhập tay."""
     if not images and not texts:
         return ReadResult(reading=CaseReading(), warnings=[], cost_usd=0.0, attempts=0)
-    if len(images) + len(texts) > MAX_IMAGES_PER_CASE:
-        raise ValueError(f"tối đa {MAX_IMAGES_PER_CASE} chứng cứ mỗi vụ")
+    if len(images) > MAX_IMAGES_PER_CASE or len(texts) > MAX_TEXTS_PER_CASE:
+        raise ValueError(f"tối đa {MAX_IMAGES_PER_CASE} ảnh và {MAX_TEXTS_PER_CASE} văn bản mỗi vụ")
     messages, image_ids, skipped = build_messages(images, texts, now=now)
     skipped_warnings = [f"image:{image_id}:unreadable" for image_id in skipped]
     if not image_ids:

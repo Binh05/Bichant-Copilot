@@ -22,6 +22,7 @@ from pathlib import Path
 OUT = Path(__file__).parent / "cases"
 TZ = timezone(timedelta(hours=7))
 DAY = datetime(2026, 11, 29, tzinfo=TZ)
+CLOCK = DAY.replace(hour=15)  # cùng đồng hồ với eval/demo.py: 15:00, 12 phút sau lần chuyển cuối của chị Lan
 BANKS = ["VCB", "TCB", "MBB", "ACB", "BIDV", "VPB", "TPB", "STB", "MOMO", "CAKE"]
 TYPES = ["task", "investment", "impersonation_authority", "impersonation_bank", "loan", "shopping", "romance", "prize"]
 CHANNELS = ["zalo", "telegram", "facebook", "phone_call", "sms", "website_app"]
@@ -54,11 +55,12 @@ def handle() -> str:
     return unique(lambda: f"@{rng.choice(['cskh', 'hotro', 'admin', 'nhiemvu'])}_{rng.randint(1000, 9999)}")
 
 
-def case(case_id, *, minutes_ago, transfers, contacts, scam_type=None, channel=None):
-    """`transfers`: [(số tiền, tài khoản, ngân hàng)]. `contacts`: [(loại, giá trị)]. `minutes_ago` tính từ 17:00."""
-    now = DAY.replace(hour=17)
+def case(case_id, *, minutes_ago, transfers, contacts, scam_type=None, channel=None, times=None):
+    """`transfers`: [(số tiền, tài khoản, ngân hàng)]. `contacts`: [(loại, giá trị)]. `minutes_ago` tính từ CLOCK."""
+    now = CLOCK
     last = now - timedelta(minutes=minutes_ago)
-    times = [last - timedelta(minutes=7 * (len(transfers) - 1 - i)) for i in range(len(transfers))]
+    times = times or [last - timedelta(minutes=7 * (len(transfers) - 1 - i)) for i in range(len(transfers))]
+    last = max(times)
     return {
         "case_id": case_id,
         "reported_at": min(last + timedelta(minutes=rng.randint(3, 40)), now).isoformat(),
@@ -84,6 +86,7 @@ def main() -> None:
     lan = case("case-lan", minutes_ago=12, scam_type="task", channel="telegram",
                transfers=[(200_000, "0987654321", "TCB"), (1_500_000, "0987654321", "TCB"),
                           (5_000_000, "0555666777", "MBB")],
+               times=[DAY.replace(hour=14, minute=5), DAY.replace(hour=14, minute=20), DAY.replace(hour=14, minute=48)],
                contacts=[("phone", "0901234567"), ("link", "t.me/nhiemvu_online_vip")])
     lan["received_back_vnd"] = 260_000
     lan_2 = case("case-lan-2", minutes_ago=95, scam_type="task", channel="telegram",
@@ -150,7 +153,7 @@ def main() -> None:
     rng.shuffle(cases)
     OUT.mkdir(exist_ok=True)
     (OUT / "cases.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in cases) + "\n", encoding="utf-8")
-    (OUT / "clusters.json").write_text(json.dumps({"now": DAY.replace(hour=17).isoformat(), "clusters": clusters},
+    (OUT / "clusters.json").write_text(json.dumps({"now": CLOCK.isoformat(), "clusters": clusters},
                                                   ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(cases)} vụ, {len(clusters)} cụm cài sẵn -> {OUT}")
 
