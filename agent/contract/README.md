@@ -1,5 +1,9 @@
 # Hợp đồng dữ liệu giữa agent (A), backend (B) và giao diện (C)
 
+> Từ 03/12/2026: giao diện (C) gọi API của B, không đọc các schema này trực tiếp. Cách nối thư viện vào backend của B ở
+> `agent/docs/integration-backend.md`; cách hiện dữ liệu AI trên giao diện ở `agent/docs/integration-frontend.md`. Thư
+> mục này vẫn là mô tả chuẩn dữ liệu bên trong thư viện, để B tra khi viết code nối.
+
 Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này được sinh từ đó bằng
 `.venv\Scripts\python contract\export.py`. Muốn đổi tên hay thêm trường thì báo A, đừng sửa file JSON tay.
 

@@ -1,7 +1,9 @@
 # Giờ Vàng: phần AI agent
 
 Thư viện Python `giovang_agent`. Backend (FastAPI) gọi thư viện này; thư viện không đọc hay ghi database.
-Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](contract/README.md). Thiết kế: [`docs/design.md`](docs/design.md).
+Nối vào backend (cho B): [`docs/integration-backend.md`](docs/integration-backend.md). Hiện dữ liệu AI trên giao diện
+(cho C): [`docs/integration-frontend.md`](docs/integration-frontend.md). Dữ liệu bên trong thư viện:
+[`contract/README.md`](contract/README.md). Thiết kế: [`docs/design.md`](docs/design.md).
 
 ## AI làm gì, code giữ gì
 
