@@ -24,8 +24,14 @@ class Source:
     url: str
     published: str  # ngày của bài, dạng dd/mm/yyyy; rỗng khi bài không ghi
 
+    @property
+    def label(self) -> str:
+        """Tên ngắn: bỏ phần "(theo báo ...)" và phần sau dấu phẩy. "Ngân hàng Nhà nước, Vụ Thanh toán (...)" thành
+        "Ngân hàng Nhà nước"."""
+        return self.org.split(" (theo")[0].split(",")[0].strip()
+
     def ref(self) -> SourceRef:
-        return SourceRef(org=self.org, title=self.title, url=self.url, published=self.published)
+        return SourceRef(org=self.org, label=self.label, title=self.title, url=self.url, published=self.published)
 
 
 # ---------------------------------------------------------------------------
@@ -242,6 +248,11 @@ CARDS: tuple[Card, ...] = (
         "Chỉ ngân hàng và công an mới có quyền phong tỏa, điều tra giao dịch lừa đảo. Quảng cáo \"dịch vụ thu hồi "
         "tiền\", \"mở khóa tài khoản\" là bẫy lừa lần hai: không trả tiền cho người lạ hứa lấy lại tiền giúp.",
         (BANK_PROCEDURE, BANK_UNION, HANOI_POLICE),
+        code="beware_recovery_scam",
+        title="Cảnh giác \"dịch vụ lấy lại tiền\"",
+        when="scam_type is task, investment, romance or recovery_service",
+        urgency=Urgency.TODAY,
+        for_plan=True,
         for_checker=True,
     ),
     Card(
@@ -284,6 +295,11 @@ CARDS: tuple[Card, ...] = (
         "tập. Không chuyển tiền để \"xác minh\", \"chứng minh vô tội\". Nghi ngờ thì dừng cuộc gọi, tự đến trụ sở công "
         "an gần nhất để hỏi.",
         (MPS_NO_PHONE, BMT_POLICE),
+        code="ignore_fake_police",
+        title="Dừng liên lạc với người tự xưng công an",
+        when="scam_type is impersonation_authority",
+        urgency=Urgency.NOW,
+        for_plan=True,
         for_checker=True,
     ),
     Card(
@@ -347,10 +363,19 @@ CARDS: tuple[Card, ...] = (
     ),
 )
 
-# Mục K-32 dùng cho kế hoạch với câu chữ riêng: rời cuộc trò chuyện (K-31) mà vẫn giữ tin nhắn (K-04).
+# Câu chữ riêng cho kế hoạch: một việc trên màn hình chỉ vài câu (tối đa 35 chữ), cùng ý với mục. K-32 trong kế
+# hoạch là rời cuộc trò chuyện (K-31) mà vẫn giữ tin nhắn (K-04), nên dùng nguồn riêng ở PLAN_SOURCES.
 PLAN_TEXT = {
+    "K-06": "Yêu cầu khóa qua ứng dụng VNeID, cổng trực tuyến hoặc tại cơ quan công an. Không cài thêm ứng dụng nào theo "
+            "hướng dẫn của người lạ.",
+    "K-21": "Không rút, không tiêu, không tự chuyển trả theo lời người gọi đến. Tự liên hệ ngân hàng qua tổng đài hoặc "
+            "tại quầy để được tra soát và hướng dẫn hoàn trả.",
+    "K-30": "Chỉ ngân hàng và công an mới phong tỏa được giao dịch lừa đảo. Người lạ hứa lấy lại tiền giúp là bẫy lừa "
+            "lần hai, đừng trả tiền cho họ.",
     "K-32": "Rời cuộc trò chuyện, không làm theo yêu cầu mới, kể cả khi người kia hứa trả lại tiền. Vẫn giữ nguyên tin "
             "nhắn làm chứng cứ.",
+    "K-42": "Công an không làm việc qua điện thoại hay mạng xã hội, khi cần sẽ gửi giấy triệu tập. Cần hỏi thì tự đến "
+            "trụ sở công an gần nhất.",
 }
 PLAN_SOURCES = {"K-32": (ANTI_FRAUD_EXPERT, BANK_UNION)}
 

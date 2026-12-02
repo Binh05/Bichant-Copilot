@@ -519,7 +519,8 @@ CardId = Annotated[str, StringConstraints(pattern=r"^K-\d{2}$")]
 class SourceRef(BaseModel):
     """Nguồn của một lời khuyên, để giao diện ghi "Nguồn: ..." kèm link."""
 
-    org: str  # cơ quan, ví dụ "Công an TP Hà Nội"
+    org: str  # cơ quan và báo đăng, ví dụ "Công an TP Hà Nội (theo Báo Văn hóa)"
+    label: str = ""  # tên ngắn để hiện trên màn hình, ví dụ "Công an TP Hà Nội"
     title: str
     url: str
     published: str = ""  # dd/mm/yyyy, rỗng khi bài không ghi ngày

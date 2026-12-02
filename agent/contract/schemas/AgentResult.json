@@ -941,6 +941,11 @@
           "title": "Org",
           "type": "string"
         },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
         "title": {
           "title": "Title",
           "type": "string"

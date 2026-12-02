@@ -11,6 +11,7 @@ trần riêng 0,50 USD/ngày, sổ chi tiêu ở eval/results/devui-usage.jsonl.
 
 import hashlib
 import json
+import math
 import os
 import re
 from datetime import date, datetime
@@ -53,6 +54,8 @@ from giovang_agent.schemas import (  # noqa: E402
 from giovang_agent.tools import (  # noqa: E402
     build_plan,
     build_timeline,
+    case_facts,
+    last_outgoing_at,
     compute_damage,
     dispute_text,
     format_vnd,
@@ -61,6 +64,7 @@ from giovang_agent.tools import (  # noqa: E402
     urgency_score,
 )
 from giovang_agent.tools.money import is_in_case  # noqa: E402
+from giovang_agent.tools._time import GOLDEN_WINDOW  # noqa: E402
 from giovang_agent.tools.plan import CORE_TASKS  # noqa: E402
 
 AGENT = Path(__file__).resolve().parent.parent
@@ -122,11 +126,34 @@ def digits(raw: str) -> str:
     return "".join(ch for ch in raw if ch.isdigit())
 
 
-def source_line(sources) -> str:
-    """ " Nguồn: [Công an TP Hà Nội](link), ..." để hiện dưới lời khuyên."""
+def source_line(sources, *, show: int = 2) -> str:
+    """ " · Nguồn: [Công an TP Hà Nội](link), [Ngân hàng Nhà nước](link) và 1 nguồn khác" (tên ngắn, tối đa 2)."""
     if not sources:
         return ""
-    return " · Nguồn: " + ", ".join(f"[{s.org}]({s.url})" for s in sources)
+    by_name: dict[str, object] = {}
+    for s in sources:  # mỗi cơ quan một lần, theo thứ tự xuất hiện đầu tiên
+        by_name.setdefault(s.label or s.org, s)
+    unique = list(by_name.values())
+    shown = ", ".join(f"[{s.label or s.org}]({s.url})" for s in unique[:show])
+    more = f" và {len(unique) - show} nguồn khác" if len(unique) > show else ""
+    return f" · Nguồn: {shown}{more}"
+
+
+def elapsed_text(minutes: int) -> str:
+    if minutes < 60:
+        return f"{minutes} phút"
+    if minutes < 24 * 60:
+        return f"{minutes // 60} giờ {minutes % 60} phút" if minutes % 60 else f"{minutes // 60} giờ"
+    return f"{minutes // (24 * 60)} ngày"
+
+
+def due_text(due, current) -> str:
+    """Hạn theo kiểu người đang hoảng đọc được: "còn 12 phút", "đã quá hạn". Làm tròn lên như đồng hồ đếm ngược:
+    còn 30 giây vẫn là "còn 1 phút", chưa phải quá hạn."""
+    seconds = (due - current).total_seconds()
+    if seconds <= 0:
+        return "đã quá hạn"
+    return f"còn {elapsed_text(math.ceil(seconds / 60))}"
 
 
 def phone_digits(raw: str) -> str:
@@ -559,14 +586,41 @@ def screen_docs():
     st.metric("Thiệt hại đã xác nhận", format_vnd(official.net_loss_vnd),
               help=f"Đã chuyển {format_vnd(official.total_out_vnd)}, nhận lại {format_vnd(official.total_in_vnd)}")
     st.subheader("Việc cần làm")
-    for item in state.plan:
-        icon = "🔴" if item.priority == 1 else "🟠" if item.priority == 2 else "⚪"
-        due = f" · trước {item.due_at.astimezone(VN_TZ):%H:%M %d/%m}" if item.due_at else ""
-        checked = st.checkbox(f"{icon} **{item.title}**{due}", value=item.done, key=f"p-{item.id}")
-        st.caption(item.detail + source_line(item.sources))
-        if checked != item.done:
-            run({"type": "plan_item_toggled", "item_id": item.id, "done": checked}, use_model=False)
-            st.rerun()
+    current = now()
+    facts = case_facts(state.transactions, now=current)
+    if facts.minutes_since_last_transfer is not None:
+        since = elapsed_text(facts.minutes_since_last_transfer)
+        if facts.within_golden_window:
+            window_end = last_outgoing_at(state.transactions, now=current) + GOLDEN_WINDOW
+            st.error(f"Đã {since} kể từ lần chuyển cuối, {due_text(window_end, current)} trong khung giờ vàng: làm "
+                     "ngay các việc dưới đây.")
+        else:
+            st.warning(f"Đã {since} kể từ lần chuyển cuối, quá khung giờ vàng 30 phút. Vẫn làm ngay các việc dưới đây.")
+    groups = [("🔴 Làm ngay", [i for i in state.plan if not i.done and i.priority == 1]),
+              ("🟠 Trong hôm nay", [i for i in state.plan if not i.done and i.priority == 2]),
+              ("⚪ Khi có thời gian", [i for i in state.plan if not i.done and i.priority == 3]),
+              ("✅ Đã làm", [i for i in state.plan if i.done])]
+    for label, items in groups:
+        if not items:
+            continue
+        # Đếm ngược chỉ có nghĩa với việc gấp; "còn 23 giờ 59 phút" ở nhóm trong hôm nay chỉ làm rối mắt.
+        dues = [i.due_at for i in items if i.due_at and i.priority == 1 and not i.done]
+        st.markdown(f"**{label}**" + (f" · {due_text(min(dues), current)}" if dues else ""))
+        for item in items:
+            checked = st.checkbox(f"**{item.title}**", value=item.done, key=f"p-{item.id}")
+            if not item.done:
+                st.caption(item.detail + source_line(item.sources))
+            if checked != item.done:
+                run({"type": "plan_item_toggled", "item_id": item.id, "done": checked}, use_model=False)
+                st.rerun()
+    if state.narrative is None:
+        with st.expander("Kể thêm vài câu để Giờ Vàng gợi ý việc hợp với trường hợp của bạn"):
+            story = st.text_area("Chuyện đã xảy ra", key="late-story",
+                                 placeholder="Ví dụ: ai liên lạc với bạn, qua đâu, họ nói gì để bạn chuyển tiền, "
+                                             "bạn có cài ứng dụng hay đọc mã OTP không")
+            if st.button("Gửi lời kể") and story.strip():
+                run({"type": "narrative_submitted"}, narrative_text=story)
+                st.rerun()
     st.subheader("Hồ sơ")
     if ss.docs is None:
         with st.spinner("Đang soạn đơn trình báo..."):

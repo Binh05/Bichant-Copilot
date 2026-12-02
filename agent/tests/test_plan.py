@@ -116,6 +116,22 @@ def test_model_text_comes_from_the_knowledge_card(lan_case):
     assert len(item.sources) == 1 and item.sources[0].org.startswith("Công an tỉnh Thái Nguyên")
 
 
+def test_plan_cards_are_short_enough_to_read_in_a_hurry():
+    from giovang_agent.knowledge import PLAN_CARDS, plan_text
+
+    for card in PLAN_CARDS:
+        assert len(card.title.split()) <= 10, card.id
+        assert len(plan_text(card).split()) <= 35, card.id
+
+
+def test_sources_carry_a_short_label():
+    from giovang_agent.knowledge import source_refs
+
+    refs = source_refs(["K-02", "K-21", "K-63"])
+    assert [r.label for r in refs] == ["Ngân hàng Nhà nước", "Công an TP Hà Nội", "MoMo", "MoMo"]
+    assert refs[0].org.startswith("Ngân hàng Nhà nước, Vụ Thanh toán")
+
+
 def test_core_items_carry_sources(lan_case):
     items = _by_id(build_plan(lan_case, now=at("15:00")))
     assert all(i.sources for i in items.values())
