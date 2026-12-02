@@ -300,9 +300,13 @@ dev = st.sidebar.toggle("Xem AI thấy gì", help="Cho người tò mò: dữ li
 
 def screen_now():
     st.title("Vừa chuyển tiền cho kẻ lừa?")
-    st.markdown("**30 phút đầu là \"khung giờ vàng\" để giữ lại tiền.** Quá 30 phút vẫn làm ngay. Làm 4 việc dưới "
-                "đây. Trong lúc đó, gửi ảnh chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp ngân hàng và công an.")
+    st.markdown("**30 phút đầu khi nghi bị lừa là \"khung giờ vàng\".** Cần nhanh chóng khóa thẻ ngân hàng, đổi mật "
+                "khẩu, gỡ ứng dụng lạ và báo công an.")
     st.caption(source_line(source_refs(["K-60"])).strip())
+    st.markdown("Càng báo sớm, khả năng phong tỏa càng cao; thời gian cứu giao dịch nhiều khi chỉ tính bằng giờ.")
+    st.caption(source_line(source_refs(["K-53"])).strip())
+    st.markdown("Đã quá 30 phút vẫn làm ngay 4 việc dưới đây. Trong lúc đó, gửi ảnh chụp giao dịch để Giờ Vàng soạn "
+                "sẵn hồ sơ nộp ngân hàng và công an.")
     st.caption("Chưa chuyển tiền mà nghi bị lừa? Chọn **Kiểm tra tin nhắn** ở thanh bên trái.")
     for i, task in enumerate(CORE_TASKS, start=1):
         with st.container(border=True):
@@ -596,6 +600,7 @@ def screen_docs():
                      "ngay các việc dưới đây.")
         else:
             st.warning(f"Đã {since} kể từ lần chuyển cuối, quá khung giờ vàng 30 phút. Vẫn làm ngay các việc dưới đây.")
+            st.caption("Càng báo sớm, khả năng phong tỏa càng cao" + source_line(source_refs(["K-53"])))
     groups = [("🔴 Làm ngay", [i for i in state.plan if not i.done and i.priority == 1]),
               ("🟠 Trong hôm nay", [i for i in state.plan if not i.done and i.priority == 2]),
               ("⚪ Khi có thời gian", [i for i in state.plan if not i.done and i.priority == 3]),

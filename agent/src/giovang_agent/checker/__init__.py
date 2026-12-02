@@ -68,12 +68,12 @@ the risk: decide the risk with the levels above first, then pick the notes that 
 
 MISTAKEN_TRANSFER_GUIDANCE = (
     "Giữ nguyên khoản tiền lạ: không rút, không tiêu, không tự chuyển đi.",
-    "Tự liên hệ ngân hàng của bạn qua số tổng đài in trên thẻ, ứng dụng chính thức hoặc tại quầy để được xác minh "
-    "và hướng dẫn hoàn trả đúng quy trình.",
+    "Tự liên hệ ngân hàng của bạn qua tổng đài, ứng dụng chính thức hoặc tại quầy để yêu cầu tra soát. Để ngân "
+    "hàng xác minh khoản tiền trước khi làm bước tiếp theo.",
     "Không chuyển sang tài khoản khác hay bấm link theo yêu cầu của người lạ, kể cả khi họ tự xưng nhân viên ngân "
     "hàng hoặc nói tài khoản gốc bị khóa vì chưa liên kết VNeID.",
-    "Giữ lại tin nhắn, số điện thoại và thông tin giao dịch. Bị đe dọa, ép chuyển tiền hay bị đòi \"lãi\" thì báo "
-    "công an.",
+    "Bị đe dọa hay ép chuyển tiền, kể cả bị đòi \"lãi\", thì lưu lại tin nhắn, số điện thoại, thông tin giao dịch "
+    "và trình báo công an.",
 )
 MISTAKEN_TRANSFER_CARDS = ("K-21", "K-22")  # nguồn: Công an TP Hà Nội, Bộ Công an
 
@@ -82,10 +82,10 @@ UNREAD_IMAGE_ADVICE = (
     "và đừng chuyển tiền hay gửi mã OTP cho tới khi kiểm tra xong."
 )
 
-_FALLBACK_CARDS = {RiskLevel.HIGH: ("K-05", "K-01"), RiskLevel.MEDIUM: ("K-32",), RiskLevel.LOW: ()}
+_FALLBACK_CARDS = {RiskLevel.HIGH: ("K-32", "K-05", "K-01"), RiskLevel.MEDIUM: ("K-32",), RiskLevel.LOW: ()}
 _FALLBACK_ADVICE = {
-    RiskLevel.HIGH: "Tin này có dấu hiệu lừa đảo. Bạn đừng chuyển tiền, đừng nộp phí và đừng gửi mã OTP. "
-    "Nếu đã lỡ làm theo, hãy gọi ngay tổng đài ngân hàng in trên thẻ của bạn.",
+    RiskLevel.HIGH: "Tin này có dấu hiệu lừa đảo. Bạn đừng làm theo yêu cầu trong tin và đừng đưa mã OTP cho ai. "
+    "Nếu đã lỡ làm theo, hãy báo ngay ngân hàng qua số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng.",
     RiskLevel.MEDIUM: "Tin này có điểm đáng ngờ. Bạn đừng làm theo yêu cầu trong tin cho tới khi tự kiểm tra "
     "qua kênh chính thức mà bạn tự tìm, không dùng số hay link trong tin.",
     RiskLevel.LOW: "Chưa thấy dấu hiệu lừa đảo rõ ràng. Nếu tin đòi chuyển tiền hay mã OTP, bạn hãy kiểm tra lại.",

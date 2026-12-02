@@ -132,6 +132,14 @@ def test_sources_carry_a_short_label():
     assert refs[0].org.startswith("Ngân hàng Nhà nước, Vụ Thanh toán")
 
 
+def test_two_advisers_in_one_article_are_two_sources():
+    from giovang_agent.knowledge import source_refs
+
+    # K-07 là lời Hiệu trưởng ĐH Ngân hàng, K-31 là lời chuyên gia Dự án Chống lừa đảo, cùng một bài Tiền Phong.
+    labels = [r.label for r in source_refs(["K-07", "K-31"])]
+    assert "GS.TS Nguyễn Đức Trung" in labels and "Chuyên gia Dự án Chống lừa đảo" in labels
+
+
 def test_core_items_carry_sources(lan_case):
     items = _by_id(build_plan(lan_case, now=at("15:00")))
     assert all(i.sources for i in items.values())

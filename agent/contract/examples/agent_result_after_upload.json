@@ -634,7 +634,7 @@
         "id": "stop_transfers",
         "code": "stop_transfers",
         "title": "Không chuyển thêm bất kỳ khoản nào",
-        "detail": "Dù người kia hứa hoàn tiền hay đòi thêm bất kỳ khoản nào, với bất kỳ lý do gì.",
+        "detail": "Dù đã chuyển bao nhiêu, thấy dấu hiệu lừa đảo thì dừng lại ngay. Bị bảo chuyển thêm để \"rút lại tiền\" hay \"làm thủ tục\" cũng không làm.",
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
@@ -647,13 +647,6 @@
             "title": "Cảnh giác tân sinh viên trước “bẫy việc làm” nạp tiền trước, nhận lương sau",
             "url": "https://hoahoctro.tienphong.vn/canh-giac-tan-sinh-vien-truoc-bay-viec-lam-nap-tien-truoc-nhan-luong-sau-post1899293.tpo",
             "published": ""
-          },
-          {
-            "org": "Cục Cảnh sát hình sự, Bộ Công an (theo VnExpress International)",
-            "label": "Cục Cảnh sát hình sự",
-            "title": "Vietnamese lose nearly $1.5B to online scams in last 5 years: How to spot 9 major schemes",
-            "url": "https://e.vnexpress.net/news/news/crime/vietnamese-lose-nearly-1-5b-to-online-scams-in-last-5-years-how-to-spot-9-major-schemes-5001031.html",
-            "published": ""
           }
         ]
       },
@@ -661,7 +654,7 @@
         "id": "call_bank_hotline:VCB",
         "code": "call_bank_hotline",
         "title": "Gọi tổng đài Vietcombank",
-        "detail": "Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. Nói rõ thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng. Thiệt hại tạm tính, chưa xác nhận đủ: 6.440.000đ.",
+        "detail": "Báo bị lừa đảo, đề nghị khóa thẻ, tra soát và tạm khóa các giao dịch đã chuyển. Nói rõ thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài chính thức in trên thẻ hoặc trong ứng dụng ngân hàng. Thiệt hại tạm tính, chưa xác nhận đủ: 6.440.000đ.",
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
@@ -676,11 +669,18 @@
             "published": "01/12/2026"
           },
           {
-            "org": "Công đoàn Ngân hàng Việt Nam",
+            "org": "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
             "label": "Công đoàn Ngân hàng Việt Nam",
             "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
-            "url": "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "url": "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
             "published": "01/12/2026"
+          },
+          {
+            "org": "Kinh tế Chứng khoán Việt Nam",
+            "label": "Kinh tế Chứng khoán Việt Nam",
+            "title": "Bị lừa chuyển tiền, ngân hàng hỗ trợ tra soát và phong tỏa tài khoản như thế nào?",
+            "url": "https://kinhtechungkhoan.vn/bi-lua-chuyen-tien-ngan-hang-ho-tro-tra-soat-va-phong-toa-tai-khoan-nhu-the-nao-1409266.html",
+            "published": ""
           },
           {
             "org": "Công an TP.HCM (theo Tuổi Trẻ)",
@@ -695,7 +695,7 @@
         "id": "keep_evidence",
         "code": "keep_evidence",
         "title": "Giữ nguyên tin nhắn và biên lai, không xóa",
-        "detail": "Tin nhắn, số tài khoản đã nhận tiền, biên lai, số điện thoại và đường link của kẻ lừa đều là chứng cứ.",
+        "detail": "Tin nhắn, số tài khoản đã nhận tiền, biên lai và số điện thoại của kẻ lừa đều là chứng cứ.",
         "due_at": "2026-11-29T15:18:00+07:00",
         "priority": 1,
         "source": "core",
@@ -703,10 +703,10 @@
         "card_id": null,
         "sources": [
           {
-            "org": "Công đoàn Ngân hàng Việt Nam",
+            "org": "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
             "label": "Công đoàn Ngân hàng Việt Nam",
             "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
-            "url": "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "url": "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
             "published": "01/12/2026"
           },
           {
@@ -737,10 +737,10 @@
             "published": "01/12/2026"
           },
           {
-            "org": "Công đoàn Ngân hàng Việt Nam",
+            "org": "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
             "label": "Công đoàn Ngân hàng Việt Nam",
             "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
-            "url": "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "url": "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
             "published": "01/12/2026"
           },
           {

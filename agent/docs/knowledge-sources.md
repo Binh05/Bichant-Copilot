@@ -11,42 +11,98 @@ Mọi lời khuyên Giờ Vàng đưa cho người dùng đều lấy từ `src/
 - **Hướng dẫn "chuyển nhầm":** câu chữ cố định theo cảnh báo của Công an TP Hà Nội (29/11/2026).
 - `PlanItem.sources` và `ScamVerdict.sources` mang nguồn để C hiện "Nguồn: ..." kèm link.
 
-Không có số điện thoại nào trong tập: chỉ khuyên "số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng", vì kẻ
-lừa từng dùng số dạng 1900 giả tổng đài.
+Không có số điện thoại nào trong tập. Các bài khuyên liên hệ "kênh chính thức" của ngân hàng; câu chỉ chỗ tìm số
+("số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng") là của Giờ Vàng, vì kẻ lừa từng dùng số dạng 1900 giả
+tổng đài.
 
 ## Trạng thái kiểm nguồn
 
-Nguồn: bản nháp `momo/drafts/knowledge.md` (01/12/2026) và 17 link nhóm tìm thêm ngày 02/12/2026. Kiro đã mở từng
-link và đối chiếu: nội dung các mục khớp với bài. **Người trong nhóm cần đọc lại trước khi đưa cho giám khảo**, rồi
-sửa `STATUS` trong `knowledge.py`.
+Nguồn: bản nháp `momo/drafts/knowledge.md` (01/12/2026) và 17 link nhóm tìm thêm ngày 02/12/2026.
+
+Ngày 02/12/2026, ba agent kiểm độc lập mở lại 15 bài và đối chiếu 85 câu hiện cho người dùng với đúng bài mà câu đó
+ghi làm nguồn. Các câu được kiểm gồm thẻ kiến thức, tiêu đề và nội dung việc, hướng dẫn "chuyển nhầm", lời khuyên dự
+phòng và màn đầu. Phần nào không bài nào trong các nguồn ghi nói thì đã được viết lại theo chữ của bài hoặc bỏ đi
+(danh sách ở dưới). Một agent khác kiểm lại 53 câu đã sửa: 48 câu đủ nguồn. 5 câu còn một phần bài không nói, và
+phần đó đã được bỏ.
 
 | Mục | Nội dung | Nguồn | Dùng ở |
 |---|---|---|---|
-| K-01 | Báo ngân hàng ngay, nói rõ thủ đoạn, thời điểm, giao dịch lạ | Ngân hàng Nhà nước (Báo Công đoàn Việt Nam, 01/12/2026); Công đoàn Ngân hàng | Việc bắt buộc, tin nhắn |
-| K-02 | Tạm ngừng ngân hàng điện tử, ra chi nhánh | Ngân hàng Nhà nước | Kế hoạch |
+| K-01 | Đã lỡ chuyển tiền, đọc OTP, cài ứng dụng lạ: báo ngay ngân hàng qua kênh chính thức, nói rõ thủ đoạn, thời điểm, giao dịch lạ | Ngân hàng Nhà nước (Báo Công đoàn Việt Nam, 01/12/2026); Công đoàn Ngân hàng (vietnam.vn); Kinh tế Chứng khoán | Việc bắt buộc, tin nhắn |
+| K-02 | Tiền có thể tiếp tục bị chuyển đi: tạm dừng ngân hàng điện tử, đến quầy | Ngân hàng Nhà nước | Kế hoạch |
 | K-03 | Trình báo công an, cung cấp thông tin kẻ lừa | Ngân hàng Nhà nước; Công đoàn Ngân hàng | Việc bắt buộc |
 | K-04 | Giữ tin nhắn, số tài khoản nhận, biên lai, số điện thoại | Công đoàn Ngân hàng; Công an Hà Nội | Việc bắt buộc |
-| K-05 | Không đưa OTP, mật khẩu; "3 không": không bấm link lạ, không quét mã lạ, không cài ứng dụng lạ | Công an TP.HCM (Tuổi Trẻ); Vietcombank; Công an Thái Nguyên | Tin nhắn |
-| K-06 | Cài ứng dụng lạ, mất máy: khóa tài khoản VNeID, báo ngân hàng | Công an Thái Nguyên (Khoa học và Đời sống) | Kế hoạch, tin nhắn |
-| K-07 | Nói ngay với người thân, đừng âm thầm chịu đựng | Hiệu trưởng ĐH Ngân hàng TP.HCM (Tiền Phong); Bộ Công an (Thanh tra) | Tin nhắn |
-| K-10 | Ứng dụng ngân hàng, ví cảnh báo tài khoản rủi ro thì dừng, không chuyển | Ngân hàng Nhà nước; MoMo ("Kiểm trước tin sau", VnExpress 31/07/2026) | Tin nhắn |
+| K-05 | Không đưa mật khẩu, OTP, thông tin thẻ cho ai; "3 không": không bấm link lạ, không quét mã lạ, không cài ứng dụng lạ | Công an TP.HCM (Tuổi Trẻ); Vietcombank; Công an Thái Nguyên | Tin nhắn |
+| K-06 | Mất máy, lộ thông tin, tài khoản bị chiếm quyền: đề nghị khóa VNeID, báo ngân hàng; không cài ứng dụng theo lời người lạ | Công an Thái Nguyên, Công an Hà Nội (Khoa học và Đời sống) | Kế hoạch, tin nhắn |
+| K-07 | Bình tĩnh, nói ngay với người thân, bạn bè; đừng âm thầm chịu đựng vì sợ bị trách mắng | Hiệu trưởng ĐH Ngân hàng TP.HCM (Tiền Phong); Bộ Công an (Thanh tra) | Tin nhắn |
+| K-10 | Ngân hàng cảnh báo tài khoản nhận có dấu hiệu lừa đảo: tuyệt đối không chuyển tiếp; MoMo cũng cảnh báo trước khi chuyển | Ngân hàng Nhà nước; MoMo ("Kiểm trước tin sau", VnExpress 31/07/2026) | Tin nhắn |
 | K-21 | Nhận tiền lạ: giữ nguyên, tự liên hệ ngân hàng, không chuyển sang tài khoản khác (kể cả cớ VNeID) | Công an TP Hà Nội (Báo Văn hóa, 30/11/2026) | Kế hoạch, tin nhắn, hướng dẫn "chuyển nhầm" |
-| K-22 | Trả tiền "chuyển nhầm" rồi bị đòi "lãi" như khoản vay | Cục Cảnh sát hình sự, Bộ Công an (VnExpress International) | Kế hoạch, tin nhắn |
-| K-30 | Chỉ ngân hàng và công an được phong tỏa; "dịch vụ thu hồi tiền" là lừa lần hai | Kinh tế Chứng khoán; Công đoàn Ngân hàng; Công an Hà Nội | Kế hoạch (lừa việc làm, đầu tư, tình cảm, "lấy lại tiền"), tin nhắn |
-| K-31 | Bị đòi chuyển tiền trước để nhận việc, rút tiền: dừng lại | Dự án Chống lừa đảo (Tiền Phong); Bộ Công an | Việc bắt buộc, tin nhắn |
-| K-32 | Tin nhờ chuyển, vay tiền kể cả từ người quen: gọi trực tiếp bằng số đã lưu để kiểm tra; dừng lại, kiểm chứng, rồi mới làm | Bộ Công an (Thanh tra); Dự án Chống lừa đảo (Tiền Phong) | Kế hoạch, tin nhắn |
+| K-22 | Bị đòi "lãi" sau khoản "chuyển nhầm": bị đe dọa, ép chuyển tiền thì lưu tin nhắn, trình báo công an | Cục Cảnh sát hình sự (VnExpress International, phần thủ đoạn); Công an TP Hà Nội (phần việc cần làm) | Kế hoạch, tin nhắn |
+| K-30 | Chỉ ngân hàng và công an được phong tỏa; "dịch vụ thu hồi tiền" là lừa lần hai | Kinh tế Chứng khoán; Công đoàn Ngân hàng | Kế hoạch (lừa việc làm, đầu tư, tình cảm, "lấy lại tiền"), tin nhắn |
+| K-31 | Bị đòi chuyển tiền trước để nhận nhiệm vụ, làm thủ tục: dừng lại, thoát khỏi cuộc trò chuyện | Dự án Chống lừa đảo (Tiền Phong); Cục Cảnh sát hình sự (phần thủ đoạn trả tiền nhỏ lúc đầu) | Việc bắt buộc, tin nhắn |
+| K-32 | Tin nhờ chuyển, vay tiền kể cả từ người quen: gọi trực tiếp cho người đó, không dùng số hay link do người nhắn đưa; dừng lại, kiểm chứng, rồi mới làm | Bộ Công an (Thanh tra); Dự án Chống lừa đảo (Tiền Phong) | Kế hoạch, tin nhắn |
 | K-40 | Các thủ đoạn phổ biến | Công an TP.HCM (Tuổi Trẻ); Cục Cảnh sát hình sự | Tin nhắn |
-| K-41 | Giả nhân viên ngân hàng mời mở thẻ, xin OTP, đòi phí | Vietcombank | Tin nhắn |
+| K-41 | Giả nhân viên ngân hàng mời mở thẻ, xin ảnh thẻ, OTP, đòi phí; Vietcombank không yêu cầu thông tin bảo mật | Vietcombank | Tin nhắn |
 | K-42 | Công an không làm việc qua điện thoại, mạng xã hội; không chuyển tiền để "xác minh" | Bộ Công an (Thanh tra); Công an phường Buôn Ma Thuột (Kiến Thức) | Kế hoạch (giả công an), tin nhắn |
-| K-50 | Ảnh chuyển khoản thành công có thể giả; chỉ tin khi tiền vào tài khoản | Cơ quan công an (VOV, 08/06/2025) | Việc "kiểm tra số dư", tin nhắn |
+| K-50 | Biên lai chuyển khoản có thể làm giả bằng phần mềm; chỉ tin khi ngân hàng báo tiền vào | Cơ quan công an (VOV, 08/06/2025) | Việc "kiểm tra số dư", tin nhắn |
 | K-51 | Trình báo ở công an xã, phường, hoặc qua mục Kiến nghị phản ánh trên VNeID | Cơ quan công an (VOV); Bộ Công an (Thanh tra) | Việc bắt buộc |
 | K-52 | Mang căn cước, sao kê, bằng chứng khi trình báo | Kinh tế Chứng khoán | Việc bắt buộc |
-| K-60 | 30 phút đầu là "khung giờ vàng": khóa thẻ, đổi mật khẩu, gỡ ứng dụng, báo công an | Thượng tá Nguyễn Thị Việt Hà, Công an TP.HCM (Tuổi Trẻ, 09/10/2026) | Màn đầu, việc gọi ngân hàng, tin nhắn |
-| K-61 | Đổi mật khẩu ngân hàng và ví | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
+| K-53 | Càng báo sớm, khả năng phong tỏa càng cao; thời gian cứu giao dịch nhiều khi chỉ tính bằng giờ | Kinh tế Chứng khoán | Màn đầu, thông báo quá giờ vàng |
+| K-60 | 30 phút đầu khi nghi bị lừa là "khung giờ vàng": khóa thẻ, đổi mật khẩu, gỡ ứng dụng, báo công an | Thượng tá Nguyễn Thị Việt Hà, Công an TP.HCM (Tuổi Trẻ, 09/10/2026) | Màn đầu, việc gọi ngân hàng, tin nhắn |
+| K-61 | Đổi mật khẩu các tài khoản, kể cả VNeID | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
 | K-62 | Gỡ ứng dụng lạ đã cài | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
 | K-63 | Báo cáo lừa đảo trong ứng dụng MoMo (2 bước, ẩn danh) | MoMo (trang Báo cáo lừa đảo); VnExpress | Kế hoạch (khi có giao dịch qua MoMo), tin nhắn |
 
 Không đưa vào: điều luật (đơn và lời khuyên không trích luật), số tổng đài, số liệu cho slide.
+
+### Đã sửa sau lần kiểm 02/12
+
+- K-02: bài nói khách hàng có thể tự tạm dừng ngân hàng điện tử, đồng thời đến quầy. Bỏ câu "kẻ lừa vẫn vào được
+  tài khoản" và trình tự "rồi ra chi nhánh".
+- K-05: bỏ "mã PIN" vì không bài nguồn nào nêu.
+- K-06: bài chỉ nêu khi nào nên khóa (mất máy, lộ thông tin, bị chiếm quyền); các kênh bài kể là kênh để mở khóa.
+  Bỏ danh sách kênh khóa.
+- K-07: "vì ngại" sửa thành "vì sợ bị trách mắng" (Hiệu trưởng ĐH Ngân hàng); thêm "bạn bè" (Bộ Công an).
+- K-10: "tuyệt đối không chuyển" chỉ áp cho cảnh báo của ngân hàng, theo Ngân hàng Nhà nước. Với ví MoMo, bài nói
+  cảnh báo để người dùng dừng lại kiểm tra.
+- K-22: bài Công an Hà Nội không nói về đòi "lãi", bài Cục Cảnh sát hình sự chỉ tả thủ đoạn. Việc trong kế hoạch đổi
+  thành "Bị ép trả "lãi" thì báo công an", theo lời Công an Hà Nội: bị đe dọa, ép chuyển tiền thì lưu tin nhắn và
+  trình báo.
+- K-30: bỏ nguồn Công an Hà Nội. Câu "không trả phí cho người lạ hứa lấy lại tiền" trong bài đó là của Bộ Công an.
+- K-31: bỏ "nhận thưởng, rút tiền"; bài chỉ nói nhận nhiệm vụ, làm thủ tục.
+- K-32: "trước mọi giao dịch bị hối thúc" sửa thành "trước mọi giao dịch"; "bằng số đã lưu" sửa thành "không dùng
+  số hay link do người nhắn đưa". Câu trong kế hoạch bỏ "kể cả khi người kia hứa trả lại tiền".
+- K-40: bỏ "giả người bán"; bài nói giả shipper và chiếm tiền cọc khi mua bán online.
+- K-41: bài là cảnh báo của Vietcombank, nên ghi "Vietcombank khẳng định không yêu cầu..." thay cho câu khẳng định
+  chung về mọi ngân hàng.
+- K-50: câu "ảnh giả làm rất dễ" là của chuyên gia CyRadar, không phải của công an. Đổi sang câu trong phần khuyến
+  cáo của công an.
+- K-21 và hướng dẫn "chuyển nhầm": "được hướng dẫn hoàn trả đúng quy trình" sửa thành câu của bài: yêu cầu tra soát,
+  để ngân hàng xác minh khoản tiền trước khi làm bước tiếp theo.
+- K-53 (mục mới, Kinh tế Chứng khoán): càng báo sớm, khả năng phong tỏa càng cao. Hiện ở màn đầu và thông báo quá giờ
+  vàng.
+- K-61: bỏ "sau khi đã báo ngân hàng" vì bài không nói thứ tự. Bỏ "nhất là ngân hàng, ví điện tử": bài Công an TP.HCM
+  chỉ nói "đổi mật khẩu", bài Thái Nguyên nói mật khẩu VNeID.
+- Việc "Không chuyển thêm": bỏ "dù người kia hứa hoàn tiền... với bất kỳ lý do gì", dùng câu của bài: dù đã chuyển
+  bao nhiêu, thấy dấu hiệu lừa đảo thì dừng lại. Nguồn chỉ còn Dự án Chống lừa đảo.
+- Việc "Gọi tổng đài": thêm nguồn Kinh tế Chứng khoán (liên hệ khẩn hotline ngân hàng để tạm khóa giao dịch, tra soát).
+- Việc "Giữ chứng cứ": bỏ "đường link" vì không bài nguồn nào nêu.
+- Việc "Kiểm tra số dư": bỏ "đừng chuyển thêm tiền theo ảnh"; dùng câu của công an: chờ ngân hàng báo tiền vào.
+- Màn đầu: câu "30 phút đầu... để giữ lại tiền" sửa thành đúng câu của Công an TP.HCM: 30 phút đầu khi nghi bị lừa
+  là khung giờ vàng, cần khóa thẻ, đổi mật khẩu, gỡ ứng dụng, báo công an.
+- Nhãn nguồn: bài Vietcombank và Công đoàn Ngân hàng chuyển sang bản tiếng Việt. Tên bài Vietcombank và MoMo ghi đủ.
+  Bài Khoa học và Đời sống ghi thêm Công an TP Hà Nội. Hai người khuyên trong cùng bài Tiền Phong giờ hiện là hai
+  nguồn; trước đây chỉ hiện một.
+
+### Câu của Giờ Vàng, không lấy từ bài
+
+- "Số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng": chỉ chỗ tìm số chính thức. Các bài nguồn nói "kênh chính
+  thức", "hotline ngân hàng".
+- "Mang theo ... đơn trình báo Giờ Vàng đã soạn" trong việc trình báo công an.
+- Câu nhận định "Tin này có dấu hiệu lừa đảo" trong lời khuyên dự phòng của kiểm tra tin nhắn.
+- Lời nhắc "Đã quá 30 phút vẫn làm ngay" ở màn đầu và thông báo quá giờ vàng. Lời nhắc này suy ra từ K-53; bài không
+  nhắc mốc 30 phút.
+- Giờ vàng tính từ lần chuyển cuối, mốc duy nhất app biết chắc. Bài Công an TP.HCM nói "30 phút đầu khi nghi ngờ bị
+  lừa đảo"; người dùng thường nghi sau khi đã chuyển, nên hạn của app thường sớm hơn hoặc bằng.
 
 ## Link nhóm gửi mà không dùng
 
@@ -58,6 +114,9 @@ Không đưa vào: điều luật (đơn và lời khuyên không trích luật)
 
 ## Còn thiếu
 
-- Ngày đăng của bài Báo Thanh tra, Kiến Thức, Kinh tế Chứng khoán và Khoa học và Đời sống: trang không ghi rõ.
-- Bài gốc tiếng Việt của Công đoàn Ngân hàng (K-01, K-03, K-04) và của Cục Cảnh sát hình sự (K-22, K-40): đang dùng
-  vietnam.vn và VnExpress International.
+- Ngày đăng: phần chữ của các trang không in ngày, trừ Báo Văn hóa và VOV. Ngày ghi cho Ngân hàng Nhà nước, Công
+  đoàn Ngân hàng (01/12/2026), Tuổi Trẻ (09/10/2026) và MoMo trên VnExpress (31/07/2026) là ngày sự kiện trong bài.
+  Ngày của Vietcombank (21/05/2025) lấy từ đường link.
+- Bài Ngân hàng Nhà nước (Báo Công đoàn Việt Nam) và bài Công đoàn Ngân hàng (vietnam.vn) là bản đăng lại; trang
+  không ghi báo gốc.
+- Bài gốc tiếng Việt của Cục Cảnh sát hình sự (K-22, K-31, K-40): đang dùng VnExpress International.

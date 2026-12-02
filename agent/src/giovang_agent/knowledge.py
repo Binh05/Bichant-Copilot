@@ -4,17 +4,19 @@ Model không tự nghĩ ra lời khuyên. Với kế hoạch, model chỉ CHỌN
 lấy nguyên từ mục. Với kiểm tra tin nhắn, model viết lời khuyên ngắn chỉ dựa trên các mục ở đây và trả mã mục
 đã dùng; code gắn nguồn để giao diện hiển thị.
 
-Nguồn: bản nháp `drafts/knowledge.md` của nhóm (01/12/2026) và các bài nhóm tìm thêm ngày 02/12/2026. Kiro đã
-mở từng link và đối chiếu nội dung (`STATUS`, bảng trong `docs/knowledge-sources.md`). Người trong nhóm cần đọc
-lại trước khi đưa cho giám khảo. Không có số điện thoại nào ở đây: chỉ khuyên "số in trên thẻ hoặc trong ứng
-dụng ngân hàng", vì kẻ lừa từng dùng số dạng 1900 giả tổng đài.
+Nguồn: bản nháp `drafts/knowledge.md` của nhóm (01/12/2026) và các bài nhóm tìm thêm ngày 02/12/2026. Ngày
+02/12/2026 từng câu được đối chiếu với chữ trong bài nó ghi làm nguồn (ba agent kiểm độc lập, mỗi agent mở lại
+bài). Câu nào bài không nói đã được viết lại theo đúng ý của bài; bảng ở `docs/knowledge-sources.md`.
+
+Không có số điện thoại nào ở đây. Lời khuyên có nguồn là liên hệ "kênh chính thức" của ngân hàng; câu chỉ chỗ tìm
+số ("in trên thẻ hoặc trong ứng dụng ngân hàng") là của Giờ Vàng, vì kẻ lừa từng dùng số dạng 1900 giả tổng đài.
 """
 
 from dataclasses import dataclass
 
 from .schemas import SourceRef, Urgency
 
-STATUS = "Kiro đối chiếu nguồn 02/12/2026, chờ người trong nhóm kiểm"
+STATUS = "Đối chiếu từng câu với bài nguồn ngày 02/12/2026"
 
 
 @dataclass(frozen=True)
@@ -51,10 +53,10 @@ SBV_FORUM = Source(
     "01/12/2026",
 )
 BANK_UNION = Source(
-    "Công đoàn Ngân hàng Việt Nam",
+    "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
     "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
-    "https://www.vietnam.vn/en/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
-    "01/12/2026",
+    "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+    "01/12/2026",  # ngày diễn đàn trong bài; trang không in ngày đăng
 )
 HANOI_POLICE = Source(
     "Công an TP Hà Nội (theo Báo Văn hóa)",
@@ -62,8 +64,10 @@ HANOI_POLICE = Source(
     "https://baovanhoa.vn/tien-la-vao-tai-khoan-dung-voi-tra-theo-so-nguoi-goi-gui-toi.html",
     "30/11/2026",
 )
+# Lời khuyên khóa VNeID là của Công an tỉnh Thái Nguyên; thủ đoạn giả công an bảo "cập nhật VNeID" là cảnh báo của
+# Công an TP Hà Nội, cùng bài.
 THAI_NGUYEN_POLICE = Source(
-    "Công an tỉnh Thái Nguyên (theo Khoa học và Đời sống)",
+    "Công an tỉnh Thái Nguyên, Công an TP Hà Nội (theo Khoa học và Đời sống)",
     "Thủ đoạn giả danh Công an lừa đảo qua VNeID",
     "https://khoahocdoisong.vn/thu-doan-gia-danh-cong-an-lua-dao-qua-vneid-post2149133226.html",
     "",
@@ -107,9 +111,9 @@ BANKING_RECTOR = Source(
 )
 VIETCOMBANK = Source(
     "Vietcombank",
-    "Cảnh báo thủ đoạn mạo danh nhân viên Vietcombank",
-    "https://www.vietcombank.com.vn/en/Trang-thong-tin-dien-tu/Articles/2025/05/21/20250521_canh-bao-thu-doan-mao-danh-nhan-vien-VCB",
-    "21/05/2025",
+    "Tiếp tục cảnh báo thủ đoạn mạo danh nhân viên Vietcombank chào mời mở thẻ tín dụng",
+    "https://www.vietcombank.com.vn/vi-VN/Trang-thong-tin-dien-tu/Articles/2025/05/21/20250521_canh-bao-thu-doan-mao-danh-nhan-vien-VCB",
+    "21/05/2025",  # theo đường link; trang không in ngày
 )
 VOV_FAKE_BILL = Source(
     "Cơ quan công an (theo VOV)",
@@ -125,7 +129,8 @@ MOMO_REPORT = Source(
 )
 MOMO_CHECK_FIRST = Source(
     "MoMo",
-    "MoMo đồng hành cùng các cơ quan chính phủ xây dựng phản xạ Kiểm trước tin sau",
+    "MoMo đồng hành cùng các cơ quan chính phủ xây dựng phản xạ Kiểm trước tin sau: Bước đi chiến lược của trợ thủ "
+    "tài chính chủ động bảo vệ người dùng số",
     "https://www.momo.vn/tin-tuc/thong-cao-bao-chi/momo-cung-chinh-phu-xay-dung-phan-xa-kiem-truoc-8964",
     "",
 )
@@ -155,15 +160,15 @@ CARDS: tuple[Card, ...] = (
     # --- Ngay sau khi bị lừa -------------------------------------------------
     Card(
         "K-01",
-        "Đã lỡ chuyển tiền, đọc mã OTP hay cài ứng dụng lạ thì báo ngay ngân hàng qua số tổng đài in trên thẻ hoặc "
-        "trong ứng dụng ngân hàng, nói rõ thủ đoạn, thời điểm và các giao dịch lạ.",
-        (SBV_FORUM, BANK_UNION),
+        "Đã lỡ chuyển tiền, đọc mã OTP hay cài ứng dụng lạ thì báo ngay ngân hàng qua kênh chính thức (số tổng đài "
+        "in trên thẻ hoặc trong ứng dụng ngân hàng), nói rõ thủ đoạn, thời điểm và các giao dịch lạ.",
+        (SBV_FORUM, BANK_UNION, BANK_PROCEDURE),
         for_checker=True,
     ),
     Card(
         "K-02",
-        "Kẻ lừa có thể vẫn vào được tài khoản của bạn. Bạn yêu cầu ngân hàng tạm ngừng ngân hàng điện tử, rồi ra chi "
-        "nhánh để được hướng dẫn bảo vệ tài khoản.",
+        "Tiền trong tài khoản có thể tiếp tục bị chuyển đi. Bạn có thể tạm dừng giao dịch ngân hàng điện tử và đến "
+        "quầy để được hướng dẫn bảo vệ tài khoản.",
         (SBV_FORUM,),
         code="pause_ebanking",
         title="Tạm dừng ngân hàng điện tử",
@@ -184,16 +189,16 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-05",
-        "Không đưa mật khẩu, mã OTP, mã PIN hay thông tin thẻ cho bất kỳ ai, kể cả người tự xưng nhân viên ngân hàng "
-        "hay công an. Không bấm link lạ, không quét mã QR lạ, không cài ứng dụng không rõ nguồn gốc.",
+        "Không đưa mật khẩu, mã OTP hay thông tin thẻ cho bất kỳ ai, kể cả người tự xưng nhân viên ngân hàng hay "
+        "công an. Không bấm link lạ, không quét mã QR lạ, không cài ứng dụng không rõ nguồn gốc.",
         (HCMC_POLICE_30MIN, VIETCOMBANK, THAI_NGUYEN_POLICE),
         for_checker=True,
     ),
     Card(
         "K-06",
-        "Đã cài ứng dụng lạ hoặc mất điện thoại thì yêu cầu khóa tài khoản định danh VNeID qua ứng dụng VNeID, cổng "
-        "trực tuyến hoặc cơ quan công an, đồng thời báo ngân hàng. Không cài ứng dụng theo hướng dẫn của người lạ, kể "
-        "cả khi họ tự xưng công an và nói cần cập nhật VNeID.",
+        "Mất điện thoại, nghi lộ mật khẩu hay mã OTP, hoặc tài khoản VNeID có dấu hiệu bị người khác chiếm quyền thì "
+        "nhanh chóng đề nghị khóa tài khoản VNeID, đồng thời liên hệ ngân hàng để bảo vệ tài sản. Không cài ứng dụng "
+        "theo hướng dẫn của người lạ, kể cả khi họ tự xưng công an và bảo cập nhật VNeID.",
         (THAI_NGUYEN_POLICE,),
         code="lock_vneid",
         title="Khóa tài khoản định danh VNeID",
@@ -204,14 +209,14 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-07",
-        "Bình tĩnh, nói ngay với người thân để được giúp, đừng âm thầm chịu đựng vì ngại.",
+        "Bình tĩnh, nói ngay với người thân, bạn bè để được giúp. Đừng âm thầm chịu đựng vì sợ bị trách mắng.",
         (BANKING_RECTOR, MPS_NO_PHONE),
         for_checker=True,
     ),
     Card(
         "K-10",
-        "Ứng dụng ngân hàng hoặc ví điện tử cảnh báo tài khoản nhận có dấu hiệu rủi ro thì dừng lại, tuyệt đối không "
-        "chuyển tiền.",
+        "Ứng dụng ngân hàng cảnh báo tài khoản nhận có dấu hiệu lừa đảo thì tuyệt đối không tiếp tục chuyển tiền vào "
+        "tài khoản đó. Ví MoMo cũng hiện cảnh báo trước khi chuyển để bạn dừng lại kiểm tra.",
         (SBV_FORUM, MOMO_CHECK_FIRST, MOMO_VNEXPRESS),
         for_checker=True,
     ),
@@ -219,9 +224,9 @@ CARDS: tuple[Card, ...] = (
     Card(
         "K-21",
         "Nhận được tiền lạ thì giữ nguyên, không rút, không tiêu, không tự chuyển đi. Tự liên hệ ngân hàng qua tổng "
-        "đài, ứng dụng chính thức hoặc tại quầy để được tra soát và hướng dẫn hoàn trả đúng quy trình. Không chuyển "
-        "sang tài khoản khác theo yêu cầu của người lạ, kể cả khi họ tự xưng nhân viên ngân hàng hay nói tài khoản "
-        "gốc bị khóa vì chưa liên kết VNeID.",
+        "đài, ứng dụng chính thức hoặc tại quầy để yêu cầu tra soát, và để ngân hàng xác minh khoản tiền trước khi "
+        "làm bước tiếp theo. Không chuyển sang tài khoản khác theo yêu cầu của người lạ, kể cả khi họ tự xưng nhân "
+        "viên ngân hàng hay nói tài khoản gốc bị khóa vì chưa liên kết VNeID.",
         (HANOI_POLICE,),
         code="keep_unknown_money",
         title="Giữ nguyên khoản tiền lạ đã nhận",
@@ -232,11 +237,12 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-22",
-        "Sau khi bạn trả khoản tiền \"chuyển nhầm\", kẻ lừa có thể giả nhân viên công ty tài chính, nói đó là khoản "
-        "vay và đòi lãi. Đừng trả, hãy báo công an.",
+        # Thủ đoạn theo Cục Cảnh sát hình sự; việc cần làm khi bị đe dọa theo Công an TP Hà Nội.
+        "Kẻ lừa có thể giả công ty tài chính, nói khoản \"chuyển nhầm\" là khoản vay để đòi lãi. Bị đe dọa, ép "
+        "chuyển tiền thì lưu tin nhắn và trình báo công an.",
         (MPS_NINE_SCHEMES, HANOI_POLICE),
         code="ignore_fake_debt",
-        title="Không trả \"lãi\" cho người tự xưng đòi nợ",
+        title="Bị ép trả \"lãi\" thì báo công an",
         when="scam_type is mistaken_transfer",
         urgency=Urgency.LATER,
         for_plan=True,
@@ -247,7 +253,7 @@ CARDS: tuple[Card, ...] = (
         "K-30",
         "Chỉ ngân hàng và công an mới có quyền phong tỏa, điều tra giao dịch lừa đảo. Quảng cáo \"dịch vụ thu hồi "
         "tiền\", \"mở khóa tài khoản\" là bẫy lừa lần hai: không trả tiền cho người lạ hứa lấy lại tiền giúp.",
-        (BANK_PROCEDURE, BANK_UNION, HANOI_POLICE),
+        (BANK_PROCEDURE, BANK_UNION),
         code="beware_recovery_scam",
         title="Cảnh giác \"dịch vụ lấy lại tiền\"",
         when="scam_type is task, investment, romance or recovery_service",
@@ -257,16 +263,16 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-31",
-        "Bị yêu cầu chuyển tiền trước để nhận việc, nhận thưởng, rút tiền hay hoàn tất thủ tục thì dừng lại ngay và rời "
-        "cuộc trò chuyện. Rút được tiền vài lần đầu không chứng minh nơi đó đáng tin.",
+        "Bị yêu cầu chuyển tiền trước để nhận nhiệm vụ, nhận việc hay làm thủ tục thì dừng lại ngay và thoát khỏi cuộc "
+        "trò chuyện. Rút được tiền vài lần đầu không có nghĩa là nơi đó uy tín.",
         (ANTI_FRAUD_EXPERT, MPS_NINE_SCHEMES),
         for_checker=True,
     ),
     Card(
         "K-32",
         "Tin nhắn nhờ chuyển tiền, vay tiền hay mượn tài khoản, kể cả từ người quen: tuyệt đối không làm theo ngay. Gọi "
-        "điện nói chuyện trực tiếp với người đó bằng số đã lưu để kiểm tra, không dùng số hay link trong tin. Trước mọi "
-        "giao dịch bị hối thúc: dừng lại, kiểm chứng, rồi mới làm.",
+        "điện nói chuyện trực tiếp với người đó để kiểm tra, không dùng số hay link do người nhắn đưa. Trước mọi giao "
+        "dịch: dừng lại, kiểm chứng, rồi mới làm.",
         (MPS_NO_PHONE, ANTI_FRAUD_EXPERT),
         code="stop_replying",
         title="Ngừng trả lời người kia",
@@ -279,13 +285,14 @@ CARDS: tuple[Card, ...] = (
     Card(
         "K-40",
         "Các thủ đoạn phổ biến: giả công an, viện kiểm sát, tòa án; giả người thân mượn tiền, kể cả giả giọng, giả mặt "
-        "bằng AI; việc nhẹ lương cao, đầu tư; ứng dụng giả; giả người bán, shipper để chiếm tiền cọc.",
+        "bằng AI; việc nhẹ lương cao, đầu tư; ứng dụng giả; giả shipper; mua bán online rồi chiếm tiền cọc.",
         (HCMC_POLICE_30MIN, MPS_NINE_SCHEMES),
         for_checker=True,
     ),
     Card(
         "K-41",
-        "Người tự xưng nhân viên ngân hàng mời mở thẻ, xin ảnh thẻ, số thẻ, mã OTP, hoặc đòi phí làm thẻ là lừa đảo.",
+        "Kẻ lừa tự nhận là nhân viên ngân hàng, mời mở thẻ rồi xin ảnh thẻ, số in trên thẻ, mã OTP hoặc đòi phí hồ sơ, "
+        "phí phát hành thẻ. Vietcombank khẳng định không yêu cầu khách cung cấp thông tin bảo mật dưới mọi hình thức.",
         (VIETCOMBANK,),
         for_checker=True,
     ),
@@ -304,8 +311,8 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-50",
-        "Ảnh \"chuyển khoản thành công\" làm giả rất dễ. Chỉ tin khi ngân hàng báo tiền đã vào tài khoản; không giao "
-        "hàng hay chuyển lại tiền theo ảnh.",
+        "Kẻ lừa có thể dùng phần mềm làm biên lai chuyển khoản giả. Chỉ tin khi ngân hàng báo tiền đã vào tài khoản "
+        "của bạn, không tin ảnh chụp màn hình chuyển tiền.",
         (VOV_FAKE_BILL,),
         for_checker=True,
     ),
@@ -323,6 +330,12 @@ CARDS: tuple[Card, ...] = (
         (BANK_PROCEDURE,),
     ),
     Card(
+        "K-53",
+        "Càng báo sớm, khả năng phong tỏa càng cao, vì kẻ gian thường rút hoặc tẩu tán tiền ngay sau khi nhận. Thời "
+        "gian cứu giao dịch nhiều khi chỉ tính bằng giờ.",
+        (BANK_PROCEDURE,),
+    ),
+    Card(
         "K-60",
         "Công an TP.HCM: 30 phút đầu khi nghi bị lừa là \"khung giờ vàng\". Cần nhanh chóng khóa thẻ ngân hàng, đổi "
         "mật khẩu, gỡ ứng dụng lạ và báo công an.",
@@ -331,10 +344,10 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-61",
-        "Đổi mật khẩu ứng dụng ngân hàng, ví điện tử và các tài khoản liên quan, sau khi đã báo ngân hàng.",
+        "Đổi mật khẩu các tài khoản ngay, kể cả tài khoản VNeID. Không đưa mật khẩu hay mã OTP cho bất kỳ ai.",
         (HCMC_POLICE_30MIN, THAI_NGUYEN_POLICE),
         code="change_passwords",
-        title="Đổi mật khẩu ngân hàng và ví",
+        title="Đổi mật khẩu các tài khoản",
         when="shared_otp_or_password is yes or installed_unknown_app is yes",
         urgency=Urgency.NOW,
         for_plan=True,
@@ -363,21 +376,23 @@ CARDS: tuple[Card, ...] = (
     ),
 )
 
-# Câu chữ riêng cho kế hoạch: một việc trên màn hình chỉ vài câu (tối đa 35 chữ), cùng ý với mục. K-32 trong kế
-# hoạch là rời cuộc trò chuyện (K-31) mà vẫn giữ tin nhắn (K-04), nên dùng nguồn riêng ở PLAN_SOURCES.
+# Câu chữ riêng cho kế hoạch: một việc trên màn hình chỉ vài câu (tối đa 35 chữ), cùng ý và cùng nguồn với mục. K-32
+# trong kế hoạch là thoát khỏi cuộc trò chuyện (K-31) mà vẫn giữ tin nhắn (K-04), nên dùng nguồn riêng ở PLAN_SOURCES.
 PLAN_TEXT = {
-    "K-06": "Yêu cầu khóa qua ứng dụng VNeID, cổng trực tuyến hoặc tại cơ quan công an. Không cài thêm ứng dụng nào theo "
-            "hướng dẫn của người lạ.",
+    "K-06": "Ứng dụng giả có thể chiếm quyền điều khiển điện thoại. Nhanh chóng đề nghị khóa tài khoản VNeID, đồng thời "
+            "báo ngân hàng. Không cài thêm ứng dụng theo lời người lạ.",
     "K-21": "Không rút, không tiêu, không tự chuyển trả theo lời người gọi đến. Tự liên hệ ngân hàng qua tổng đài hoặc "
-            "tại quầy để được tra soát và hướng dẫn hoàn trả.",
+            "tại quầy để yêu cầu tra soát.",
     "K-30": "Chỉ ngân hàng và công an mới phong tỏa được giao dịch lừa đảo. Người lạ hứa lấy lại tiền giúp là bẫy lừa "
             "lần hai, đừng trả tiền cho họ.",
-    "K-32": "Rời cuộc trò chuyện, không làm theo yêu cầu mới, kể cả khi người kia hứa trả lại tiền. Vẫn giữ nguyên tin "
+    "K-32": "Thoát khỏi cuộc trò chuyện với người kia, không làm theo yêu cầu chuyển tiền nào nữa. Vẫn giữ nguyên tin "
             "nhắn làm chứng cứ.",
     "K-42": "Công an không làm việc qua điện thoại hay mạng xã hội, khi cần sẽ gửi giấy triệu tập. Cần hỏi thì tự đến "
             "trụ sở công an gần nhất.",
 }
-PLAN_SOURCES = {"K-32": (ANTI_FRAUD_EXPERT, BANK_UNION)}
+# Nguồn riêng khi mục làm nguồn cho một việc: chỉ giữ bài nói đúng câu của việc đó. Việc "Không chuyển thêm" (K-31)
+# là lời chuyên gia Dự án Chống lừa đảo; bài VnExpress International chỉ tả thủ đoạn.
+PLAN_SOURCES = {"K-31": (ANTI_FRAUD_EXPERT,), "K-32": (ANTI_FRAUD_EXPERT, BANK_UNION)}
 
 BY_ID: dict[str, Card] = {card.id: card for card in CARDS}
 PLAN_CARDS: tuple[Card, ...] = tuple(card for card in CARDS if card.for_plan)
@@ -389,15 +404,15 @@ def plan_text(card: Card) -> str:
 
 
 def source_refs(card_ids, *, for_plan: bool = False) -> list[SourceRef]:
-    """Nguồn của các mục, bỏ trùng theo link, giữ thứ tự."""
-    seen: dict[str, SourceRef] = {}
+    """Nguồn của các mục, bỏ trùng, giữ thứ tự. Hai người khuyên trong cùng một bài là hai nguồn."""
+    seen: dict[tuple[str, str], SourceRef] = {}
     for card_id in card_ids:
         card = BY_ID.get(card_id)
         if card is None:
             continue
         sources = PLAN_SOURCES.get(card_id, card.sources) if for_plan else card.sources
         for source in sources:
-            seen.setdefault(source.url, source.ref())
+            seen.setdefault((source.url, source.org), source.ref())
     return list(seen.values())
 
 

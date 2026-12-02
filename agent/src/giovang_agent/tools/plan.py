@@ -49,15 +49,17 @@ CORE_TASKS: tuple[CoreTask, ...] = (
     CoreTask(
         code="stop_transfers",
         title="Không chuyển thêm bất kỳ khoản nào",
-        detail="Dù người kia hứa hoàn tiền hay đòi thêm bất kỳ khoản nào, với bất kỳ lý do gì.",
+        detail="Dù đã chuyển bao nhiêu, thấy dấu hiệu lừa đảo thì dừng lại ngay. Bị bảo chuyển thêm để \"rút lại "
+        "tiền\" hay \"làm thủ tục\" cũng không làm.",
         urgency=Urgency.NOW,
         cards=("K-31",),
     ),
     CoreTask(
         code="call_bank_hotline",
         title="Gọi tổng đài {bank}",
-        detail="Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. Nói rõ "
-        "thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng.",
+        # "Số in trên thẻ hoặc trong ứng dụng" là câu chỉ chỗ tìm số của Giờ Vàng; nguồn nói "kênh chính thức".
+        detail="Báo bị lừa đảo, đề nghị khóa thẻ, tra soát và tạm khóa các giao dịch đã chuyển. Nói rõ thủ đoạn, "
+        "thời điểm và các giao dịch lạ. Dùng số tổng đài chính thức in trên thẻ hoặc trong ứng dụng ngân hàng.",
         urgency=Urgency.NOW,
         per_bank=True,
         cards=("K-01", "K-60"),
@@ -65,7 +67,7 @@ CORE_TASKS: tuple[CoreTask, ...] = (
     CoreTask(
         code="keep_evidence",
         title="Giữ nguyên tin nhắn và biên lai, không xóa",
-        detail="Tin nhắn, số tài khoản đã nhận tiền, biên lai, số điện thoại và đường link của kẻ lừa đều là chứng cứ.",
+        detail="Tin nhắn, số tài khoản đã nhận tiền, biên lai và số điện thoại của kẻ lừa đều là chứng cứ.",
         urgency=Urgency.NOW,
         cards=("K-04",),
     ),
@@ -82,8 +84,8 @@ CORE_TASKS: tuple[CoreTask, ...] = (
 CHECK_REAL_BALANCE = CoreTask(
     code="check_real_balance",
     title="Kiểm tra số dư trong ứng dụng ngân hàng",
-    detail="Ảnh biên lai người khác gửi có thể là giả. Chỉ tin số dư và lịch sử giao dịch trong ứng dụng ngân hàng "
-    "của bạn, và đừng chuyển thêm tiền theo ảnh đó.",
+    detail="Ảnh biên lai người khác gửi có thể là giả. Chỉ tin khi ngân hàng báo tiền đã vào tài khoản của bạn, "
+    "không tin ảnh chụp màn hình chuyển tiền.",
     urgency=Urgency.NOW,
     cards=("K-50",),
 )
