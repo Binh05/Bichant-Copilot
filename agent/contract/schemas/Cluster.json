@@ -192,7 +192,7 @@
       "items": {
         "$ref": "#/$defs/ClusterCase"
       },
-      "maxItems": 500,
+      "maxItems": 5000,
       "minItems": 1,
       "title": "Cases",
       "type": "array"
@@ -201,7 +201,7 @@
       "items": {
         "$ref": "#/$defs/ClusterLink"
       },
-      "maxItems": 200,
+      "maxItems": 5000,
       "title": "Links",
       "type": "array"
     }

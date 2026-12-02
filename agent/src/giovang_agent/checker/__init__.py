@@ -13,7 +13,7 @@ from ..llm import Budget, LLMClient, LLMError, content, structured_call
 from ..reader import CaseImage
 from ..reader import prepare_image
 from ..schemas import MessageVerdict, RiskLevel, ScamCategory, ScamVerdict
-from ..policy import require_clean
+from ..policy import spelling_errors
 from ..tools import match_rules, sanitize_text
 
 MAX_MESSAGE_CHARS = 4000
@@ -68,12 +68,6 @@ _FALLBACK_ADVICE = {
 }
 
 
-def _parse_verdict(raw: object) -> MessageVerdict:
-    verdict = MessageVerdict.model_validate(raw)
-    require_clean([verdict.advice])
-    return verdict
-
-
 def _max(a: RiskLevel, b: RiskLevel) -> RiskLevel:
     return a if _ORDER[a] >= _ORDER[b] else b
 
@@ -115,7 +109,6 @@ def check_message(
                 system=content.system(CHECKER_SYSTEM, content.cache_point()),
                 messages=[content.user(*parts)],
                 schema=MessageVerdict,
-                parse=_parse_verdict,
                 tool_name=CHECKER_TOOL,
                 tool_description="Submit the verdict for the message.",
                 max_tokens=1500 if image is not None else 700,
@@ -145,7 +138,7 @@ def check_message(
             categories = [c for c in categories if c is not ScamCategory.OTHER]
         signals = list(verdict.signals)
         advice = sanitize_text(verdict.advice) or _FALLBACK_ADVICE[risk]
-        if risk != verdict.risk:
+        if risk != verdict.risk or spelling_errors(advice):
             advice = _FALLBACK_ADVICE[risk]  # lời khuyên của model viết cho mức thấp hơn
         source = "rules+model" if hits else "model"
         mistaken = verdict.about_mistaken_transfer or ScamCategory.REFUND_OTHER_ACCOUNT in categories

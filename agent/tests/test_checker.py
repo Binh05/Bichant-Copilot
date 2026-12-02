@@ -88,3 +88,10 @@ def test_image_floor_runs_on_copied_text(budget):
 def test_empty_input_is_rejected():
     with pytest.raises(ValueError):
         check_message(None, text="   ")
+
+
+
+def test_misspelled_advice_keeps_model_risk(budget):
+    fake = FakeClient(verdict("high", categories=["prize"], advice="Đây là tin lừa, giá trị lớn nhãt."))
+    v = check(fake, budget, text="Chúc mừng bạn trúng iPhone, bấm link để nhận")
+    assert v.risk == RiskLevel.HIGH and v.source == "model" and "nhãt" not in v.advice and fake.calls == 1

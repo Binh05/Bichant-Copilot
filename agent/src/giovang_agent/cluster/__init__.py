@@ -7,6 +7,7 @@ trước khi gửi (`approved` do B đặt).
 """
 
 import json
+import re
 from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Annotated
@@ -150,6 +151,30 @@ def _requests(cluster: Cluster, draft: ClusterDraft, facts: ClusterFacts) -> lis
     return requests
 
 
+def identifier_key(kind: str, value: str) -> tuple[str, str]:
+    """Khóa so khớp của một định danh. Giá trị gốc vẫn được giữ để hiển thị.
+
+    - Số điện thoại: chỉ chữ số, +84/84 thành 0. Số tài khoản: chỉ chữ số.
+    - Link: bỏ http(s)://, www., dấu / cuối; tên miền chữ thường, đường dẫn giữ nguyên hoa thường.
+    - Tài khoản mạng xã hội: bỏ @ đầu, chữ thường.
+    Số ví điện tử trùng số điện thoại được coi là cùng định danh (khóa loại "phone").
+    """
+    v = value.strip()
+    if kind in ("phone", "account"):
+        digits = "".join(ch for ch in v if ch.isdigit())
+        if v.startswith("+84") or (kind == "phone" and digits.startswith("84") and len(digits) == 11):
+            digits = "0" + digits[2:]
+        if kind == "account" and len(digits) == 10 and digits.startswith("0") and digits[1] in "35789":
+            return ("phone", digits)  # ví điện tử dùng số điện thoại làm số tài khoản
+        return (kind, digits)
+    if kind == "link":
+        v = re.sub(r"^https?://", "", v, flags=re.IGNORECASE)
+        v = re.sub(r"^www\.", "", v, flags=re.IGNORECASE).rstrip("/")
+        host, _, path = v.partition("/")
+        return ("link", host.lower() + ("/" + path if path else ""))
+    return (kind, v.lstrip("@").lower())
+
+
 def group_cases(cases: list[dict], *, min_size: int = 2) -> list[Cluster]:
     """Gom cụm tham chiếu (F-11): hai vụ cùng cụm khi chung một tài khoản nhận, số điện thoại, link hay tài khoản
     mạng xã hội, kể cả bắc cầu qua vụ khác. B có thể dùng hàm này hoặc tự làm trên đồ thị.
@@ -166,13 +191,22 @@ def group_cases(cases: list[dict], *, min_size: int = 2) -> list[Cluster]:
         return x
 
     owners: dict[tuple[str, str], list[str]] = defaultdict(list)
-    banks: dict[str, str] = {}
+    shown: dict[tuple[str, str], str] = {}  # giá trị gốc để hiển thị và gửi ngân hàng
+    banks: dict[str, set[str]] = defaultdict(set)
+    account_keys: set[tuple[str, str]] = set()  # khóa từng là số tài khoản nhận (kể cả số ví trùng số điện thoại)
     for c in cases:
-        keys = {("account", t["account"]) for t in c["transfers"] if t.get("account")}
-        keys |= {(k["kind"], k["value"].strip().lower()) for k in c["contacts"]}
+        raw = [("account", t["account"]) for t in c["transfers"] if t.get("account")]
+        raw += [(k["kind"], k["value"]) for k in c["contacts"] if k.get("value")]
+        keys = set()
+        for kind, value in raw:
+            key = identifier_key(kind, value)
+            keys.add(key)
+            shown.setdefault(key, value.strip())
+            if kind == "account":
+                account_keys.add(key)
         for t in c["transfers"]:
             if t.get("account") and t.get("bank"):
-                banks[t["account"]] = t["bank"]
+                banks[identifier_key("account", t["account"])[1]].add(t["bank"])
         for key in keys:
             owners[key].append(c["case_id"])
     for ids in owners.values():
@@ -187,12 +221,16 @@ def group_cases(cases: list[dict], *, min_size: int = 2) -> list[Cluster]:
         if len(members) < min_size:
             continue
         member_ids = {c["case_id"] for c in members}
-        links = [
-            ClusterLink(kind=ContactKind(kind), value=value, case_ids=sorted(set(ids)),
-                        bank=Bank(banks[value]) if kind == "account" and value in banks else None)
-            for (kind, value), ids in sorted(owners.items())
-            if set(ids) & member_ids  # mọi định danh của các vụ trong cụm, kể cả chỉ một vụ dùng
-        ]
+        links = []
+        for (kind, key), ids in sorted(owners.items(), key=lambda kv: (-len(set(kv[1])), kv[0])):
+            if not set(ids) & member_ids:
+                continue
+            is_account = (kind, key) in account_keys
+            account_banks = sorted(banks.get(key, ())) if is_account else []
+            shown_kind = ContactKind.ACCOUNT if is_account else ContactKind(kind)
+            for bank in account_banks or [None]:  # cùng số ở hai ngân hàng: mỗi ngân hàng một dòng
+                links.append(ClusterLink(kind=shown_kind, value=shown[(kind, key)], case_ids=sorted(set(ids)),
+                                         bank=Bank(bank) if bank else None))
         cluster_cases = [
             ClusterCase(
                 case_id=c["case_id"],

@@ -102,3 +102,41 @@ def test_each_receiving_account_goes_to_its_own_bank(data):
         assert link in request.identifiers
     shared = next(link for link in phishing.links if link.kind.value == "link")
     assert all(shared in r.identifiers for r in summary.requests)
+
+
+
+def _case(cid, transfers=(), contacts=()):
+    return {"case_id": cid, "reported_at": "2026-11-29T15:00:00+07:00", "last_transfer_at": None,
+            "transfers": [{"amount_vnd": 1_000_000, "account": a, "bank": b} for a, b in transfers],
+            "contacts": [{"kind": k, "value": v} for k, v in contacts]}
+
+
+def test_identifiers_are_normalized_by_kind():
+    cases = [
+        _case("a", contacts=[("phone", "+84 912 345 678"), ("link", "https://www.Lua-Dao.example/Ab/")]),
+        _case("b", contacts=[("phone", "0912345678")]),
+        _case("c", contacts=[("link", "lua-dao.example/Ab"), ("handle", "@CSKH_01")]),
+        _case("d", contacts=[("handle", "cskh_01"), ("link", "bit.ly/AbC12")]),
+        _case("e", contacts=[("link", "bit.ly/abc12")]),
+        _case("f", transfers=[("0912345678", "MOMO")]),
+    ]
+    groups = sorted(sorted(c.case_id for c in cl.cases) for cl in group_cases(cases))
+    assert groups == [["a", "b", "c", "d", "f"]]  # e: đường dẫn khác hoa thường là link khác
+    links = {l.value for l in group_cases(cases)[0].links}
+    assert "+84 912 345 678" in links or "0912345678" in links
+
+
+def test_same_account_number_at_two_banks_reaches_both():
+    cases = [_case("a", transfers=[("0123456789", "MBB")]), _case("b", transfers=[("0123456789", "VPB")])]
+    cl = group_cases(cases)[0]
+    summary, _ = summarize_cluster(None, cl, now=datetime.fromisoformat("2026-11-29T17:00:00+07:00"))
+    assert sorted(r.to_bank.value for r in summary.requests) == ["MBB", "VPB"]
+
+
+def test_large_cluster_does_not_break_grouping():
+    cases = [_case(f"c{i}", transfers=[(f"01{i:08d}", "ACB")], contacts=[("phone", "0900000001"), ("link", f"x{i}.example")])
+             for i in range(400)]
+    cases.append(_case("solo-1", contacts=[("phone", "0900000002")]))
+    cases.append(_case("solo-2", contacts=[("phone", "0900000002")]))
+    sizes = sorted(len(cl.cases) for cl in group_cases(cases))
+    assert sizes == [2, 400]

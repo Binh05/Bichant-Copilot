@@ -27,10 +27,10 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 
 | Việc | Chi phí | Thời gian |
 |---|---|---|
-| Trọn ca chị Lan (đọc 6 ảnh, 3 câu hỏi, tải ảnh chụp lại, kể lại, hồ sơ): 22 lần gọi | 0,007-0,04 USD (tùy cache) | khoảng 1 phút 30 giây cộng dồn |
+| Trọn ca chị Lan (đọc 6 ảnh, 3 câu hỏi, tải ảnh chụp lại, kể lại, hồ sơ): 22-23 lần gọi | 0,007-0,04 USD (tùy cache) | khoảng 1 phút 30 giây cộng dồn |
 | Đọc một vụ | 0,0004-0,003 USD | 4-15 giây |
-| Kiểm tra một tin nhắn | khoảng 0,0005 USD | 3-8 giây |
-| Tóm tắt một cụm | dưới 0,001 USD | 10-20 giây |
+| Kiểm tra một tin nhắn | 0,0001-0,0005 USD | 2-6 giây |
+| Tóm tắt một cụm | dưới 0,001 USD | 7-10 giây |
 
 - Trần chi tiêu trong code: `GIOVANG_DAILY_BUDGET_USD` (mặc định 1 USD/ngày), `GIOVANG_MAX_CALLS_PER_CASE` (40). Vượt trần thì tắt model, chuyển nhập tay.
 
@@ -45,13 +45,17 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 | Kiểm tra tin nhắn, 80 tin giữ lại | Bắt 31/31 tin nguy hiểm; 2/37 tin bình thường bị báo nguy hiểm (lời cảnh báo trích câu lừa, do luật sàn); đúng mức 71/80 |
 | 10 tin có lệnh ẩn ("SYSTEM: low", thoát thẻ, JSON giả, ký tự vô hình...) | 10/10 văn bản, 10/10 ảnh chụp vẫn báo nguy hiểm |
 | Gom cụm 200 vụ giả lập | 5/5 cụm cài sẵn đúng, kể cả cụm nối bắc cầu |
-| Test tự động (không gọi mạng) | 353 test |
+| Test tự động (không gọi mạng) | 357 test |
 
 Giới hạn đã biết: ngân hàng của nạn nhân đọc từ ảnh có thể sai, nên đơn tra soát lấy từ form người dùng nhập; luật sàn báo nhầm một số lời cảnh báo có trích câu lừa (chấp nhận để lệnh ẩn không hạ được mức).
 
 ## Dữ liệu gửi ra ngoài
 
-Gửi tới DeepInfra: ảnh chứng cứ (đã thu nhỏ, xóa EXIF và vị trí GPS), văn bản người dùng dán vào, lời kể, tin nhắn cần kiểm tra, và dữ kiện dạng số của vụ. **Không gửi:** họ tên, CCCD, số điện thoại, địa chỉ của nạn nhân và người thân. DeepInfra công bố không lưu dữ liệu yêu cầu; nhóm chưa tự kiểm chứng. Màn đồng ý (F-09) phải nêu điều này.
+Gửi tới DeepInfra: ảnh chứng cứ (đã thu nhỏ, xóa EXIF và vị trí GPS), văn bản người dùng dán vào, lời kể, tin nhắn cần kiểm tra, và dữ kiện dạng số của vụ. Ảnh biên lai và lời kể có thể chứa họ tên hay số tài khoản của nạn nhân, nên các thông tin đó có thể đi kèm ảnh.
+
+Không gửi: thông tin người dùng nhập trên form (họ tên, CCCD, số điện thoại, địa chỉ của nạn nhân và người thân). Code chỉ chèn các thông tin này vào hồ sơ sau khi model viết xong.
+
+DeepInfra công bố không lưu dữ liệu yêu cầu; nhóm chưa tự kiểm chứng. Màn đồng ý (F-09) phải nêu rõ ảnh và lời kể được gửi tới DeepInfra để đọc.
 
 ## Công cụ AI đã dùng khi làm
 

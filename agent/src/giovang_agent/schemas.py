@@ -830,8 +830,8 @@ class Cluster(BaseModel):
     """Đầu vào của `summarize_cluster`. B gom cụm trên đồ thị rồi dựng khối này."""
 
     cluster_id: EntityId
-    cases: list[ClusterCase] = Field(min_length=1, max_length=500)
-    links: list[ClusterLink] = Field(default_factory=list, max_length=200)
+    cases: list[ClusterCase] = Field(min_length=1, max_length=5000)
+    links: list[ClusterLink] = Field(default_factory=list, max_length=5000)
 
 
 class ClusterFacts(BaseModel):
