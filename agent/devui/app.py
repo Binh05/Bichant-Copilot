@@ -295,17 +295,18 @@ def question_box(q, tx):
         st.markdown(f"❓ **{q.text}**")
         st.caption(q.reason)
         if q.field == "role":
+            # Một nút là xong thẻ: trả lời câu hỏi và xác nhận khoản tiền cùng lúc.
+            yes, no = (("Có, mình chuyển cho kẻ lừa", "Không, giao dịch khác") if tx.direction.value == Direction.OUT
+                       else ("Có, do kẻ lừa chuyển vào", "Không, tiền khác"))
             c1, c2, c3 = st.columns(3)
-            if c1.button("Có, tiền bị lừa", key=f"qy-{q.id}"):
-                replace_tx(set_field(tx, "role", counted_role(tx)))
-                run({"type": "question_answered", "question_id": q.id})
-                st.rerun()
-            if c2.button("Không liên quan", key=f"qn-{q.id}"):
-                replace_tx(set_field(tx, "role", TxRole.UNRELATED))
-                run({"type": "question_answered", "question_id": q.id})
-                st.rerun()
-            if c3.button("Bỏ qua", key=f"qs-{q.id}"):
-                run({"type": "question_answered", "question_id": q.id, "skipped": True})
+            for col, label, counted in ((c1, yes, True), (c2, no, False)):
+                if col.button(label, key=f"q{int(counted)}-{q.id}", type="primary" if counted else "secondary"):
+                    replace_tx(set_field(tx, "role", counted_role(tx) if counted else TxRole.UNRELATED))
+                    run({"type": "question_answered", "question_id": q.id}, use_model=False)
+                    confirm(next(t for t in ss.state.transactions if t.id == tx.id), counted=counted)
+                    st.rerun()
+            if c3.button("Mình không biết", key=f"qs-{q.id}"):
+                run({"type": "question_answered", "question_id": q.id, "skipped": True}, use_model=False)
                 st.rerun()
             return
         value = field_box(q.field, getattr(tx, q.field).value, f"qv-{q.id}") if q.field in LABEL else ""
@@ -342,8 +343,10 @@ def tx_card(tx):
             for eid in tx.source_image_ids:
                 if eid in ss.images:
                     st.image(ss.images[eid].data, caption=eid, width=260)
-        for q in [q for q in ss.state.questions if tx.id in q.transaction_ids and not q.answered and not q.skipped]:
-            question_box(q, tx)
+        pending = [q for q in ss.state.questions if tx.id in q.transaction_ids and not q.answered and not q.skipped]
+        if pending:
+            question_box(pending[0], tx)  # trả lời xong câu hỏi mới hiện nút xác nhận, để chỉ có một việc mỗi lúc
+            return
         if done:
             st.caption("Bạn đã xác nhận " + ("khoản này tính vào thiệt hại." if tx.role.value in COUNTED_ROLES
                                             else "khoản này không tính."))
