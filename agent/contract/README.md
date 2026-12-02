@@ -58,6 +58,8 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 | `tools.compute_damage`, `tools.build_timeline`, `tools.case_urgency` | Màn tổng quan và hàng đợi |
 | `llm.default_client()` | Tạo client một lần khi khởi động, dùng chung |
 
+**Vụ chỉ có ảnh tin nhắn, chưa có giao dịch** (người dùng có thể chưa chuyển tiền): khi `transactions` rỗng và có `Evidence.doc_type == "chat"`, C hiện lời nhắc "nếu chưa chuyển tiền thì đừng chuyển" và nút gọi `check_message(image=...)` trên chính ảnh đó. Giao diện thử (`devui`) làm mẫu cách này.
+
 **Lưu ý khi gọi `advance`:**
 - `evidence_uploaded`: truyền `images`/`texts` của **cả vụ** (ảnh cũ và mới), không chỉ ảnh mới. Bộ đọc đọc lại cả vụ để biết ảnh mới thuộc giao dịch nào, nên không đếm trùng.
 - `narrative_submitted`: truyền `narrative_text` (lời kể gốc). Agent không lưu lời kể, chỉ lưu `NarrativeFacts`.

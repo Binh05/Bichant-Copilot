@@ -34,6 +34,7 @@ from giovang_agent.schemas import (  # noqa: E402
     Bank,
     CaseState,
     Direction,
+    DocType,
     DoubtReason,
     Evidence,
     Filing,
@@ -87,7 +88,7 @@ def budget():
 
 ss = st.session_state
 for key, value in {"state": None, "images": {}, "texts": [], "log": [], "sample": False, "start": None,
-                   "screen": "now", "approved": set(), "summaries": {}, "docs": None, "editing": None}.items():
+                   "screen": "now", "approved": set(), "chat_verdicts": {}, "summaries": {}, "docs": None, "editing": None}.items():
     ss.setdefault(key, value)
 
 
@@ -409,7 +410,18 @@ def screen_case():
             st.write(f"• {message}")
     for message in dict.fromkeys(m for m in ss.log if "bill giả" in m or "giống hệt" in m or "không giống" in m):
         st.warning(message)
-    if not in_case:
+    chats = [e.id for e in state.evidence if e.doc_type == DocType.CHAT and e.id in ss.images]
+    if not in_case and chats:
+        st.info("Ảnh của bạn là tin nhắn, chưa có giao dịch chuyển tiền nào. Nếu bạn **chưa chuyển tiền**, đừng chuyển "
+                "gì thêm cho tới khi kiểm tra xong. Nếu đã chuyển, bạn gửi thêm ảnh biên lai hoặc tin báo của ngân hàng.")
+        verdict = ss.chat_verdicts.get(chats[-1])
+        if verdict is None and st.button("Kiểm tra tin nhắn này có phải lừa đảo không", type="primary"):
+            with st.spinner("Đang kiểm tra..."):
+                verdict = ss.chat_verdicts[chats[-1]] = check_message(client(), image=ss.images[chats[-1]],
+                                                                      budget=budget())
+        if verdict is not None:
+            show_verdict(verdict)
+    elif not in_case:
         st.info("Mình chưa thấy giao dịch nào trong ảnh. Bạn gửi thêm ảnh biên lai hoặc dán tin nhắn ngân hàng.")
     provisional = compute_damage(state.transactions, confirmed_only=False)
     done = sum(all(getattr(t, n).confirmed for n in ("direction", "amount_vnd", "role")) for t in in_case)
@@ -523,16 +535,20 @@ def screen_check():
             if image is not None else None
         with st.spinner("Đang kiểm tra..."):
             v = check_message(client(), text=text or None, image=img, budget=budget())
-        {RiskLevel.HIGH: st.error, RiskLevel.MEDIUM: st.warning, RiskLevel.LOW: st.success}[v.risk](
-            f"**{RISK_TEXT[v.risk]}**" + (f": {', '.join(CATEGORY_TEXT.get(c.value, c.value) for c in v.categories)}"
-                                          if v.categories else ""))
-        st.write(v.advice)
-        if v.guidance:
-            st.markdown("**Nếu bạn nhận được tiền \"chuyển nhầm\":**")
-            for step in v.guidance:
-                st.markdown(f"- {step}")
-        if dev:
-            st.json(v.model_dump(mode="json"))
+        show_verdict(v)
+
+
+def show_verdict(v) -> None:
+    {RiskLevel.HIGH: st.error, RiskLevel.MEDIUM: st.warning, RiskLevel.LOW: st.success}[v.risk](
+        f"**{RISK_TEXT[v.risk]}**" + (f": {', '.join(CATEGORY_TEXT.get(c.value, c.value) for c in v.categories)}"
+                                      if v.categories else ""))
+    st.write(v.advice)
+    if v.guidance:
+        st.markdown("**Nếu bạn nhận được tiền \"chuyển nhầm\":**")
+        for step in v.guidance:
+            st.markdown(f"- {step}")
+    if dev:
+        st.json(v.model_dump(mode="json"))
 
 
 # ---------------------------------------------------------------------------

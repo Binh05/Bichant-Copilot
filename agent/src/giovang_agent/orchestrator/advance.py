@@ -21,6 +21,7 @@ from ..schemas import (
     MAX_IMAGES_PER_CASE,
     Confidence,
     Direction,
+    DocType,
     DoubtReason,
     Extracted,
     AgentEvent,
@@ -260,7 +261,10 @@ def _read_evidence(
     if filled:
         message += f", bổ sung {filled} giao dịch đã có"
     if not added and not filled:
-        message = "Ảnh vừa tải không giống biên lai, sao kê hay tin nhắn chuyển tiền"
+        if any(e.doc_type is DocType.CHAT for e in state.evidence if e.id in new_ids):
+            message = "Đã lưu ảnh tin nhắn làm chứng cứ. Ảnh này không có giao dịch chuyển tiền"
+        else:
+            message = "Ảnh vừa tải không giống biên lai, sao kê hay tin nhắn chuyển tiền"
     log(AgentEventKind.TOOL_RESULT, message, "read_case")
     claims = [tx for tx in state.transactions[-added:] if added and any(
         d.reason is DoubtReason.CLAIMED_RECEIPT for d in tx.reader_doubts)]
