@@ -11,7 +11,7 @@ from pathlib import Path
 
 DEFAULT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"  # agent/.env
 
-DEFAULT_MODEL = "deepseek-v4.1-flash"
+DEFAULT_MODEL = "gpt-6.1-terra"  # OpenAI, suy luận medium; DeepSeek vẫn dùng được qua GIOVANG_*_MODEL
 ENV_READER_MODEL = "GIOVANG_READER_MODEL"
 ENV_AGENT_MODEL = "GIOVANG_AGENT_MODEL"
 ENV_CHECKER_MODEL = "GIOVANG_CHECKER_MODEL"

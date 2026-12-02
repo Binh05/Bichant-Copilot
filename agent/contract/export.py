@@ -77,7 +77,8 @@ USER_TYPED_REF = "FT26333144803"
 
 
 def _user_answers_missing_ref(tx: s.Transaction) -> s.Transaction:
-    if tx.transaction_ref.value is not None:
+    # Chỉ khoản 5 triệu bị cắt mã (agent hỏi đúng khoản này); khoản nhận lại và dòng sao kê giữ nguyên.
+    if tx.transaction_ref.value is not None or tx.direction.value != s.Direction.OUT or tx.amount_vnd.value != 5_000_000:
         return tx
     typed = s.Extracted[s.TransactionRef](value=USER_TYPED_REF, confidence="high", source_image_id=None, edited_by_user=True)
     return tx.model_copy(update={"transaction_ref": typed})

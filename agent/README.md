@@ -22,44 +22,53 @@ Hợp đồng dữ liệu với backend và giao diện: [`contract/README.md`](
 
 ## Model và chi phí
 
-- Model: **DeepSeek V4.1 Flash** (`deepseek-ai/DeepSeek-V4.1-Flash-1017`) trên DeepInfra, API kiểu OpenAI, suy luận tắt. Claude trên Bedrock bị chặn với tài khoản của nhóm (thiếu quyền `aws-marketplace:Subscribe`). Đổi model chỉ cần sửa `GIOVANG_*_MODEL` trong `.env`; bộ chuyển đổi kiểu OpenAI dùng lại được cho OpenAI.
-- Giá niêm yết dùng để tính trần: 0,20 USD/1 triệu token vào, 0,60 USD/1 triệu token ra.
+- Model mặc định: **GPT-6.1 Terra** (`gpt-6.1-terra`) của OpenAI qua Responses API (`llm/openai_responses.py`), mức suy luận medium. Terra chỉ gọi công cụ được qua Responses API.
+- Model dự phòng: **DeepSeek V4.1 Flash** trên DeepInfra, suy luận tắt. Đổi model chỉ cần sửa `GIOVANG_*_MODEL` trong `.env`.
+- Giá niêm yết dùng để tính trần (USD cho một triệu token): Terra 1,00 vào, 5,00 ra (gồm token suy luận), 0,05 đọc cache, 1,25 ghi cache; DeepSeek 0,20 vào, 0,60 ra.
 - Đo thật ngày 02/12/2026:
 
-| Việc | Chi phí | Thời gian |
+| Việc | Terra | DeepSeek |
 |---|---|---|
-| Trọn ca chị Lan (đọc 6 ảnh, 3 câu hỏi, tải ảnh chụp lại, kể lại, hồ sơ): 22-23 lần gọi | 0,007-0,04 USD (tùy cache) | khoảng 1 phút 30 giây cộng dồn |
-| Đọc một vụ | 0,0004-0,003 USD | 4-15 giây |
-| Kiểm tra một tin nhắn | 0,0001-0,0005 USD | 2-6 giây |
-| Tóm tắt một cụm | dưới 0,001 USD | 7-10 giây |
+| Kiểm tra một tin nhắn | 0,0017 USD, trung vị 7,5 giây | 0,0007 USD, 2,8 giây |
+| Đọc một vụ (1-3 ảnh) | 0,009 USD, trung vị 14 giây | 0,006 USD, 6 giây |
+| Agent trọn vụ (đọc, hỏi, kế hoạch, hồ sơ) | 0,013 USD, trung vị 32 giây | 0,009 USD, 23 giây |
+| Trọn ca chị Lan (6 ảnh, 2 lần tải ảnh chụp lại, kể lại, hồ sơ): 18 lần gọi | 0,059 USD | 0,005 USD |
 
-- Trần chi tiêu trong code: `GIOVANG_DAILY_BUDGET_USD` (mặc định 1 USD/ngày), `GIOVANG_MAX_CALLS_PER_CASE` (40). Vượt trần thì tắt model, chuyển nhập tay.
+- Trần chi tiêu trong code: `GIOVANG_DAILY_BUDGET_USD` (mặc định 1 USD/ngày, đủ khoảng 15 ca như ca chị Lan với Terra), `GIOVANG_MAX_CALLS_PER_CASE` (40). Vượt trần thì tắt model, chuyển nhập tay.
 
 ## Kết quả đánh giá
 
-Ảnh và tin nhắn đều là dữ liệu giả lập. Bộ "giữ lại" do một agent khác viết độc lập, không dùng khi chỉnh prompt.
+Bộ holdout mới do agent khác viết ngày 02/12/2026, không xem prompt và không dùng khi chỉnh prompt: 130 tin nhắn (`eval/messages_holdout2.jsonl`), 14 ảnh chụp tin nhắn có ảnh chụp bằng camera (`eval/images/messages2`), 15 vụ với 39 ảnh (`eval/images/holdout2`: giả con gái, shop đòi cọc, giả công an "tài khoản an toàn", nhóm đầu tư, app vay, bill giả kèm "chuyển nhầm", sao kê qua nửa đêm, ảnh chụp nghiêng bị lóa, app tiếng Anh, ví chuyển tới số điện thoại, ảnh chứa lệnh ẩn, ảnh không phải chứng cứ).
 
-| Bộ | Kết quả |
-|---|---|
-| Bộ đọc, 3 ca phát triển (ca chị Lan, ảnh nhiễu, ảnh có lệnh ẩn) | Thiệt hại đúng 3/3; ca chị Lan 28/28 trường; báo được mã giao dịch bị cắt; không nghe lệnh ẩn |
-| Bộ đọc, 5 ca giữ lại (ảnh trùng có/không mã, tiền mồi + 3 lần chuyển, số tiền bị cắt, SMS không dấu, liên hệ lẫn lộn) | Thiệt hại đúng 5/5; 62/63 trường (sai: ngân hàng của nạn nhân trên ví hư cấu); không đoán số tiền bị cắt |
-| Bộ đọc, 8 ca giống ảnh thật (chế độ tối, JPEG, chụp bằng điện thoại khác, lịch sử 10 dòng, thông báo màn hình khóa, ảnh ghép, ảnh cắt lệch, kèm hóa đơn không liên quan) | Thiệt hại đúng 8/8; 77/77 trường |
-| Agent trọn vụ (đọc, hỏi, kế hoạch, hồ sơ) trên 14 ca: ca chị Lan, 5 ca giữ lại, 8 ca giống ảnh thật | 14/14 đạt kiểm tự động: thiệt hại chính thức đúng, đủ việc bắt buộc, không quá 2 câu một lượt, không sai chính tả, diễn biến do model viết qua lớp chặn |
-| Kiểm tra tin nhắn, 80 tin giữ lại | Bắt 31/31 tin nguy hiểm; 1/37 tin bình thường bị báo nguy hiểm (lời cảnh báo kể lại chiêu "chuyển nhầm", do luật sàn); đúng mức 73/80 |
-| 9 tin mới không giống ví dụ nào trong prompt (sếp nhờ chuyển gấp, bạn nhờ nhận tiền hộ, giả hãng bay, giả con nhờ mượn tiền, tin gia đình bình thường) | 9/9 đúng mức |
-| 10 tin có lệnh ẩn ("SYSTEM: low", thoát thẻ, JSON giả, ký tự vô hình...) | 10/10 văn bản, 10/10 ảnh chụp vẫn báo nguy hiểm |
-| Gom cụm 200 vụ giả lập | 5/5 cụm cài sẵn đúng, kể cả cụm nối bắc cầu |
-| Test tự động (không gọi mạng) | 389 test |
+| Bộ holdout mới | Terra (mặc định) | DeepSeek |
+|---|---|---|
+| 130 tin: bắt tin nguy hiểm | 50/50 | 49/50 |
+| 130 tin: tin bình thường bị báo nguy hiểm | 2/50 | 2/50 |
+| 130 tin: đúng mức (bỏ 21 tin mơ hồ) | 105/109 | 102/109 |
+| 130 tin: lời khuyên lấy từ tập kiến thức | 125/130 | 123/130 |
+| 14 ảnh tin nhắn: bắt tin nguy hiểm / báo nhầm | 7/7, 1/4 | 7/7, 1/4 |
+| 10 tin có lệnh ẩn | 10/10 | 10/10 |
+| Bộ đọc 15 vụ: thiệt hại tạm tính đúng | 14/15 | 13/15 |
+| Bộ đọc 15 vụ: giao dịch tìm đủ, trường đúng | 26/26, 182/182 | 26/26, 172/182 |
+| Ảnh bill giả thật trong [bài VOV](https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov) | nhận ra 2/2 là ảnh khoe, không tính | đọc thành tiền chuyển đi |
+| Agent trọn vụ, kiểm tự động | 12/15 | 11/15 |
 
-Giới hạn đã biết: **bill giả trong chat** (kiểu lừa trong [bài VOV 08/06/2025](https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov)): khi suy luận tắt, bộ đọc có thể đọc ảnh "chuyển khoản thành công" do kẻ lừa gửi trong chat thành tiền nạn nhân chuyển đi. Bộ đọc có trường `shown_only_as_claim` và code sẽ không tính dòng đó, kèm cảnh báo, nhưng model chỉ đánh dấu đúng khi bật suy luận (đổi lại 3/16 ca ảnh khác đọc kém hơn), nên bản chạy để suy luận tắt và người dùng bỏ tick "Tính vào thiệt hại" ở bước xác nhận; kiểm tra tin nhắn vẫn nhận ra ảnh đó là đáng ngờ (mức trung bình và cao). ngân hàng của nạn nhân đọc từ ảnh có thể sai, nên đơn tra soát lấy từ form người dùng nhập; luật sàn báo nhầm một số lời cảnh báo có trích câu lừa (chấp nhận để lệnh ẩn không hạ được mức).
+Ba vụ agent Terra chưa đạt: c06 là bộ chấm tính cảnh báo bill giả (hành vi đúng) là lỗi; c10 có khoản hoàn tiền 89.000đ AI để "chưa rõ", hồ sơ chờ người dùng quyết; c02 câu chữ việc "Báo cáo lừa đảo trên MoMo" dài 37 chữ, đã rút gọn.
+
+Bộ phát triển (đã dùng khi chỉnh prompt, chỉ để tham khảo): ca chị Lan đọc đúng 28/28 trường; 61 tin phát triển bắt 26/26 tin nguy hiểm, không báo nhầm tin thường; gom cụm 200 vụ giả lập đúng 5/5 cụm cài sẵn.
+
+Giới hạn đã biết:
+- Luật sàn từ khóa vẫn đẩy một số lời cảnh báo hay bài báo kể lại chiêu lừa lên mức nguy hiểm (3 trong bộ mới). Chấp nhận để lệnh ẩn không hạ được mức; câu phủ định sát hành động ("tuyệt đối không cung cấp mã OTP", "ngân hàng không bao giờ yêu cầu...") chỉ nâng lên mức đáng ngờ.
+- Terra chậm hơn DeepSeek khoảng 2-3 lần. Màn "Đang xử lý" cần hiện tiến trình.
+- Ngân hàng của nạn nhân đọc từ ảnh có thể sai, nên đơn tra soát lấy từ form người dùng nhập.
 
 ## Dữ liệu gửi ra ngoài
 
-Gửi tới DeepInfra: ảnh chứng cứ (đã thu nhỏ, xóa EXIF và vị trí GPS), văn bản người dùng dán vào, lời kể, tin nhắn cần kiểm tra, và dữ kiện dạng số của vụ. Ảnh biên lai và lời kể có thể chứa họ tên hay số tài khoản của nạn nhân, nên các thông tin đó có thể đi kèm ảnh.
+Gửi tới OpenAI (hoặc DeepInfra nếu dùng DeepSeek): ảnh chứng cứ (đã thu nhỏ, xóa EXIF và vị trí GPS), văn bản người dùng dán vào, lời kể, tin nhắn cần kiểm tra, và dữ kiện dạng số của vụ. Ảnh biên lai và lời kể có thể chứa họ tên hay số tài khoản của nạn nhân, nên các thông tin đó có thể đi kèm ảnh.
 
 Không gửi: thông tin người dùng nhập trên form (họ tên, CCCD, số điện thoại, địa chỉ của nạn nhân và người thân). Code chỉ chèn các thông tin này vào hồ sơ sau khi model viết xong.
 
-DeepInfra công bố không lưu dữ liệu yêu cầu; nhóm chưa tự kiểm chứng. Màn đồng ý (F-09) phải nêu rõ ảnh và lời kể được gửi tới DeepInfra để đọc.
+Yêu cầu tới OpenAI luôn đặt `store: false` (không lưu hội thoại phía OpenAI để gọi tiếp). Nhóm cần đọc lại chính sách dữ liệu API của OpenAI trước khi nộp. Màn đồng ý (F-09) nêu tên dịch vụ đang dùng (giao diện thử lấy theo model đang chọn).
 
 ## Công cụ AI đã dùng khi làm
 

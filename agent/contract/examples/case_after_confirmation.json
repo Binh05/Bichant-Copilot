@@ -233,11 +233,11 @@
         "edited_by_user": false
       },
       "transaction_ref": {
-        "value": "FT26333144803",
+        "value": null,
         "confidence": "high",
-        "source_image_id": null,
+        "source_image_id": "img-2",
         "confirmed": true,
-        "edited_by_user": true
+        "edited_by_user": false
       },
       "own_bank": {
         "value": "VCB",
@@ -475,11 +475,11 @@
         "edited_by_user": false
       },
       "transaction_ref": {
-        "value": "FT26333144803",
+        "value": null,
         "confidence": "high",
-        "source_image_id": null,
+        "source_image_id": "img-5",
         "confirmed": true,
-        "edited_by_user": true
+        "edited_by_user": false
       },
       "own_bank": {
         "value": "VCB",
@@ -553,11 +553,11 @@
         "edited_by_user": false
       },
       "transaction_ref": {
-        "value": "FT26333144803",
+        "value": null,
         "confidence": "high",
-        "source_image_id": null,
+        "source_image_id": "img-5",
         "confirmed": true,
-        "edited_by_user": true
+        "edited_by_user": false
       },
       "own_bank": {
         "value": "VCB",

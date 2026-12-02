@@ -85,7 +85,7 @@
         "own_bank": "VCB",
         "counterparty_account": "0911222333",
         "counterparty_bank": null,
-        "transaction_ref": "FT26333144803"
+        "transaction_ref": null
       },
       {
         "transaction_id": "tx-3",

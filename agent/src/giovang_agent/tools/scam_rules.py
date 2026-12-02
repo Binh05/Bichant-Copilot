@@ -19,15 +19,27 @@ from dataclasses import dataclass
 from ..schemas import RiskLevel, RuleHit, ScamCategory, ScamVerdict
 
 _AMOUNT = r"\d[\d.,]*\s*(?:k|nghin|ngan|trieu|tr|cu|d|vnd)?"
-_NEGATION = re.compile(r"\b(?:không|khong|ko|đừng|chẳng|cấm|chưa bao giờ|chua bao gio)\b", re.IGNORECASE)
-_CLAUSE_END = re.compile(r"[.!?;,\n]")
-_NEGATION_WORDS = 8  # chỉ xét vài từ ngay trước chỗ khớp, trong cùng vế câu
+# Phủ định chỉ tính khi nó thật sự phủ định hành động khớp luật. Tính trên văn bản gốc còn dấu (chữ thường),
+# vì bỏ dấu làm "cấm" trùng "cam kết", "đừng" trùng "dùng". Tin không dấu chỉ nhận "khong", "ko".
+# - Phủ định đứng sát trước hành động, trong 3 từ: "tuyệt đối không cung cấp mã OTP";
+# - hoặc phủ định một lời yêu cầu: "ngân hàng không bao giờ yêu cầu khách hàng cung cấp OTP".
+# Vế câu kết thúc ở dấu câu và ở các từ nối như "nhưng", "hãy", "chỉ cần", để câu lừa
+# "ngân hàng không yêu cầu đâu, nhưng chị cứ đọc mã OTP" không được tính là phủ định.
+_NEGATION_NEAR = re.compile(r"\b(?:không|khong|ko|đừng|chẳng|cấm|chưa bao giờ|chua bao gio)\b")
+_NEGATED_REQUEST = re.compile(
+    r"\b(?:không bao giờ|khong bao gio|chưa bao giờ|chua bao gio|không|khong|ko)\s+(?:\w+\s+){0,2}?"
+    r"(?:yêu cầu|yeu cau|đề nghị|de nghi|hỏi|hoi|đòi|doi|nhắn tin|nhan tin|gọi điện|goi dien)\b"
+)
+_CLAUSE_END = re.compile(r"[.!?;,:\n]|\b(?:nhưng|nhung|hãy|hay|chỉ cần|chi can|thì|thi|mà|rồi|roi)\b")
+_NEAR_WORDS = 3
 
 
 def _negated(text: str, start: int) -> bool:
-    """Có lời phủ định trong cùng vế câu, ngay trước chỗ khớp (tính trên văn bản gốc có dấu)."""
-    clause = _CLAUSE_END.split(text[max(0, start - 200):start])[-1]
-    return bool(_NEGATION.search(" ".join(clause.split()[-_NEGATION_WORDS:])))
+    """Chỗ khớp ở vị trí `start` (văn bản gốc) nằm trong một vế câu phủ định."""
+    before = "".join(ch for ch in text[max(0, start - 200):start] if unicodedata.category(ch) != "Cf").lower()
+    clause = _CLAUSE_END.split(unicodedata.normalize("NFC", before))[-1]
+    near = " ".join(clause.split()[-_NEAR_WORDS:])
+    return bool(_NEGATION_NEAR.search(near) or _NEGATED_REQUEST.search(clause))
 
 
 @dataclass(frozen=True)

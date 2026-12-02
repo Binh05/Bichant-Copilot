@@ -92,6 +92,13 @@ ANTI_FRAUD_EXPERT = Source(
     "https://hoahoctro.tienphong.vn/canh-giac-tan-sinh-vien-truoc-bay-viec-lam-nap-tien-truoc-nhan-luong-sau-post1899293.tpo",
     "",
 )
+# Cùng bài với ANTI_FRAUD_EXPERT; lời khuyên nói với người thân là của Hiệu trưởng ĐH Ngân hàng TP.HCM.
+BANKING_RECTOR = Source(
+    "GS.TS Nguyễn Đức Trung, Hiệu trưởng ĐH Ngân hàng TP.HCM (theo Hoa Học Trò, Tiền Phong)",
+    ANTI_FRAUD_EXPERT.title,
+    ANTI_FRAUD_EXPERT.url,
+    "",
+)
 VIETCOMBANK = Source(
     "Vietcombank",
     "Cảnh báo thủ đoạn mạo danh nhân viên Vietcombank",
@@ -192,7 +199,7 @@ CARDS: tuple[Card, ...] = (
     Card(
         "K-07",
         "Bình tĩnh, nói ngay với người thân để được giúp, đừng âm thầm chịu đựng vì ngại.",
-        (ANTI_FRAUD_EXPERT, MPS_NO_PHONE),
+        (BANKING_RECTOR, MPS_NO_PHONE),
         for_checker=True,
     ),
     Card(
@@ -328,8 +335,8 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-63",
-        "Báo cáo tài khoản đã lừa bạn bằng tính năng Báo cáo lừa đảo trong ứng dụng MoMo: chỉ 2 bước, gửi ẩn danh, giúp "
-        "MoMo khoanh vùng tài khoản nghi vấn và cảnh báo người khác.",
+        "Báo tài khoản đã lừa bạn bằng mục Báo cáo lừa đảo trong ứng dụng MoMo: 2 bước, gửi ẩn danh, giúp cảnh báo "
+        "người khác.",
         (MOMO_REPORT, MOMO_VNEXPRESS),
         code="report_on_momo",
         title="Báo cáo lừa đảo trên ứng dụng MoMo",

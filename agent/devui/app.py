@@ -33,7 +33,6 @@ from giovang_agent.reader import CaseImage, CaseText  # noqa: E402
 from giovang_agent.config import model_for  # noqa: E402
 from giovang_agent.knowledge import source_refs  # noqa: E402
 from giovang_agent.llm.pricing import get_model  # noqa: E402
-from giovang_agent.policy import number_values  # noqa: E402
 from giovang_agent.schemas import (  # noqa: E402
     BANK_NAMES,
     COUNTED_ROLES,
@@ -135,15 +134,34 @@ def phone_digits(raw: str) -> str:
     return ("+" if raw.startswith("+") else "") + digits(raw)
 
 
+_UNITS = {"k": 1_000, "nghìn": 1_000, "nghin": 1_000, "ngàn": 1_000, "ngan": 1_000,
+          "tr": 1_000_000, "triệu": 1_000_000, "trieu": 1_000_000, "củ": 1_000_000, "cu": 1_000_000,
+          "tỷ": 1_000_000_000, "tỉ": 1_000_000_000, "ty": 1_000_000_000, "ti": 1_000_000_000}
+_CURRENCY = re.compile(r"\s*(?:vnđ|vnd|đồng|dong|đ|d)\s*$")
+_PART = re.compile(r"(\d+(?:[.,]\d+)?)\s*(" + "|".join(sorted(_UNITS, key=len, reverse=True)) + r")(?![a-zà-ỹ])")
+
+
 def parse_amount(raw: str) -> int:
-    """Nhận "5000000", "5.000.000", "5tr", "1,5 triệu", "500k". Dạng gọn như "2tr5" thì bắt gõ đủ số."""
-    text = raw.strip().lower()
-    if all(ch.isdigit() or ch in ".,  " for ch in text):
-        return int(digits(text))
-    found = number_values(text)
-    if len(found) != 1 or re.search(r"(?:tr|triệu|k|nghìn|ngàn)\s*\d+\s*$", text):
-        raise ValueError("amount")  # "2tr5" có thể là 2.500.000 hoặc 2.000.005: bắt gõ rõ
-    return found[0][1]
+    """Số tiền người dùng gõ: "5000000", "5.000.000", "5tr", "1,5 triệu", "500k", "5 trieu", "1 triệu 200 nghìn".
+
+    Chỉ nhận khi đọc được TOÀN BỘ chuỗi. Dạng dễ nhầm thì báo lỗi để người dùng gõ lại: số lẻ thập phân
+    ("12,000,000.00"), "1,5" không có đơn vị, "5 triệu rưỡi", "2tr5".
+    """
+    text = _CURRENCY.sub("", raw.strip().lower())
+    if re.fullmatch(r"\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*|\d+", text):
+        return int(digits(text))  # 5000000, 5.000.000, 5,000,000 (cùng một dấu ngăn nghìn)
+    total, end, last_unit = 0, 0, None
+    for m in _PART.finditer(text):
+        if text[end:m.start()].strip():
+            raise ValueError("amount")  # có chữ không hiểu được giữa các phần
+        unit = _UNITS[m.group(2)]
+        if last_unit is not None and unit >= last_unit:
+            raise ValueError("amount")  # "5 nghìn 2 triệu": thứ tự lạ
+        total += round(float(m.group(1).replace(",", ".")) * unit)
+        end, last_unit = m.end(), unit
+    if last_unit is None or text[end:].strip():
+        raise ValueError("amount")  # "1,5", "5 triệu rưỡi", "2tr5"
+    return total
 
 
 def run(event: dict, *, use_model: bool = True, **kwargs):
@@ -261,7 +279,7 @@ def screen_now():
     st.caption("Chưa chuyển tiền mà nghi bị lừa? Chọn **Kiểm tra tin nhắn** ở thanh bên trái.")
     for i, task in enumerate(CORE_TASKS, start=1):
         with st.container(border=True):
-            st.markdown(f"**{i}. {task.title.format(bank='của bạn')}**")
+            st.markdown(f"**{i}. {task.title.format(bank='ngân hàng của bạn')}**")
             st.caption(task.detail + source_line(source_refs(task.cards, for_plan=True)))
     c1, c2 = st.columns(2)
     if c1.button("Gửi ảnh để soạn hồ sơ →", type="primary", width="stretch"):
