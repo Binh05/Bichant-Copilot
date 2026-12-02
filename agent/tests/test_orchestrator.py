@@ -399,6 +399,14 @@ def test_statement_written_by_model_with_code_parts(confirmed_lan, budget):
     assert "Nguyen Thi Lan" not in sent and "001190012345" not in sent and "0912000111" not in sent
 
 
+def test_statement_does_not_repeat_the_printed_intro(confirmed_lan, budget):
+    story = ["Tôi xin trình bày diễn biến sự việc như sau: lúc 14:05 ngày 29/11/2026 tôi chuyển 200.000 đồng.",
+             "Sau đó tôi chuyển thêm 1.500.000 đồng và 5.000.000 đồng."]
+    fake = FakeClient(tool_reply(STATEMENT_TOOL, {"paragraphs": story}))
+    docs, _ = prepare_documents(confirmed_lan, now=NOW, client=fake, model=MODEL, budget=budget)
+    assert docs.police_report.narrative.paragraphs[0] == "Lúc 14:05 ngày 29/11/2026 tôi chuyển 200.000 đồng."
+
+
 @pytest.mark.parametrize("bad", [
     "Tôi đã chuyển tổng cộng 9.000.000 đồng cho kẻ lừa đảo vào ngày hôm đó.",
     "Kẻ lừa đảo dùng số 0987111222 để gọi cho tôi nhiều lần trong ngày.",

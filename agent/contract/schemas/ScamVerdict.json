@@ -30,6 +30,11 @@
           "maxLength": 500,
           "title": "Matched Text",
           "type": "string"
+        },
+        "negated": {
+          "default": false,
+          "title": "Negated",
+          "type": "boolean"
         }
       },
       "required": [
@@ -52,6 +57,9 @@
         "phishing_link",
         "fake_loan",
         "prize",
+        "task_or_job",
+        "investment",
+        "shopping",
         "other"
       ],
       "title": "ScamCategory",

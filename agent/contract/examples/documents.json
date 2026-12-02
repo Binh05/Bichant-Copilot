@@ -61,7 +61,7 @@
     "narrative_intro": "Tôi xin trình bày sự việc như sau:",
     "narrative": {
       "paragraphs": [
-        "Tôi bị một người lạ liên hệ.",
+        "Tôi bị một người liên hệ.",
         "Theo hướng dẫn của người này, tôi đã chuyển tiền 3 lần, từ 14:05 đến 14:48 ngày 29/11/2026, tổng cộng 6.700.000đ. Tôi được chuyển lại 260.000đ. Số tiền thiệt hại là 6.440.000đ. Chi tiết từng giao dịch ở bảng dưới đây."
       ],
       "source": "template"
@@ -118,7 +118,7 @@
       "Ảnh biên lai chuyển tiền, giao dịch 1.500.000đ",
       "Ảnh biên lai chuyển tiền, giao dịch 5.000.000đ",
       "Ảnh sao kê tài khoản, giao dịch 200.000đ, 260.000đ, 1.500.000đ, 5.000.000đ",
-      "Ảnh tin nhắn với người lừa đảo",
+      "Ảnh chụp tin nhắn",
       "Bản sao Căn cước công dân của người trình báo"
     ],
     "requests": [
@@ -234,7 +234,7 @@
       "index": 6,
       "evidence_id": "img-6",
       "doc_type": "chat",
-      "description": "Ảnh tin nhắn với người lừa đảo"
+      "description": "Ảnh chụp tin nhắn"
     }
   ],
   "helper": null,

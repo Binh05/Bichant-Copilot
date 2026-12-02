@@ -22,9 +22,13 @@ Use only what the account says. Do not guess from what is typical for a scam.
 Fill every field of the tool input:
 - scam_type: how the scammer got the money.
   task = paid "tasks" (liking, reviewing, boosting orders) with promised commission, then asked for deposits;
+    a promised commission alone does not make it task;
   investment = fake investment, trading, crypto or lending platform;
   impersonation_authority = pretended to be police, procuracy, court or another authority;
   impersonation_bank = pretended to be staff of a bank, e-wallet, telecom or delivery company;
+  impersonation_acquaintance = pretended to be a relative, friend, colleague, boss or teacher of the victim
+    (often from a hacked or fake account) and asked to lend, send or move money;
+  recovery_service = promised to get back money lost in an earlier scam, for a fee;
   mistaken_transfer = claimed money was transferred by mistake and asked to send it back to another account;
   loan = fake loan that demanded fees before paying out;
   romance = a fake relationship;
@@ -32,8 +36,8 @@ Fill every field of the tool input:
   job = fake job offer that is not a paid-tasks scheme;
   prize = fake prize or gift;
   other = a scam that fits none of these; unknown = the account does not say.
-- channel: where the scammer contacted the victim first (zalo, telegram, facebook, phone_call, sms, website_app,
-  other, unknown).
+- channel: where the scammer contacted the victim first (zalo, telegram, facebook, tiktok, phone_call, sms,
+  website_app, other, unknown).
 - shared_otp_or_password: whether the victim gave out a one-time code, a password or a PIN.
 - shared_card_details: whether the victim gave out card number, expiry date, CVV or similar.
 - installed_unknown_app: whether the victim installed an app or opened a link on someone's instruction (including

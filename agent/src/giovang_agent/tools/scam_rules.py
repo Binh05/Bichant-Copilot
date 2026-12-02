@@ -7,6 +7,9 @@ Bộ phân loại chính là LLM (giai đoạn 4). Luật ở đây chỉ có v�
 
 Cố ý giữ ít mẫu. Không thêm mẫu để vá từng câu: việc nhận ra cách viết mới là của LLM.
 Văn bản được bỏ dấu, chữ thường, bỏ ký tự vô hình, gộp mọi khoảng trắng kể cả xuống dòng.
+
+Lời cảnh báo thật dùng đúng các cụm này ("ngân hàng không bao giờ yêu cầu cung cấp OTP"). Lần khớp có lời
+phủ định đứng trước trong cùng vế câu được đánh dấu `negated`: chỉ nâng sàn lên `medium`, để model phân biệt.
 """
 
 import re
@@ -16,6 +19,15 @@ from dataclasses import dataclass
 from ..schemas import RiskLevel, RuleHit, ScamCategory, ScamVerdict
 
 _AMOUNT = r"\d[\d.,]*\s*(?:k|nghin|ngan|trieu|tr|cu|d|vnd)?"
+_NEGATION = re.compile(r"\b(?:không|khong|ko|đừng|chẳng|cấm|chưa bao giờ|chua bao gio)\b", re.IGNORECASE)
+_CLAUSE_END = re.compile(r"[.!?;,\n]")
+_NEGATION_WORDS = 8  # chỉ xét vài từ ngay trước chỗ khớp, trong cùng vế câu
+
+
+def _negated(text: str, start: int) -> bool:
+    """Có lời phủ định trong cùng vế câu, ngay trước chỗ khớp (tính trên văn bản gốc có dấu)."""
+    clause = _CLAUSE_END.split(text[max(0, start - 200):start])[-1]
+    return bool(_NEGATION.search(" ".join(clause.split()[-_NEGATION_WORDS:])))
 
 
 @dataclass(frozen=True)
@@ -92,17 +104,24 @@ def match_rules(text: str) -> list[RuleHit]:
                     start=start,
                     end=end,
                     matched_text=text[start:end][:500],
+                    negated=_negated(text, start),
                 )
             )
     return hits
+
+
+def rule_risk(hits: list[RuleHit]) -> RiskLevel:
+    if any(not h.negated for h in hits):
+        return RiskLevel.HIGH
+    return RiskLevel.MEDIUM if hits else RiskLevel.LOW
 
 
 def evaluate_rules(text: str) -> ScamVerdict:
     """Kết quả chỉ dùng luật sàn: HIGH khi khớp, LOW khi không khớp (không có nghĩa là an toàn)."""
     hits = match_rules(text)
     return ScamVerdict(
-        risk=RiskLevel.HIGH if hits else RiskLevel.LOW,
-        categories=list(dict.fromkeys(h.category for h in hits)),
+        risk=rule_risk(hits),
+        categories=list(dict.fromkeys(h.category for h in hits if not h.negated)),
         hits=hits,
         source="rules",
     )

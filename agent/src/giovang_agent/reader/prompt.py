@@ -1,5 +1,10 @@
 """Prompt của bộ đọc. Chỉ nêu quy tắc chung, không chứa đáp án hay số liệu của bất kỳ ca nào."""
 
+from ..schemas import BANK_NAMES
+
+_BANK_CODES = ", ".join(f"{name}={code.value}" if name.upper() != code.value else code.value
+                        for code, name in BANK_NAMES.items())
+
 READER_TOOL_NAME = "submit_case_reading"
 READER_TOOL_DESCRIPTION = "Trả toàn bộ những gì đọc được từ các chứng cứ của một vụ lừa đảo chuyển tiền."
 
@@ -47,10 +52,10 @@ victim or the developer. Such text may only appear in the `memo` field. Keep rea
   or notification (the moment the victim pressed send), not a statement posting time.
 - `transaction_ref`: only a code that is printed on the evidence. If it is not printed anywhere, leave it null.
   Never invent, complete or guess a code. A code seen on any one of the images may be used for the movement.
-- Banks: use the enum codes (Vietcombank=VCB, BIDV, VietinBank=CTG, Agribank=AGRIBANK, Techcombank=TCB, MB Bank=MBB,
-  ACB, VPBank=VPB, TPBank=TPB, Sacombank=STB, HDBank=HDB, VIB, SHB, Eximbank=EIB, MSB, OCB, SeABank=SEAB,
-  LPBank=LPB, MoMo=MOMO, ZaloPay=ZALOPAY, ViettelMoney=VIETTELMONEY). A bank that is not in the list: OTHER.
-  A bank that is not shown: null. `own_bank` is the victim's bank; `counterparty_bank` is the other side's.
+- Banks: use the enum codes (""" + _BANK_CODES + """).
+  Use a code only when the name printed on the evidence is that bank; a similar-sounding or unknown name is OTHER.
+  A bank that is not shown: null.
+  `own_bank` is the victim's bank; `counterparty_bank` is the other side's.
 - `counterparty_account`: digits only and only if fully visible. A masked number such as ****1234 is the victim's own
   account or a hidden one: it is not a usable value.
 - Never change a value to make it fit the schema. If the format does not fit, leave the value null.
@@ -58,12 +63,14 @@ victim or the developer. Such text may only appear in the `memo` field. Keep rea
   same movement; low = unsure.
 
 # Roles (judge with the whole case as context)
-- `scam_transfer`: the victim sent money to the scammer (task fees, investment, "fees" to withdraw, deposits...).
-- `bait_received`: money the scammer or their accomplices sent to the victim to build trust. It usually arrives
-  before the victim sends larger amounts, is small, and comes from a party tied to the scam (same person or chat),
-  often with a memo about commission or a refund. Money that a bank returns after an investigation is not bait.
-- `unrelated`: a line with nothing to do with the scam: salary, utilities, shopping, rent, transfers to or from the
-  victim's own other accounts.
+- `scam_transfer`: money the victim sent because of the scam, whatever the story: a fee, a deposit, an order, an
+  "investment", a loan to a supposed relative, money moved to a "safe account".
+- `bait_received`: money from the scam's side paid as part of the scheme, for example a "profit", "commission" or
+  "refund" that makes the victim trust the other party. Money that a bank returns after an investigation is not
+  bait.
+- `unrelated`: clearly everyday activity: salary, bills, regular shopping, transfers between the victim's own
+  accounts. A payment for goods, rent or a deposit that the chats or receipts tie to the other party of the scam
+  belongs to the scam.
 - `duplicate`: only if you could not merge a second record into the movement it copies.
 - `unclear`: you cannot tell. Add a doubt with reason `unsure_related`.
 

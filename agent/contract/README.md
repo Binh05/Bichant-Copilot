@@ -43,6 +43,8 @@ Nguồn duy nhất: `agent/src/giovang_agent/schemas.py`. Thư mục này đư�
 - `ready: false` thì chưa cho tải PDF (còn giao dịch chưa xác nhận). `ready: true` nhưng `missing` khác rỗng thì vẫn cho tải, và nhắc người dùng bổ sung tay (ví dụ mã giao dịch, số tài khoản).
 - `DisputeForm.total_vnd` là tổng tiền đã chuyển đi qua ngân hàng đó; ghi nhãn "Tổng tiền đã chuyển". Thiệt hại (đã trừ tiền nhận lại) là `CaseDocuments.confirmed_loss_vnd`.
 
+**Enum mới (02/12):** `ScamType` thêm `impersonation_acquaintance` (giả người thân, bạn bè, sếp) và `recovery_service`; `ContactChannel` thêm `tiktok`; `ScamCategory` thêm `task_or_job`, `investment`, `shopping`. `RuleHit.negated = true` là lần khớp luật nằm trong câu phủ định (thường là lời cảnh báo). C hiển thị tên ngân hàng bằng `schemas.BANK_NAMES` (ví dụ "Vietcombank"), không hiện mã như `VCB`, `CTG`; không hiện nhãn cho `ScamCategory.other`.
+
 **Giờ** luôn có múi giờ, trả về theo giờ Việt Nam (+07:00). **Tiền** là số nguyên, đơn vị đồng.
 
 **Chữ chỉ để hiển thị:** `memo`, `counterparty_name`, `matched_text`, `advice` và lời kể gốc. Đây có thể là chữ của kẻ lừa. C hiển thị dạng văn bản thường, không render HTML.

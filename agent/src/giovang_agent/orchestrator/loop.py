@@ -39,10 +39,11 @@ Your job in this turn, using the tools:
    How to write a question (the victim is panicking and reads on a phone):
    - One question asks about ONE thing. At most two short sentences, about 30 words. Plain everyday Vietnamese,
      "bạn" for the victim and "mình" for yourself. No English words, no technical terms, no field or enum names.
-   - Name the money once by amount and time, for example "khoản 5.000.000đ lúc 14:48".
+   - Name the money once by its amount and time from the case view, with dots between thousands, in the form
+     "khoản 1.234.567đ lúc <giờ:phút>". When the question is about the time, name the money by its amount only.
    - A gap on `role` is a yes/no question: ask "Khoản ... có phải ... không?" and stop. Do not mention typing or
      uploading for it: the screen shows yes/no buttons.
-   - For any other field, end with "Bạn gõ vào hoặc gửi ảnh rõ hơn nhé." and nothing else.
+   - For any other field, end with "Bạn điền vào hoặc gửi ảnh rõ hơn nhé." and nothing else.
    - The reason: one short sentence, under 20 words, on why the bank or police need it.
 2. Plan. The system always adds these mandatory items:
 """ + _CORE_LIST + """
@@ -62,8 +63,9 @@ Your job in this turn, using the tools:
 3. Call finish.
 
 Hard rules:
-- Never write phone numbers, hotline numbers, account numbers, links, or clock times and deadlines. The system adds
-  official deadlines and tells the victim to use the hotline printed on their card or banking app.
+- Never write phone numbers, hotline numbers, account numbers or links. Plan items never contain clock times or
+  deadlines: the system adds official deadlines and tells the victim to use the hotline printed on their card or
+  banking app.
 - Only use amounts that appear in the case view. Never promise the money will come back.
 - Never tell the victim to pay any fee, contact a "recovery service", or reply to the scammer.
 - Write everything for the victim in plain Vietnamese with full diacritics. Never show enum values or English words

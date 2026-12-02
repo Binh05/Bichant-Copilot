@@ -44,7 +44,7 @@ that share receiving accounts, phone numbers or links. Write in formal Vietnames
    holding the remaining balance according to its procedures. The system adds the greeting ("Kính gửi"), the bank
    name, the list of identifiers and the signature: start directly with the content.
 
-Rules: use only numbers from the facts, written in digits (5.000.000 đồng). Never invent account numbers, phone
+Rules: use only numbers from the facts, in digits with dots between thousands followed by "đồng". Never invent account numbers, phone
 numbers, names, links or case details. Do not claim any person is guilty: these are reports under review.
 """
 
@@ -96,12 +96,13 @@ SCAM_TYPE_LABEL = {
     "task": "làm nhiệm vụ", "investment": "đầu tư", "impersonation_authority": "giả danh cơ quan chức năng",
     "impersonation_bank": "giả danh ngân hàng, ví", "mistaken_transfer": "chuyển nhầm", "loan": "cho vay",
     "romance": "tình cảm", "shopping": "mua bán", "job": "việc làm", "prize": "trúng thưởng",
+    "impersonation_acquaintance": "giả danh người quen", "recovery_service": "dịch vụ lấy lại tiền",
     "other": "khác", "unknown": "chưa rõ",
 }
 
 
 CHANNEL_LABEL = {
-    "zalo": "Zalo", "telegram": "Telegram", "facebook": "Facebook", "phone_call": "gọi điện thoại", "sms": "tin nhắn SMS",
+    "zalo": "Zalo", "telegram": "Telegram", "facebook": "Facebook", "tiktok": "TikTok", "phone_call": "gọi điện thoại", "sms": "tin nhắn SMS",
     "website_app": "website hoặc ứng dụng", "other": "kênh khác", "unknown": "chưa rõ",
 }
 

@@ -84,6 +84,19 @@ class Bank(StrEnum):
     OTHER = "OTHER"
 
 
+# Tên ngân hàng để hiển thị và in đơn. Mã trong `Bank` chỉ để lưu, không hiện cho người dùng.
+BANK_NAMES: dict[Bank, str] = {
+    Bank.VCB: "Vietcombank", Bank.BIDV: "BIDV", Bank.CTG: "VietinBank", Bank.AGRIBANK: "Agribank",
+    Bank.TCB: "Techcombank", Bank.MBB: "MB", Bank.ACB: "ACB", Bank.VPB: "VPBank", Bank.TPB: "TPBank",
+    Bank.STB: "Sacombank", Bank.HDB: "HDBank", Bank.VIB: "VIB", Bank.SHB: "SHB", Bank.EIB: "Eximbank",
+    Bank.MSB: "MSB", Bank.OCB: "OCB", Bank.SCB: "SCB", Bank.SEAB: "SeABank", Bank.LPB: "LPBank",
+    Bank.NAB: "Nam A Bank", Bank.ABB: "ABBANK", Bank.BAB: "Bac A Bank", Bank.VAB: "VietABank",
+    Bank.KLB: "KienlongBank", Bank.NCB: "NCB", Bank.PGB: "PGBank", Bank.SGB: "Saigonbank", Bank.BVB: "BVBank",
+    Bank.CAKE: "Cake", Bank.TIMO: "Timo", Bank.MOMO: "MoMo", Bank.ZALOPAY: "ZaloPay", Bank.VNPAY: "VNPAY",
+    Bank.VIETTELMONEY: "Viettel Money", Bank.SHOPEEPAY: "ShopeePay",
+}
+
+
 class Confidence(StrEnum):
     HIGH = "high"
     MEDIUM = "medium"
@@ -402,6 +415,8 @@ class ScamType(StrEnum):
     SHOPPING = "shopping"
     JOB = "job"
     PRIZE = "prize"
+    IMPERSONATION_ACQUAINTANCE = "impersonation_acquaintance"  # giả người thân, bạn bè, sếp (tài khoản bị chiếm, làm giả)
+    RECOVERY_SERVICE = "recovery_service"  # hứa lấy lại tiền đã bị lừa, đòi phí
     OTHER = "other"
     UNKNOWN = "unknown"
 
@@ -410,6 +425,7 @@ class ContactChannel(StrEnum):
     ZALO = "zalo"
     TELEGRAM = "telegram"
     FACEBOOK = "facebook"
+    TIKTOK = "tiktok"
     PHONE_CALL = "phone_call"
     SMS = "sms"
     WEBSITE_APP = "website_app"
@@ -849,6 +865,9 @@ class ScamCategory(StrEnum):
     PHISHING_LINK = "phishing_link"
     FAKE_LOAN = "fake_loan"
     PRIZE = "prize"
+    TASK_OR_JOB = "task_or_job"  # việc làm, "làm nhiệm vụ" cần đặt cọc
+    INVESTMENT = "investment"
+    SHOPPING = "shopping"  # mua bán, đặt cọc
     OTHER = "other"
 
 
@@ -897,6 +916,9 @@ class RuleHit(BaseModel):
     start: int
     end: int
     matched_text: DisplayText  # văn bản của kẻ lừa: chỉ hiển thị
+    # Cùng vế câu có lời phủ định đứng trước ("không bao giờ yêu cầu cung cấp OTP"): có thể là lời cảnh báo.
+    # Lần khớp này chỉ nâng kết quả lên `medium`, không lên `high`.
+    negated: bool = False
 
 
 class ScamVerdict(BaseModel):

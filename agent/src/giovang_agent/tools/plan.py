@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from ..schemas import Bank, CaseFacts, Direction, DoubtReason, PlanDraft, PlanItem, Transaction, Urgency
+from ..schemas import BANK_NAMES, Bank, CaseFacts, Direction, DoubtReason, PlanDraft, PlanItem, Transaction, Urgency
 from ._time import GOLDEN_WINDOW, elapsed, require_aware, to_vn, within_golden_window
 from .money import compute_damage, format_vnd, is_fully_confirmed, is_in_case
 from .timeline import last_outgoing_at
@@ -48,12 +48,12 @@ CORE_TASKS: tuple[CoreTask, ...] = (
     CoreTask(
         code="stop_transfers",
         title="Không chuyển thêm bất kỳ khoản nào",
-        detail="Kể cả khi được yêu cầu nộp \"phí rút tiền\", \"thuế\" hay \"phí thu hồi\".",
+        detail="Dù người kia hứa hoàn tiền hay đòi thêm bất kỳ khoản nào, với bất kỳ lý do gì.",
         urgency=Urgency.NOW,
     ),
     CoreTask(
         code="call_bank_hotline",
-        title="Gọi tổng đài ngân hàng {bank}",
+        title="Gọi tổng đài {bank}",
         detail="Báo bị lừa đảo, yêu cầu tạm khóa tài khoản hoặc thẻ và tra soát các giao dịch đã chuyển. "
         "Dùng số tổng đài in trên thẻ hoặc trong ứng dụng ngân hàng.",
         urgency=Urgency.NOW,
@@ -62,7 +62,7 @@ CORE_TASKS: tuple[CoreTask, ...] = (
     CoreTask(
         code="keep_evidence",
         title="Giữ nguyên tin nhắn, không xóa, không chặn",
-        detail="Tin nhắn và trang cá nhân của kẻ lừa là chứng cứ.",
+        detail="Tin nhắn, lịch sử cuộc gọi, trang cá nhân và đường link của kẻ lừa đều là chứng cứ.",
         urgency=Urgency.NOW,
     ),
     CoreTask(
@@ -177,7 +177,10 @@ def build_plan(
     for task in CORE_TASKS:
         urgency = Urgency.NOW if task.code == "report_police" and golden else task.urgency
         for bank in banks if task.per_bank else [None]:
-            label = "của bạn" if bank == UNKNOWN_BANK else bank
+            if bank is None or bank == UNKNOWN_BANK:
+                label = "ngân hàng của bạn"
+            else:
+                label = BANK_NAMES.get(Bank(bank), bank)
             detail = task.detail + (_damage_sentence(txs) if task.code == "call_bank_hotline" else "")
             item_id = f"{task.code}:{bank}" if bank else task.code
             raw.append((item_id, task.code, task.title.format(bank=label), detail, urgency, "core"))

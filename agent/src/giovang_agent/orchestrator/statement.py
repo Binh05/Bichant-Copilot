@@ -7,6 +7,7 @@ vi phạm thì dùng diễn biến mẫu.
 """
 
 import json
+import re
 from datetime import datetime
 from typing import Annotated
 
@@ -15,24 +16,29 @@ from pydantic import BaseModel, Field, StringConstraints
 from ..llm import Budget, LLMClient, structured_call
 from ..llm.content import user
 from ..policy import allowed_numbers, require_clean, unknown_numbers
-from ..schemas import CaseDocuments, CaseState, StatementDoc
+from ..schemas import CaseDocuments, CaseState, Confidence, StatementDoc
+from ..tools.documents import CHANNEL_LABEL, SCAM_LABEL
 from ..tools import build_documents, build_timeline, compute_damage, is_fully_confirmed, sanitize_text, template_statement
 from ..tools.plan import REDACTED
 from .safe_view import fmt_time
 
 STATEMENT_TOOL = "submit_statement"
+_REPEATED_INTRO = re.compile(r"^\s*Tôi xin trình bày[^:.\n]*(?:như sau)?\s*[:.]\s*", re.IGNORECASE)
 
 STATEMENT_SYSTEM = """You write the "diễn biến sự việc" part of a Vietnamese police report (đơn trình báo) for
 a scam victim, in the first person ("tôi"), formal and plain Vietnamese with full diacritics.
 
-You get only confirmed facts: scam type and channel (enums), and the timeline of transfers with amounts and times.
-Write 2 to 4 short paragraphs: how the contact started (only as far as the enums say), what the victim was led to do,
-the transfers in time order, and when they realised it was a scam if known. Do not repeat the full list of
-transactions: the system adds an exact table after your text.
+You get facts: the confirmed transfers with amounts and times and, when known from the victim's own story, how
+they were first contacted, what kind of scam it was (in Vietnamese) and a few yes/no facts. A fact that is missing
+is unknown: leave it out and never write that something is unknown, unclear or not remembered.
+Write 2 to 4 short paragraphs: how the contact started and what the victim was asked to do, only as far as the facts
+say; then the transfers in time order. Do not add details the facts do not contain (what the other person said,
+promises, platforms, places). Do not repeat the full list of transactions: the system adds an exact table after
+your text.
 
 Rules:
-- Use only amounts and times from the facts, written in digits like 5.000.000 đồng and 14:48 ngày 29/11/2026.
-  Never write an amount in words.
+- Copy amounts and times exactly from the facts: amounts in digits with dots between thousands followed by "đồng",
+  times as "<giờ:phút> ngày <ngày/tháng/năm>". Never write an amount in words.
 - Never invent names, phone numbers, account numbers, links, places or platforms not given in the facts.
 - No heading, no greeting, no signature, no request paragraph: the system adds those. The system has already
   written the introduction ("Tôi xin trình bày sự việc..."), so start directly with the events.
@@ -60,11 +66,15 @@ def statement_facts(state: CaseState) -> dict:
     damage = compute_damage(state.transactions, confirmed_only=True)
     timeline = build_timeline(state.transactions, confirmed_only=True)
     narrative = state.narrative
+    known = narrative is not None and narrative.confidence != Confidence.LOW
+    story = {
+        "scam_type": SCAM_LABEL.get(narrative.scam_type) if known else None,
+        "first_contact_channel": CHANNEL_LABEL.get(narrative.channel) if known else None,
+        "shared_otp_or_password": narrative.shared_otp_or_password.value if narrative else None,
+        "installed_unknown_app": narrative.installed_unknown_app.value if narrative else None,
+    }
     return {
-        "scam_type": narrative.scam_type if narrative else "unknown",
-        "channel": narrative.channel if narrative else "unknown",
-        "shared_otp_or_password": narrative.shared_otp_or_password if narrative else "unknown",
-        "installed_unknown_app": narrative.installed_unknown_app if narrative else "unknown",
+        **{k: v for k, v in story.items() if v not in (None, "unknown")},
         "timeline": [
             {"time": fmt_time(e.occurred_at), "direction": e.direction, "amount_vnd": e.amount_vnd}
             for e in timeline.entries
@@ -105,6 +115,11 @@ def write_statement(
     )
     allowed = allowed_numbers(state.transactions, now=now, confirmed_only=True)
     paragraphs = [sanitize_text(p) for p in result.value.paragraphs]
+    # Đơn đã in sẵn câu mở đầu ("Tôi xin trình bày sự việc như sau:"): bỏ câu model viết lặp lại.
+    first = _REPEATED_INTRO.sub("", paragraphs[0], count=1).strip()
+    paragraphs = [p for p in [first[:1].upper() + first[1:], *paragraphs[1:]] if p]
+    if not paragraphs:
+        return template_statement(state), ["statement_rejected:empty"]
     bad = [n for p in paragraphs for n in unknown_numbers(p, allowed)]
     if bad or any(REDACTED in p for p in paragraphs):
         return template_statement(state), [f"statement_rejected:{','.join(bad) or 'contact'}"]

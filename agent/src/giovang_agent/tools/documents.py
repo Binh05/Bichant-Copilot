@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from datetime import datetime
 
 from ..schemas import (
+    BANK_NAMES,
     Bank,
     CaseDocuments,
     CaseState,
@@ -59,28 +60,21 @@ DISPUTE_REQUEST = (
 )
 FORM_NOTE = "Bản soạn sẵn từ ứng dụng Giờ Vàng, dùng để nộp kèm hoặc chép sang mẫu đơn của ngân hàng."
 
-BANK_NAMES: dict[Bank, str] = {
-    Bank.VCB: "Vietcombank", Bank.BIDV: "BIDV", Bank.CTG: "VietinBank", Bank.AGRIBANK: "Agribank",
-    Bank.TCB: "Techcombank", Bank.MBB: "MB", Bank.ACB: "ACB", Bank.VPB: "VPBank", Bank.TPB: "TPBank",
-    Bank.STB: "Sacombank", Bank.HDB: "HDBank", Bank.VIB: "VIB", Bank.SHB: "SHB", Bank.EIB: "Eximbank",
-    Bank.MSB: "MSB", Bank.OCB: "OCB", Bank.SCB: "SCB", Bank.SEAB: "SeABank", Bank.LPB: "LPBank",
-    Bank.NAB: "Nam A Bank", Bank.ABB: "ABBANK", Bank.BAB: "Bac A Bank", Bank.VAB: "VietABank",
-    Bank.KLB: "KienlongBank", Bank.NCB: "NCB", Bank.PGB: "PGBank", Bank.SGB: "Saigonbank", Bank.BVB: "BVBank",
-    Bank.CAKE: "Cake", Bank.TIMO: "Timo", Bank.MOMO: "MoMo", Bank.ZALOPAY: "ZaloPay", Bank.VNPAY: "VNPAY",
-    Bank.VIETTELMONEY: "Viettel Money", Bank.SHOPEEPAY: "ShopeePay",
-}
 WALLETS = {Bank.MOMO, Bank.ZALOPAY, Bank.VNPAY, Bank.VIETTELMONEY, Bank.SHOPEEPAY}
 
 CHANNEL_LABEL = {
     ContactChannel.ZALO: "Zalo", ContactChannel.TELEGRAM: "Telegram", ContactChannel.FACEBOOK: "Facebook",
+    ContactChannel.TIKTOK: "TikTok",
     ContactChannel.PHONE_CALL: "cuộc gọi điện thoại", ContactChannel.SMS: "tin nhắn SMS",
     ContactChannel.WEBSITE_APP: "trang web hoặc ứng dụng",
 }
 SCAM_LABEL = {
     ScamType.TASK: "mời làm nhiệm vụ, cộng tác viên trên mạng",
     ScamType.INVESTMENT: "mời đầu tư",
-    ScamType.IMPERSONATION_AUTHORITY: "tự xưng là người của cơ quan công an, viện kiểm sát hoặc tòa án",
-    ScamType.IMPERSONATION_BANK: "tự xưng là nhân viên ngân hàng, ví điện tử hoặc nhà mạng",
+    ScamType.IMPERSONATION_AUTHORITY: "tự xưng là người của cơ quan nhà nước",
+    ScamType.IMPERSONATION_BANK: "tự xưng là nhân viên ngân hàng, ví điện tử, nhà mạng hoặc công ty giao hàng",
+    ScamType.IMPERSONATION_ACQUAINTANCE: "tự xưng là người thân, bạn bè hoặc người quen của tôi",
+    ScamType.RECOVERY_SERVICE: "hứa giúp lấy lại số tiền bị lừa trước đó",
     ScamType.MISTAKEN_TRANSFER: "báo đã chuyển nhầm tiền",
     ScamType.LOAN: "mời vay tiền",
     ScamType.ROMANCE: "làm quen, hẹn hò",
@@ -94,7 +88,7 @@ _REPORTER_REQUIRED = ("full_name", "date_of_birth", "id_number", "id_issued_on",
 _DOC_LABEL = {
     DocType.TRANSFER_RECEIPT: "Ảnh biên lai chuyển tiền",
     DocType.STATEMENT: "Ảnh sao kê tài khoản",
-    DocType.CHAT: "Ảnh tin nhắn với người lừa đảo",
+    DocType.CHAT: "Ảnh chụp tin nhắn",
     DocType.OTHER: "Ảnh khác",
     None: "Chứng cứ",
 }
@@ -234,7 +228,7 @@ def template_statement(state: CaseState) -> StatementDoc:
     narrative = state.narrative
     channel = CHANNEL_LABEL.get(narrative.channel) if narrative else None
     scam = SCAM_LABEL.get(narrative.scam_type) if narrative else None
-    first = "Tôi bị một người lạ liên hệ" + (f" qua {channel}" if channel else "") + (f", {scam}" if scam else "") + "."
+    first = "Tôi bị một người liên hệ" + (f" qua {channel}" if channel else "") + (f", {scam}" if scam else "") + "."
     outs = _counted_out(state)
     span = _span([t for t in (_when(tx) for tx in outs) if t])
     damage = compute_damage(state.transactions, confirmed_only=True)

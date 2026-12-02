@@ -143,6 +143,7 @@
         "zalo",
         "telegram",
         "facebook",
+        "tiktok",
         "phone_call",
         "sms",
         "website_app",
@@ -174,6 +175,8 @@
         "shopping",
         "job",
         "prize",
+        "impersonation_acquaintance",
+        "recovery_service",
         "other",
         "unknown"
       ],

@@ -11,6 +11,7 @@ trần riêng 0,50 USD/ngày, sổ chi tiêu ở eval/results/devui-usage.jsonl.
 
 import hashlib
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -28,7 +29,11 @@ from giovang_agent.evals.reader_eval import load_case  # noqa: E402
 from giovang_agent.llm import Budget, default_client  # noqa: E402
 from giovang_agent.orchestrator import advance, case_view, prepare_documents  # noqa: E402
 from giovang_agent.reader import CaseImage, CaseText  # noqa: E402
+from giovang_agent.config import model_for  # noqa: E402
+from giovang_agent.llm.pricing import get_model  # noqa: E402
+from giovang_agent.policy import number_values  # noqa: E402
 from giovang_agent.schemas import (  # noqa: E402
+    BANK_NAMES,
     COUNTED_ROLES,
     VN_TZ,
     Bank,
@@ -61,17 +66,22 @@ AGENT = Path(__file__).resolve().parent.parent
 SAMPLE_CLOCK = datetime(2026, 11, 29, 15, 0, tzinfo=VN_TZ)
 MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
 BANKS = [b.value for b in Bank]
+
+
+def bank_label(code: str | None) -> str:
+    return BANK_NAMES.get(Bank(code), code) if code and code != "OTHER" else ("ngân hàng khác" if code else "")
 CARD_FIELDS = ("amount_vnd", "occurred_at", "counterparty_account", "counterparty_bank", "transaction_ref", "own_bank")
 LABEL = {"direction": "Chiều tiền", "amount_vnd": "Số tiền", "occurred_at": "Thời gian",
          "transaction_ref": "Mã giao dịch", "own_bank": "Ngân hàng của bạn",
          "counterparty_account": "Số tài khoản nhận", "counterparty_bank": "Ngân hàng nhận", "role": "Khoản này"}
-RISK_TEXT = {RiskLevel.HIGH: "Nguy hiểm: rất có thể là lừa đảo", RiskLevel.MEDIUM: "Đáng ngờ: cẩn thận",
+RISK_TEXT = {RiskLevel.HIGH: "Nguy hiểm, rất có thể là lừa đảo", RiskLevel.MEDIUM: "Đáng ngờ, cần cẩn thận",
              RiskLevel.LOW: "Chưa thấy dấu hiệu lừa đảo rõ ràng"}
-CATEGORY_TEXT = {"withdrawal_fee": "đòi nộp phí để rút tiền", "recovery_service": "dịch vụ lấy lại tiền",
+CATEGORY_TEXT = {"withdrawal_fee": "đòi nộp phí để rút tiền", "recovery_service": "hứa lấy lại tiền đã mất",
                  "refund_other_account": "chuyển nhầm, đòi hoàn sang tài khoản khác",
-                 "impersonation": "giả danh cơ quan, ngân hàng, người thân", "otp_or_credentials": "đòi mã OTP, mật khẩu",
-                 "phishing_link": "đường link giả", "fake_loan": "cho vay giả", "prize": "trúng thưởng giả",
-                 "other": "kiểu khác"}
+                 "impersonation": "giả làm người khác (người quen, cơ quan, ngân hàng)",
+                 "otp_or_credentials": "đòi mã OTP, mật khẩu", "phishing_link": "đường link giả",
+                 "fake_loan": "cho vay giả", "prize": "trúng thưởng giả", "task_or_job": "việc làm, nhiệm vụ cần đặt cọc",
+                 "investment": "mời đầu tư", "shopping": "mua bán, đặt cọc"}
 
 st.set_page_config(page_title="Giờ Vàng", page_icon="🕐", layout="centered")
 
@@ -108,6 +118,22 @@ def when(moment) -> str:
 
 def digits(raw: str) -> str:
     return "".join(ch for ch in raw if ch.isdigit())
+
+
+def phone_digits(raw: str) -> str:
+    raw = raw.strip()
+    return ("+" if raw.startswith("+") else "") + digits(raw)
+
+
+def parse_amount(raw: str) -> int:
+    """Nhận "5000000", "5.000.000", "5tr", "1,5 triệu", "500k". Dạng gọn như "2tr5" thì bắt gõ đủ số."""
+    text = raw.strip().lower()
+    if all(ch.isdigit() or ch in ".,  " for ch in text):
+        return int(digits(text))
+    found = number_values(text)
+    if len(found) != 1 or re.search(r"(?:tr|triệu|k|nghìn|ngàn)\s*\d+\s*$", text):
+        raise ValueError("amount")  # "2tr5" có thể là 2.500.000 hoặc 2.000.005: bắt gõ rõ
+    return found[0][1]
 
 
 def run(event: dict, *, use_model: bool = True, **kwargs):
@@ -148,7 +174,9 @@ def parse(name: str, raw: str):
     if not raw:
         return None
     if name == "amount_vnd":
-        return int(digits(raw))
+        return parse_amount(raw)
+    if name == "direction":
+        return Direction(raw)
     if name == "occurred_at":
         return datetime.strptime(raw, "%H:%M %d/%m/%Y").replace(tzinfo=VN_TZ)
     if name in ("own_bank", "counterparty_bank"):
@@ -177,12 +205,18 @@ def field_box(name, current, key):
     if name in ("own_bank", "counterparty_bank"):
         options = [""] + BANKS
         return st.selectbox(LABEL[name], options, index=options.index(current.value) if current else 0, key=key,
-                            format_func=lambda v: v or "chưa rõ")
+                            format_func=lambda v: bank_label(v) or "chưa rõ")
+    if name == "direction":
+        options = ["out", "in"]
+        return st.radio(LABEL[name], options, horizontal=True, key=key,
+                        index=1 if current == Direction.IN else 0,
+                        format_func=lambda v: "Tôi chuyển đi" if v == "out" else "Tôi nhận về")
     if name == "occurred_at":
         return st.text_input(LABEL[name] + " (vd 14:48 29/11/2026)", value=when(current) if current else "",
                              key=key).replace("ngày ", "")
     if name == "amount_vnd":
-        return st.text_input(LABEL[name] + " (đồng)", value=f"{current:,}".replace(",", ".") if current else "", key=key)
+        return st.text_input(LABEL[name] + " (vd 1500000 hoặc 1,5 triệu)",
+                             value=f"{current:,}".replace(",", ".") if current else "", key=key)
     return st.text_input(LABEL[name], value=current or "", key=key)
 
 
@@ -211,8 +245,10 @@ dev = st.sidebar.toggle("Xem AI thấy gì", help="Cho người tò mò: dữ li
 
 def screen_now():
     st.title("Vừa chuyển tiền cho kẻ lừa?")
-    st.markdown("**30 phút đầu là giờ vàng để giữ lại tiền.** Làm ngay 4 việc dưới đây. "
-                "Trong lúc đó, gửi ảnh chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp ngân hàng và công an.")
+    st.markdown("**Báo ngân hàng càng sớm càng dễ giữ lại tiền, tốt nhất trong 30 phút đầu. Quá 30 phút vẫn làm "
+                "ngay.** Làm 4 việc dưới đây. Trong lúc đó, gửi ảnh chụp giao dịch để Giờ Vàng soạn sẵn hồ sơ nộp "
+                "ngân hàng và công an.")
+    st.caption("Chưa chuyển tiền mà nghi bị lừa? Chọn **Kiểm tra tin nhắn** ở thanh bên trái.")
     for i, task in enumerate(CORE_TASKS, start=1):
         with st.container(border=True):
             st.markdown(f"**{i}. {task.title.format(bank='của bạn')}**")
@@ -230,6 +266,11 @@ def screen_now():
 # Màn 2: Gửi ảnh, AI đọc, bạn xác nhận
 # ---------------------------------------------------------------------------
 
+FORM_FIELD = {"full_name": "Họ tên", "id_number": "CCCD", "phone": "Số điện thoại", "email": "Email",
+              "address": "Nơi cư trú", "id_issued_by": "Nơi cấp", "account_number": "Số tài khoản",
+              "relationship": "Quan hệ", "police_unit": "Nộp đơn trình báo tại", "place": "Địa danh"}
+
+
 def upload_form():
     st.title("Gửi ảnh giao dịch")
     st.caption("Ảnh biên lai, thông báo biến động số dư, sao kê hoặc tin nhắn với kẻ lừa. PNG hoặc JPG, tối đa 10 ảnh.")
@@ -238,8 +279,8 @@ def upload_form():
         files = st.file_uploader("Chọn ảnh", type=["png", "jpg", "jpeg"], accept_multiple_files=True)
         pasted = st.text_area("Hoặc dán tin nhắn ngân hàng (không bắt buộc)")
         story = st.text_area("Kể ngắn chuyện đã xảy ra (không bắt buộc)",
-                             placeholder="Ví dụ: Có người nhắn Telegram mời làm nhiệm vụ, tôi chuyển 3 lần...")
-        with st.expander("Thông tin để in vào hồ sơ (có thể điền sau)"):
+                             placeholder="Ví dụ: ai liên lạc với bạn, qua đâu, họ nói gì để bạn chuyển tiền")
+        with st.expander("Thông tin in vào đơn (không bắt buộc; bỏ trống thì đơn chừa chỗ để bạn viết tay)"):
             c1, c2, c3 = st.columns(3)
             name, id_number, phone = c1.text_input("Họ tên"), c2.text_input("CCCD"), c3.text_input("Số điện thoại")
             d1, d2, d3 = st.columns(3)
@@ -247,12 +288,12 @@ def upload_form():
                                   format="DD/MM/YYYY")
             issued_on = d2.date_input("Ngày cấp CCCD", value=None, min_value=date(1990, 1, 1),
                                       max_value=date.today(), format="DD/MM/YYYY")
-            issued_by = d3.text_input("Nơi cấp", placeholder="Cục Cảnh sát QLHC về TTXH")
+            issued_by = d3.text_input("Nơi cấp", placeholder="ghi như trên thẻ CCCD")
             e1, e2 = st.columns([2, 1])
             address = e1.text_input("Nơi cư trú")
             email = e2.text_input("Email (không bắt buộc)")
             c4, c5 = st.columns(2)
-            own_bank = c4.selectbox("Ngân hàng của bạn", [""] + BANKS, format_func=lambda v: v or "chọn")
+            own_bank = c4.selectbox("Ngân hàng của bạn", [""] + BANKS, format_func=lambda v: bank_label(v) or "chọn")
             own_account = c5.text_input("Số tài khoản của bạn")
             f1, f2 = st.columns([2, 1])
             police_unit = f1.text_input("Nộp đơn trình báo tại", placeholder="Công an phường ..., TP. ...")
@@ -260,8 +301,11 @@ def upload_form():
             h1, h2 = st.columns(2)
             helper_name = h1.text_input("Nếu bạn làm hộ người thân: tên bạn")
             helper_rel = h2.text_input("Quan hệ (vd: con gái)")
-        consent = st.checkbox("Tôi đồng ý cho Giờ Vàng đọc ảnh và lời kể. Ảnh và lời kể được gửi tới dịch vụ AI "
-                              "DeepInfra để đọc; thông tin cá nhân ở trên không gửi đi. Dữ liệu tự xóa sau 24 giờ.")
+        provider = {"deepinfra": "DeepInfra", "bedrock": "Amazon Bedrock", "openai": "OpenAI"}.get(
+            get_model(model_for("reader")).provider, "bên ngoài")
+        consent = st.checkbox(f"Tôi đồng ý cho Giờ Vàng đọc ảnh và lời kể. Ảnh và lời kể được gửi tới dịch vụ AI "
+                              f"{provider} để đọc; thông tin cá nhân ở trên không gửi đi. Bản thử này không lưu dữ "
+                              f"liệu sau khi bạn đóng trang.")
         go = st.form_submit_button("Gửi", type="primary")
     if not go:
         return
@@ -277,7 +321,7 @@ def upload_form():
     try:
         victim = Victim(
             full_name=" ".join(name.split()) or ("Nguyen Thi Lan" if sample else None),
-            id_number=digits(id_number) or None, phone=digits(phone) or None,
+            id_number=digits(id_number) or None, phone=phone_digits(phone) or None,
             date_of_birth=birth, id_issued_on=issued_on, id_issued_by=" ".join(issued_by.split()) or None,
             address=" ".join(address.split()) or None, email=email.strip() or None,
             own_accounts=[OwnAccount(bank=Bank(own_bank), account_number=digits(own_account))]
@@ -285,9 +329,10 @@ def upload_form():
         helper = Helper(full_name=" ".join(helper_name.split()), relationship=helper_rel.strip()) \
             if helper_name.strip() and helper_rel.strip() else None
         filing = Filing(police_unit=" ".join(police_unit.split()) or None, place=" ".join(place.split()) or None)
-    except ValidationError:
-        st.error("Thông tin cá nhân chưa đúng định dạng: họ tên chỉ gồm chữ, CCCD 12 số, số tài khoản 6-19 chữ số, "
-                 "email dạng ten@vidu.vn.")
+    except ValidationError as exc:
+        wrong = {FORM_FIELD.get(str(e["loc"][0]), str(e["loc"][0])) for e in exc.errors() if e.get("loc")}
+        st.error("Ô chưa đúng định dạng: " + ", ".join(sorted(wrong)) + ". Họ tên chỉ gồm chữ, CCCD 9 hoặc 12 số, "
+                 "số điện thoại bắt đầu bằng 0 hoặc +84, số tài khoản 6-19 chữ số, email dạng ten@vidu.vn.")
         return
     ss.sample, ss.start = sample, datetime.now(VN_TZ)
     t = now()
@@ -317,7 +362,7 @@ def question_box(q, tx):
         st.caption(q.reason)
         if q.field == "role":
             # Một nút là xong thẻ: trả lời câu hỏi và xác nhận khoản tiền cùng lúc.
-            yes, no = (("Có, mình chuyển cho kẻ lừa", "Không, giao dịch khác") if tx.direction.value == Direction.OUT
+            yes, no = (("Có, tôi chuyển cho kẻ lừa", "Không, giao dịch khác") if tx.direction.value == Direction.OUT
                        else ("Có, do kẻ lừa chuyển vào", "Không, tiền khác"))
             c1, c2, c3 = st.columns(3)
             for col, label, counted in ((c1, yes, True), (c2, no, False)):
@@ -326,7 +371,7 @@ def question_box(q, tx):
                     run({"type": "question_answered", "question_id": q.id}, use_model=False)
                     confirm(next(t for t in ss.state.transactions if t.id == tx.id), counted=counted)
                     st.rerun()
-            if c3.button("Mình không biết", key=f"qs-{q.id}"):
+            if c3.button("Tôi không biết", key=f"qs-{q.id}"):
                 run({"type": "question_answered", "question_id": q.id, "skipped": True}, use_model=False)
                 st.rerun()
             return
@@ -341,21 +386,22 @@ def question_box(q, tx):
                 try:
                     replace_tx(set_field(tx, q.field, parse(q.field, value)))
                 except ValueError:
-                    st.error("Giá trị chưa đúng, ví dụ giờ: 14:48 29/11/2026.")
+                    st.error("Giá trị chưa đúng. Số tiền gõ đủ chữ số hoặc dạng 1,5 triệu; giờ dạng giờ:phút "
+                             "ngày/tháng/năm.")
                     return
             run({"type": "question_answered", "question_id": q.id})
             st.rerun()
-        if c2.button("Mình không biết", key=f"qs-{q.id}"):
+        if c2.button("Tôi không biết", key=f"qs-{q.id}"):
             run({"type": "question_answered", "question_id": q.id, "skipped": True})
             st.rerun()
 
 
 def tx_card(tx):
     done = all(getattr(tx, n).confirmed for n in ("direction", "amount_vnd", "role"))
-    verb = "Bạn đã chuyển" if tx.direction.value == Direction.OUT else "Bạn đã nhận"
+    verb = {Direction.OUT: "Bạn đã chuyển", Direction.IN: "Bạn đã nhận"}.get(tx.direction.value, "Khoản tiền")
     amount = format_vnd(tx.amount_vnd.value) if tx.amount_vnd.value else "số tiền chưa rõ"
     to = tx.counterparty_account.value or "tài khoản chưa rõ"
-    bank = f" ({tx.counterparty_bank.value})" if tx.counterparty_bank.value else ""
+    bank = f" ({bank_label(tx.counterparty_bank.value)})" if tx.counterparty_bank.value else ""
     with st.container(border=True):
         st.markdown(f"{'✅' if done else '🔎'} **{verb} {amount}** · {when(tx.occurred_at.value)}")
         st.caption(f"{'Tới' if tx.direction.value == Direction.OUT else 'Từ'} {to}{bank} · mã giao dịch: "
@@ -383,9 +429,7 @@ def tx_card(tx):
             st.rerun()
         if ss.editing == tx.id:
             with st.form(f"edit-{tx.id}"):
-                direction = st.radio("Chiều tiền", ["out", "in"], horizontal=True,
-                                     index=0 if tx.direction.value != Direction.IN else 1,
-                                     format_func=lambda v: "Tôi chuyển đi" if v == "out" else "Tôi nhận về")
+                direction = field_box("direction", tx.direction.value, f"e-{tx.id}-direction")
                 values = {n: field_box(n, getattr(tx, n).value, f"e-{tx.id}-{n}") for n in CARD_FIELDS}
                 if st.form_submit_button("Lưu và xác nhận", type="primary"):
                     try:
@@ -393,7 +437,8 @@ def tx_card(tx):
                         for n, raw in values.items():
                             new = set_field(new, n, parse(n, raw))
                     except ValueError:
-                        st.error("Giá trị chưa đúng, ví dụ số tiền 5000000, giờ 14:48 29/11/2026.")
+                        st.error("Giá trị chưa đúng. Số tiền gõ đủ chữ số hoặc dạng 1,5 triệu; giờ dạng giờ:phút "
+                                 "ngày/tháng/năm.")
                         return
                     ss.editing = None
                     confirm(new, counted=True)
@@ -451,7 +496,8 @@ def screen_case():
         ss.screen = "docs"
         st.rerun()
     if not ready:
-        st.caption("Xác nhận hết các khoản ở trên để soạn hồ sơ. Việc cần làm ngay vẫn ở màn đầu.")
+        st.caption("Xác nhận hết các khoản ở trên để soạn hồ sơ. Nếu chưa gọi ngân hàng, bạn gọi ngay số tổng đài "
+                   "in trên thẻ hoặc trong ứng dụng ngân hàng.")
     if dev:
         st.subheader("AI thấy gì")
         st.caption("Agent ra quyết định chỉ thấy số, giờ, mã và id. Không thấy chữ trong ảnh, tên hay số tài khoản.")
@@ -526,9 +572,9 @@ def screen_docs():
 # ---------------------------------------------------------------------------
 
 def screen_check():
-    st.title("Tin này có phải lừa tiếp không?")
-    st.caption("Người vừa bị lừa thường bị nhắm lần hai: \"dịch vụ lấy lại tiền\", \"nộp phí để rút\", \"chuyển nhầm\".")
-    text = st.text_area("Dán tin nhắn", placeholder="Ví dụ: Chị cần nộp 12 triệu để rút tiền về tài khoản")
+    st.title("Tin này có phải lừa đảo không?")
+    st.caption("Dán tin nhắn hoặc gửi ảnh chụp tin nhắn bạn nhận được. Người vừa bị lừa cũng hay bị nhắm lần hai.")
+    text = st.text_area("Dán tin nhắn", placeholder="Dán nguyên văn tin nhắn bạn nhận được")
     image = st.file_uploader("Hoặc gửi ảnh chụp tin nhắn", type=["png", "jpg", "jpeg"])
     if st.button("Kiểm tra", type="primary") and (text.strip() or image is not None):
         img = CaseImage(image_id="msg", data=image.getvalue(), mime=MIME[image.name.rsplit(".", 1)[-1].lower()]) \
@@ -539,9 +585,9 @@ def screen_check():
 
 
 def show_verdict(v) -> None:
+    kinds = [CATEGORY_TEXT[c.value] for c in v.categories if c.value in CATEGORY_TEXT]
     {RiskLevel.HIGH: st.error, RiskLevel.MEDIUM: st.warning, RiskLevel.LOW: st.success}[v.risk](
-        f"**{RISK_TEXT[v.risk]}**" + (f": {', '.join(CATEGORY_TEXT.get(c.value, c.value) for c in v.categories)}"
-                                      if v.categories else ""))
+        f"**{RISK_TEXT[v.risk]}**" + (f" ({'; '.join(kinds)})" if kinds else ""))
     st.write(v.advice)
     if v.guidance:
         st.markdown("**Nếu bạn nhận được tiền \"chuyển nhầm\":**")
