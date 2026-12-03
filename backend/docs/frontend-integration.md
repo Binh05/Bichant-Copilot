@@ -549,7 +549,7 @@ type ScamCheckResult = {
 
 - **Việc cần làm:** nhóm theo `priority`: từ 80 "Làm ngay", 50-79 "Trong hôm nay", dưới 50 "Khi có thời gian". Đếm ngược trên đầu nhóm "Làm ngay" từ `due_at` sớm nhất. Dưới mỗi việc hiện "Nguồn: <label>" có link `url`. `GET /emergency-checklist` cũng trả `sources` cho từng việc.
 - **Lời kể:** sau khi case `ready`, gửi `PUT /cases/{case_id}/narrative` với `{"content": "..."}` rồi thay danh sách việc bằng `items`. Hiện `activity` thu gọn dưới tiêu đề "AI đã làm gì". `planned_by = "rules"` nghĩa là AI chưa trả lời được và kế hoạch chỉ có các việc bắt buộc; cho người dùng gửi lại sau. Đặt timeout phía client trên 100 giây.
-- **Kiểm tra tin nhắn:** hiện `advice`, `reasons`, `guidance` (4 bước khi là tin "chuyển nhầm") và `sources`. `checked_by = "rules"` nghĩa là không gọi được AI, kết quả chỉ dựa trên vài mẫu lừa đảo phổ biến; hiện câu "Chưa kiểm tra được bằng AI" và luôn hiện `disclaimer`. Ảnh chụp tin nhắn gửi `POST /scam-checks/image` (multipart, field `file`). Đặt timeout phía client trên 50 giây.
+- **Kiểm tra tin nhắn:** hiện `advice`, `reasons`, `guidance` (4 bước khi là tin "chuyển nhầm") và `sources`. `checked_by = "rules"` nghĩa là không gọi được AI, kết quả chỉ dựa trên vài mẫu lừa đảo phổ biến; hiện câu "Chưa kiểm tra được bằng AI" và luôn hiện `disclaimer`. Ảnh chụp tin nhắn gửi `POST /scam-checks/image` (multipart, field `file`). Thường mất 5-10 giây; backend chưa có trần tổng thời gian, nên đặt timeout phía client 90 giây.
 - Mọi chữ trong `advice`, `activity`, `notes`, `title`, `instructions` hiển thị dạng văn bản thường, không render HTML.
 
 ### 8.6 Tài liệu và signed URL

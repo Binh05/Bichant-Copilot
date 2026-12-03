@@ -602,7 +602,7 @@ Không lưu request/response.
 }
 ```
 
-Kết quả do thư viện `giovang_agent` tính: model phân loại tin nhắn, kết quả không thấp hơn 4 luật sàn của thư viện. Khi không gọi được model (thiếu khóa, hết ngân sách kiểm tra tin `SCAM_CHECK_DAILY_BUDGET_USD`, lỗi mạng, quá tải, quá `AI_CHECKER_TIMEOUT_SECONDS`), thư viện chỉ dùng luật sàn, response có `checked_by = "rules"` và backend ghi một dòng log cảnh báo (không có nội dung tin). Endpoint vẫn trả `200`. Thường mất 5-10 giây khi có model.
+Kết quả do thư viện `giovang_agent` tính: model phân loại tin nhắn, kết quả không thấp hơn 4 luật sàn của thư viện. Khi không gọi được model (thiếu khóa, hết ngân sách kiểm tra tin `SCAM_CHECK_DAILY_BUDGET_USD`, lỗi mạng, quá tải, một lần gọi chờ quá `AI_CHECKER_TIMEOUT_SECONDS` trừ 5 giây), thư viện chỉ dùng luật sàn, response có `checked_by = "rules"` và backend ghi một dòng log cảnh báo (không có nội dung tin). Endpoint vẫn trả `200`. Thường mất 5-10 giây khi có model.
 
 Response:
 

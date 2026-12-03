@@ -220,6 +220,7 @@ Test suite kiểm tra response/exception foundation, request ID, redaction, erro
 
 ## Tài liệu
 
+- [Tóm tắt nối thư viện agent vào backend (cho A và C)](backend/docs/agent-integration-summary.md)
 - [Kế hoạch triển khai](backend/docs/implementation-plan.md)
 - [API contract](backend/docs/api/README.md)
 - [API conventions](backend/docs/api/conventions.md)

@@ -236,6 +236,7 @@ Mọi JSON response dùng một envelope và mọi exception đi qua global hand
 
 ## Tài liệu
 
+- [Tóm tắt nối thư viện agent (cho A và C)](docs/agent-integration-summary.md)
 - [Frontend integration](docs/frontend-integration.md)
 - [AI integration và F-10 handoff](docs/ai-integration.md)
 - [API contract](docs/api/README.md)
