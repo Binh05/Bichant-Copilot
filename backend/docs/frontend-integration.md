@@ -180,6 +180,7 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Bỏ qua câu hỏi | `PUT /cases/{case_id}/follow-up-questions/{question_id}/skip` | C | Không body | question đã cập nhật |
 | Chốt hồ sơ | `POST /cases/{case_id}/confirm` | C | Không body | case `ready`, totals, số action item |
 | Timeline | `GET /cases/{case_id}/timeline` | C | Không body | transactions và totals VND |
+| Nhập giao dịch bằng tay | `POST /cases/{case_id}/transactions` | C | `Idempotency-Key`; chiều tiền, số tiền VND, thời điểm có múi giờ | `201`, bản nháp và totals hiện tại |
 | Sửa/xác nhận giao dịch | `PATCH /cases/{case_id}/transactions/{transaction_id}` | C | `If-Match`; các field thay đổi | transaction và totals mới |
 | Kế hoạch hành động | `GET /cases/{case_id}/action-items` | C | Không body | `{items: ActionItem[]}`, mỗi việc có `sources` và `due_at` |
 | Hoàn tất/bỏ qua hành động | `PATCH /cases/{case_id}/action-items/{item_id}` | C | `If-Match`; `{status: "done" | "skipped"}` | action item mới |

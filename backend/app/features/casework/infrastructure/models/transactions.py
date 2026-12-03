@@ -23,6 +23,10 @@ class TransactionModel(CaseworkBase):
     amount_vnd: Mapped[int] = mapped_column(BigInteger, nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     transaction_code: Mapped[str | None] = mapped_column(Text)
+    transaction_code_evidence_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(EvidenceModel.id, ondelete="SET NULL")
+    )
+    suggested_transaction_code: Mapped[str | None] = mapped_column(Text)
     bank_name: Mapped[str | None] = mapped_column(Text)
     counterparty_name: Mapped[str | None] = mapped_column(Text)
     is_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False)

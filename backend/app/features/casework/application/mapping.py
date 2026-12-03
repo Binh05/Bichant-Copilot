@@ -68,6 +68,8 @@ def transaction_view(transaction: Transaction, entities: Mapping[UUID, Entity]) 
         amount_vnd=transaction.amount_vnd,
         occurred_at=transaction.occurred_at,
         transaction_code=transaction.transaction_code,
+        transaction_code_evidence_id=transaction.transaction_code_evidence_id,
+        suggested_transaction_code=transaction.suggested_transaction_code,
         bank_name=transaction.bank_name,
         counterparty_name=transaction.counterparty_name,
         counterparty_account_masked=entity.masked_value if entity else None,

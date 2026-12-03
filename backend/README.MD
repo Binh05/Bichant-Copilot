@@ -60,9 +60,12 @@ Database đã có dữ liệu: backup rồi chạy lần lượt các file trong
 
 ```powershell
 psql "<postgres-url>" -f alembic/upgrades/003_agent_integration.sql
+psql "<postgres-url>" -f alembic/upgrades/004_transaction_code_sources.sql
 ```
 
 Bản nối thư viện agent cần `003_agent_integration.sql` (thêm `action_items.sources` và `evidence.reader_notes`, đều có giá trị mặc định). Thiếu hai cột này thì mọi request đọc evidence hoặc action item đều lỗi. `003_agent_integration.down.sql` xóa lại hai cột.
+
+`004_transaction_code_sources.sql` thêm nguồn ảnh và mã đề xuất cho giao dịch đọc lại. Database mới đã có các cột này trong `schema.sql`.
 
 ## Chạy API
 

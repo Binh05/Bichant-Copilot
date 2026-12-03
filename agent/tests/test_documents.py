@@ -2,7 +2,7 @@ import pytest
 from conftest import at, field, make_tx
 from pydantic import ValidationError
 
-from giovang_agent.schemas import CaseState, Evidence, Victim
+from giovang_agent.schemas import CaseState, ContactKind, Evidence, Victim
 from giovang_agent.tools import (
     build_dispute_forms,
     build_documents,
@@ -94,6 +94,22 @@ def test_police_report_follows_the_form(lan_case):
     assert "NGUYEN THI LAN" in text and "Điều 174" not in text and "NGƯỜI TRÌNH BÁO" in text
     blank = build_documents(_state(lan_case), now=at("16:00")).police_report
     assert blank.recipient.startswith("Kính gửi: Công an …") and "filing.police_unit" in blank.missing
+
+
+def test_unconfirmed_scam_contact_is_not_added_to_the_police_report(lan_case):
+    evidence = Evidence(
+        id="img-contact",
+        kind="image",
+        sha256="a" * 64,
+        mime="image/png",
+        size_bytes=10,
+        contacts=[{
+            "kind": ContactKind.PHONE,
+            "value": {"value": "0900000000", "confirmed": False, "source_image_id": "img-contact"},
+        }],
+    )
+    report = build_documents(_state(lan_case, evidence=[evidence]), now=at("16:00")).police_report
+    assert report.suspect_contacts == []
 
 
 def test_dispute_form_follows_the_bank_form(lan_case):

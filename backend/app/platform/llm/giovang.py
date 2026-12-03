@@ -77,7 +77,10 @@ class GioVangVisionProvider:
             logger.warning("Vision reader call failed", extra={"error_type": type(exc).__name__})
             raise VisionProviderError(type(exc).__name__) from None
         batch_ids = [image.evidence_id for image in images]
-        reading = _case_reading(transactions, contacts, result.warnings, batch_ids, new_ids)
+        reading = _case_reading(
+            transactions, contacts, result.warnings, batch_ids, new_ids - set(result.missing_evidence_ids)
+        )
+        reading["incomplete"] = [item for item in result.missing_evidence_ids if item in new_ids]
         return json.dumps(reading, ensure_ascii=False)
 
 
@@ -99,7 +102,8 @@ def _case_reading(
             if note is not None:
                 notes.append(note)
             continue
-        owner = _first_source(transaction, items)
+        code_source = transaction.transaction_ref.source_image_id
+        owner = code_source if transaction.transaction_ref.value and code_source in items else _first_source(transaction, items)
         row = _transaction_row(transaction)
         if owner is not None and row is not None:
             items[owner]["transactions"].append(row)

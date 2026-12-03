@@ -92,6 +92,8 @@ class Transaction:
     created_at: datetime
     updated_at: datetime
     version: int
+    transaction_code_evidence_id: UUID | None = None
+    suggested_transaction_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

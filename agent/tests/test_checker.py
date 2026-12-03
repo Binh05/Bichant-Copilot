@@ -3,12 +3,15 @@
 import io
 
 import pytest
-from PIL import Image
-
-from giovang_agent.checker import CHECKER_TOOL, MISTAKEN_TRANSFER_GUIDANCE, check_message
+from giovang_agent.checker import (
+    CHECKER_TOOL,
+    MISTAKEN_TRANSFER_GUIDANCE,
+    check_message,
+)
 from giovang_agent.llm import Budget, FakeClient, LLMThrottled, tool_reply
 from giovang_agent.reader import CaseImage
 from giovang_agent.schemas import RiskLevel, ScamCategory
+from PIL import Image
 
 MODEL = "deepseek-v4.1-flash"
 FEE = "Bạn cần nộp 12 triệu để rút tiền về ví"
@@ -36,7 +39,11 @@ def check(fake, budget, **kw):
 def test_model_verdict_is_used(budget):
     fake = FakeClient(verdict("high", categories=["withdrawal_fee"], advice="Bạn đừng nộp tiền.", advice_ids=["K-31"]))
     v = check(fake, budget, text="Phí mở khóa tài khoản là 2tr, chị chuyển sớm nhé")
-    assert v.risk == RiskLevel.HIGH and v.source == "model" and v.advice == "Bạn đừng nộp tiền."
+    from giovang_agent.knowledge import BY_ID
+
+    assert v.risk == RiskLevel.HIGH and v.source == "model"
+    assert BY_ID["K-31"].text in v.advice
+    assert v.advice != "Bạn đừng nộp tiền."
     assert v.sources and all(s.url.startswith("https://") for s in v.sources)
 
 
@@ -83,7 +90,7 @@ def test_message_is_tagged_and_cannot_close_the_tag(budget):
 
 
 def test_mistaken_transfer_gets_code_written_guidance(budget):
-    fake = FakeClient(verdict("high", categories=["refund_other_account"]))
+    fake = FakeClient(verdict("high", categories=["refund_other_account"], mistaken_transfer_side="recipient"))
     v = check(fake, budget, text="Em chuyển nhầm 2 triệu, chị hoàn lại vào stk 0123456789 nhé")
     assert v.guidance_kind == "mistaken_transfer" and v.guidance == list(MISTAKEN_TRANSFER_GUIDANCE)
     assert any("Hà Nội" in s.org for s in v.sources) and any("VNeID" in g for g in v.guidance)
@@ -91,6 +98,18 @@ def test_mistaken_transfer_gets_code_written_guidance(budget):
     assert check(fake, budget, text="Em lỡ chuyển nhầm cho anh 500k").guidance
     fake = FakeClient(verdict("low"))
     assert check(fake, budget, text="Mẹ chuyển cho con 2 triệu").guidance == []
+
+
+def test_mistaken_transfer_only_shows_the_senders_steps_when_side_is_known(budget):
+    fake = FakeClient(verdict("medium", about_mistaken_transfer=True, mistaken_transfer_side="sender"))
+    v = check(fake, budget, text="Tôi vừa chuyển tiền nhầm và muốn ngân hàng kiểm tra.")
+    assert v.guidance_kind == "mistaken_transfer"
+    assert len(v.guidance) == 1 and "tra soát" in v.guidance[0]
+
+
+def test_rules_without_matches_communicate_limited_coverage():
+    v = check_message(None, text="Cậu xem giúp mình với.")
+    assert v.source == "rules" and "chưa đủ căn cứ" in v.advice
 
 
 def test_image_floor_runs_on_copied_text(budget):

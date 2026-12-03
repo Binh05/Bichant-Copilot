@@ -4,13 +4,11 @@ import json
 from pathlib import Path
 
 import pytest
-
 from conftest import at
 from giovang_agent.evals.reader_eval import expected_as_reading, load_case
 from giovang_agent.llm import Budget, FakeClient, LLMThrottled, text_reply, tool_reply
 from giovang_agent.orchestrator import MAX_STEPS, advance, prepare_documents
 from giovang_agent.orchestrator.statement import STATEMENT_TOOL
-from giovang_agent.tools import report_text
 from giovang_agent.policy import number_values, unknown_numbers
 from giovang_agent.reader.prompt import READER_TOOL_NAME
 from giovang_agent.schemas import (
@@ -22,6 +20,7 @@ from giovang_agent.schemas import (
     ReadStatus,
     Victim,
 )
+from giovang_agent.tools import report_text
 
 IMAGES = Path(__file__).parent.parent / "eval" / "images"
 MODEL = "deepseek-v4.1-flash"
@@ -222,7 +221,10 @@ def test_questions_never_exceed_three_per_case(lan, budget):
 
 
 def test_plan_items_come_only_from_the_knowledge_list(lan, budget):
+    from giovang_agent.schemas import NarrativeFacts
+
     state, images, expected = lan
+    state.narrative = NarrativeFacts(vneid_access_at_risk="yes")
     plan = {"items": [
         {"card": "K-99", "urgency": "now"},  # không có
         {"card": "K-01", "urgency": "now"},  # có nhưng không dành cho kế hoạch
@@ -720,13 +722,29 @@ def test_own_bank_comes_from_the_form_and_fake_receipts_are_flagged(budget):
 
 
 def test_at_most_three_extra_plan_items_most_urgent_first(lan, budget):
+    from giovang_agent.schemas import NarrativeFacts
+
     state, images, expected = lan
+    state.narrative = NarrativeFacts(
+        vneid_access_at_risk="yes", shared_otp_or_password="yes", received_unexpected_money="yes"
+    )
     items = [{"card": card, "urgency": u}
              for card, u in zip(["K-02", "K-06", "K-21", "K-22", "K-32"], ["later", "today", "now", "today", "now"])]
     fake = FakeClient(reader_reply(expected), tool_reply("update_plan", {"items": items}), tool_reply("finish", {}))
     s = upload(state, images, fake, budget).state
     extra = [p for p in s.plan if p.source == "model"]
     assert len(extra) == 3 and {p.code for p in extra} == {"keep_unknown_money", "stop_replying", "lock_vneid"}
+
+
+def test_opening_a_link_does_not_trigger_app_or_vneid_steps(lan, budget):
+    from giovang_agent.schemas import NarrativeFacts
+
+    state, images, expected = lan
+    state.narrative = NarrativeFacts(opened_suspicious_link="yes", installed_unknown_app="no")
+    items = [{"card": card} for card in ("K-06", "K-62", "K-64", "K-65")]
+    fake = FakeClient(reader_reply(expected), tool_reply("update_plan", {"items": items}), tool_reply("finish", {}))
+    result = upload(state, images, fake, budget)
+    assert [p.code for p in result.state.plan if p.source == "model"] == ["stop_using_suspicious_link"]
 
 
 

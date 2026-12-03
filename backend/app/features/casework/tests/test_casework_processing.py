@@ -265,6 +265,66 @@ def test_statement_line_matching_a_stored_receipt_is_not_added_by_a_later_run() 
     assert {item.processing_status for item in case.world.store.state.evidence.values()} == {ProcessingStatus.PROCESSED}
 
 
+def test_clearer_receipt_adds_the_missing_code_and_links_its_own_image() -> None:
+    case = scripted_case({STATEMENT_IMAGE: rows(STATEMENT_ROW), RECEIPT_IMAGE: rows(RECEIPT_ROW)})
+    assert case.upload(STATEMENT_IMAGE).status_code == 201
+    assert case.process().status_code == 200
+    initial, = case.review()["transactions"]
+    assert initial["transaction_code"] is None
+    assert case.upload(RECEIPT_IMAGE).status_code == 201
+    assert case.process("process-key-0002").status_code == 200
+    review = case.review()
+    updated, = review["transactions"]
+    assert updated["id"] == initial["id"] and updated["transaction_code"] == "FT0004"
+    assert updated["transaction_code_evidence_id"] != initial["evidence_id"]
+    assert updated["transaction_code_evidence_id"] in {image["evidence_id"] for image in review["source_images"]}
+    assert not updated["is_confirmed"]
+
+
+def test_recovered_code_on_confirmed_transaction_remains_a_suggestion_until_accepted() -> None:
+    case = scripted_case({STATEMENT_IMAGE: rows(STATEMENT_ROW), RECEIPT_IMAGE: rows(RECEIPT_ROW)})
+    assert case.upload(STATEMENT_IMAGE).status_code == 201
+    assert case.process().status_code == 200
+    assert case.confirm_transaction(case.review()["transactions"][0]).status_code == 200
+    assert case.upload(RECEIPT_IMAGE).status_code == 201
+    assert case.process("process-key-0002").status_code == 200
+    transaction, = case.review()["transactions"]
+    assert transaction["transaction_code"] is None and transaction["is_confirmed"]
+    assert transaction["suggested_transaction_code"] == "FT0004"
+    accepted = case.confirm_transaction(transaction, transaction_code=transaction["suggested_transaction_code"])
+    updated = assert_envelope(accepted)["data"]["transaction"]
+    assert updated["transaction_code"] == "FT0004" and updated["suggested_transaction_code"] is None
+    assert updated["transaction_code_evidence_id"] == transaction["transaction_code_evidence_id"]
+
+
+def test_saving_the_same_confirmed_code_preserves_its_evidence_source() -> None:
+    case = scripted_case({RECEIPT_IMAGE: rows(RECEIPT_ROW)})
+    assert case.upload(RECEIPT_IMAGE).status_code == 201
+    assert case.process().status_code == 200
+    transaction, = case.review()["transactions"]
+    accepted = case.confirm_transaction(transaction)
+    confirmed = assert_envelope(accepted)["data"]["transaction"]
+    response = case.confirm_transaction(confirmed, transaction_code=confirmed["transaction_code"])
+    saved = assert_envelope(response)["data"]["transaction"]
+    assert saved["transaction_code_evidence_id"] == confirmed["transaction_code_evidence_id"]
+
+
+def test_manual_transaction_without_an_image_requires_review_and_replays() -> None:
+    client, world = build_client()
+    case = create_case(client, world)
+    body = {"direction": "outgoing", "amount_vnd": 200_000, "occurred_at": "2026-11-29T14:05:00+07:00"}
+    response = case.call("POST", "/transactions", key="manual-key-0001", json=body)
+    assert response.status_code == 201, response.text
+    data = assert_envelope(response)["data"]
+    assert data["transaction"]["evidence_id"] is None and not data["transaction"]["is_confirmed"]
+    replay = case.call("POST", "/transactions", key="manual-key-0001", json=body)
+    assert assert_envelope(replay)["data"] == data
+    assert len(case.review()["transactions"]) == 1
+    assert data["totals"]["loss_vnd"] == 0
+    confirmed = case.confirm_transaction(data["transaction"])
+    assert assert_envelope(confirmed)["data"]["totals"]["loss_vnd"] == 200_000
+
+
 def test_two_lines_with_the_same_amount_on_one_image_stay_separate() -> None:
     first = ("outgoing", 500_000, "2026-11-29T14:30:00+07:00", None)
     second = ("outgoing", 500_000, "2026-11-29T14:31:00+07:00", None)

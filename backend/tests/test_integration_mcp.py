@@ -136,6 +136,7 @@ def test_message_tool_returns_the_model_verdict_fields(
                 "risk": "high",
                 "categories": ["refund_other_account"],
                 "about_mistaken_transfer": True,
+                "mistaken_transfer_side": "recipient",
                 "advice": advice,
                 "advice_ids": ["K-21"],
             },
@@ -146,7 +147,7 @@ def test_message_tool_returns_the_model_verdict_fields(
     assert fake.calls == 1
     assert content["checked_by"] == "ai"
     assert content["risk_level"] == "high"
-    assert content["advice"] == advice
+    assert content["advice"] and content["advice"] != advice
     assert content["categories"] == ["refund_other_account"]
     assert len(content["guidance"]) == 4
     assert "Công an TP Hà Nội" in {source["label"] for source in content["sources"]}

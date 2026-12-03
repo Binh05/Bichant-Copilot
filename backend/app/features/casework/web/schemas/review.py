@@ -45,6 +45,8 @@ class TransactionSchema(ResponseSchema):
     amount_vnd: int
     occurred_at: datetime
     transaction_code: str | None
+    transaction_code_evidence_id: UUID | None = None
+    suggested_transaction_code: str | None = None
     bank_name: str | None
     counterparty_name: str | None
     counterparty_account_masked: str | None

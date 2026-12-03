@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from acceptance_support import Platform, assert_envelope, data_of, error_code
 from giovang_agent.checker import MISTAKEN_TRANSFER_GUIDANCE
+from giovang_agent.knowledge import BY_ID
 from giovang_agent.llm import FakeClient, tool_reply
 from giovang_agent.tools import evaluate_rules
 
@@ -113,7 +114,7 @@ def test_wrong_transfer_redirect_never_advises_a_second_transfer(stack: Platform
     )
     guidance = data["wrong_transfer_guidance"]
     assert guidance
-    assert data["guidance"] == list(MISTAKEN_TRANSFER_GUIDANCE)
+    assert data["guidance"] == [BY_ID["K-67"].text, *MISTAKEN_TRANSFER_GUIDANCE]
     assert "ngân hàng" in guidance
     assert "Không chuyển sang tài khoản khác" in guidance
     assert all("chuyển tiền sang tài khoản khác" not in action or "Không" in action for action in data["recommended_actions"])

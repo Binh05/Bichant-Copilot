@@ -101,6 +101,8 @@ CREATE TABLE transactions (
     amount_vnd BIGINT NOT NULL CHECK (amount_vnd > 0),
     occurred_at TIMESTAMPTZ NOT NULL,
     transaction_code TEXT,
+    transaction_code_evidence_id UUID REFERENCES evidence(id) ON DELETE SET NULL,
+    suggested_transaction_code TEXT,
     bank_name TEXT,
     counterparty_name TEXT,
     is_confirmed BOOLEAN NOT NULL DEFAULT false,

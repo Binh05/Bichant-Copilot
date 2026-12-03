@@ -3,14 +3,17 @@ import json
 from pathlib import Path
 
 import pytest
-from PIL import Image
-
-from giovang_agent.evals.reader_eval import expected_as_reading, load_case, score_reading
+from giovang_agent.evals.reader_eval import (
+    expected_as_reading,
+    load_case,
+    score_reading,
+)
 from giovang_agent.llm import Budget, FakeClient, StructuredOutputError, tool_reply
 from giovang_agent.narrative import analyze_narrative
 from giovang_agent.reader import CaseImage, prepare_image, read_case
 from giovang_agent.reader.prompt import READER_TOOL_NAME
 from giovang_agent.schemas import CaseReading, ScamType, TriState
+from PIL import Image
 
 IMAGES = Path(__file__).resolve().parents[1] / "eval" / "images"
 
@@ -124,6 +127,20 @@ def test_only_broken_images_do_not_call_model():
 
 
 # --- Bộ đọc ------------------------------------------------------------------
+
+
+def test_reader_reports_an_omitted_image_separately_from_an_empty_document(tmp_path):
+    images, _ = load_case(IMAGES / "lan")
+    first, second = images[:2]
+    fake = FakeClient(tool_reply(READER_TOOL_NAME, {
+        "images": [{"image_id": first.image_id, "doc_type": "other", "readable": False}],
+    }))
+    result = read_case(
+        fake, [first, second], model="claude-sonnet-4.6", case_id="partial-read",
+        budget=Budget(daily_usd=10, log_path=tmp_path / "usage.jsonl"),
+    )
+    assert [image.image_id for image in result.reading.images] == [first.image_id]
+    assert result.missing_evidence_ids == (second.image_id,)
 
 
 def test_read_case_sends_all_images_once_and_parses(tmp_path):

@@ -58,6 +58,7 @@ Handoff F-10 của worktree hiện tại nằm trong [AI integration](../ai-inte
 - `POST /cases/{case_id}/confirm`
 - `/cases/{case_id}/timeline`
 - `/cases/{case_id}/transactions/*`
+- `POST /cases/{case_id}/transactions` để nhập giao dịch bằng tay
 - `/cases/{case_id}/action-items/*`
 - `PUT /cases/{case_id}/narrative`
 - `/cases/{case_id}/documents/*`

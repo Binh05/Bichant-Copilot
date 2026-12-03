@@ -238,6 +238,14 @@ class MemoryTransactions:
         state = self.store.state
         for key in [key for key, value in state.transactions.items() if value.evidence_id == evidence_id]:
             del state.transactions[key]
+        for transaction in list(state.transactions.values()):
+            if transaction.transaction_code_evidence_id == evidence_id:
+                await self.save(replace(
+                    transaction,
+                    transaction_code=transaction.transaction_code if transaction.is_confirmed else None,
+                    transaction_code_evidence_id=None,
+                    suggested_transaction_code=None,
+                ))
 
 
 class MemoryQuestions:

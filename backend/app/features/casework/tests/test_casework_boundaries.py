@@ -29,6 +29,7 @@ CONTRACT_ROUTES = {
     ("POST", "/cases/{case_id}/confirm"),
     ("GET", "/cases/{case_id}/timeline"),
     ("PATCH", "/cases/{case_id}/transactions/{transaction_id}"),
+    ("POST", "/cases/{case_id}/transactions"),
     ("GET", "/cases/{case_id}/action-items"),
     ("PATCH", "/cases/{case_id}/action-items/{item_id}"),
     ("PUT", "/cases/{case_id}/narrative"),

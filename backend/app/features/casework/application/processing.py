@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from app.core.exceptions import AppException, ErrorCode
@@ -70,22 +70,34 @@ def _field_identity(field_key: str, raw_value: object) -> tuple[str, str]:
     return field_key, value_signature(field_key, raw_value)
 
 
-def _transaction_identity(transaction: Transaction) -> tuple[object, ...]:
-    return (
-        transaction.direction,
-        transaction.amount_vnd,
-        transaction.occurred_at,
-        transaction.transaction_code or "",
-    )
+def _matched_transaction(candidate: Transaction, known: Sequence[Transaction]) -> Transaction | None:
+    matches = [item for item in known if same_transaction(candidate, item)]
+    if candidate.transaction_code:
+        code = candidate.transaction_code.casefold()
+        explicit = [
+            item for item in matches
+            if (item.transaction_code or item.suggested_transaction_code or "").casefold() == code
+        ]
+        if explicit:
+            return explicit[0]
+    if len(matches) == 1:
+        return matches[0]
+    return None
 
 
-def _is_duplicate(
-    candidate: Transaction,
-    seen: set[tuple[object, ...]],
-    known: Sequence[Transaction],
-) -> bool:
-    return _transaction_identity(candidate) in seen or any(
-        same_transaction(candidate, item) for item in known
+def _with_missing_code(current: Transaction, candidate: Transaction) -> Transaction:
+    if current.transaction_code or current.suggested_transaction_code or not candidate.transaction_code:
+        return current
+    if current.is_confirmed:
+        return replace(
+            current,
+            suggested_transaction_code=candidate.transaction_code,
+            transaction_code_evidence_id=candidate.evidence_id,
+        )
+    return replace(
+        current,
+        transaction_code=candidate.transaction_code,
+        transaction_code_evidence_id=candidate.evidence_id,
     )
 
 
@@ -115,10 +127,12 @@ async def _run_extraction(
         _field_identity(item.field_key, item.raw_value) for item in await repos.fields.list(case.id)
     }
     known_transactions = list(await repos.transactions.list(case.id))
-    seen_transactions = {_transaction_identity(item) for item in known_transactions}
     for evidence in targets:
         if evidence.id in reading.unreadable:
             await repos.evidence.set_processing(evidence.id, ProcessingStatus.FAILED, UNREADABLE_IMAGE.value)
+            continue
+        if evidence.id in reading.incomplete:
+            await repos.evidence.set_processing(evidence.id, ProcessingStatus.FAILED, ErrorCode.FIELD_VALUE_INVALID.value)
             continue
         drafts = reading.drafts.get(evidence.id, ExtractionDrafts())
         new_fields: list[ExtractedField] = []
@@ -161,9 +175,12 @@ async def _run_extraction(
                 updated_at=now,
                 version=1,
             )
-            if _is_duplicate(candidate, seen_transactions, known_transactions):
+            match = _matched_transaction(candidate, known_transactions)
+            if match is not None:
+                enriched = _with_missing_code(match, candidate)
+                if enriched is not match:
+                    known_transactions[known_transactions.index(match)] = await repos.transactions.save(enriched)
                 continue
-            seen_transactions.add(_transaction_identity(candidate))
             known_transactions.append(candidate)
             new_transactions.append(candidate)
         await repos.fields.add_many(new_fields)

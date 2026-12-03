@@ -195,6 +195,7 @@ LAN_EXPECTED: dict[str, Any] = {
     },
     "notes": [],
     "unreadable": [],
+    "incomplete": [],
 }
 
 
@@ -234,7 +235,9 @@ def test_every_read_builds_a_fresh_client_and_uses_the_reader_model_setting(
         return built[-1]
 
     reader = reader_for(usage(tmp_path), client_factory)
-    assert read(reader, [png(RECEIPT)]).model_dump() == {"items": {RECEIPT: EMPTY}, "notes": [], "unreadable": []}
+    result = read(reader, [png(RECEIPT)])
+    assert result.items[RECEIPT].model_dump() == EMPTY
+    assert result.unreadable == [] and result.incomplete == [RECEIPT]
     read(reader, [png(RECEIPT)])
     assert [client.calls for client in built] == [1, 1]
     assert built[0].last_request.model_id == "test-sonnet"
@@ -268,6 +271,7 @@ def test_receipts_shown_only_as_a_claim_become_notes_for_new_and_old_images(tmp_
             {"evidence_id": OLD, "kind": "claimed_receipt", "amount_vnd": None},
         ],
         "unreadable": [],
+        "incomplete": [],
     }
 
 

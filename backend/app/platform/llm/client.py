@@ -113,15 +113,26 @@ class VisionReader:
         new_ids: frozenset[str],
     ) -> VisionCaseReading:
         batch_ids = {image.evidence_id for image in images}
+        unreadable = dict.fromkeys(item for item in reading.unreadable if item in new_ids)
+        incomplete = dict.fromkeys(
+            image.evidence_id for image in images
+            if image.evidence_id in new_ids
+            and image.evidence_id not in unreadable
+            and (image.evidence_id not in reading.items or image.evidence_id in reading.incomplete)
+        )
         empty = VisionExtraction(fields=[], transactions=[])
         return VisionCaseReading(
             items={
-                image.evidence_id: reading.items.get(image.evidence_id, empty)
+                image.evidence_id: (
+                    empty if image.evidence_id in unreadable or image.evidence_id in incomplete
+                    else reading.items.get(image.evidence_id, empty)
+                )
                 for image in images
                 if image.evidence_id in new_ids
             },
             notes=[note for note in reading.notes if note.evidence_id in batch_ids],
-            unreadable=list(dict.fromkeys(item for item in reading.unreadable if item in new_ids)),
+            unreadable=list(unreadable),
+            incomplete=list(incomplete),
         )
 
 

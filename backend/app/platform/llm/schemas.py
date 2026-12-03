@@ -123,3 +123,4 @@ class VisionCaseReading(_StrictModel):
     items: Annotated[dict[EvidenceKey, VisionExtraction], Field(max_length=MAX_CASE_IMAGES)]
     notes: list[VisionNote] = Field(default_factory=list, max_length=MAX_CASE_NOTES)
     unreadable: list[EvidenceKey] = Field(default_factory=list, max_length=MAX_CASE_IMAGES)
+    incomplete: list[EvidenceKey] = Field(default_factory=list, max_length=MAX_CASE_IMAGES)

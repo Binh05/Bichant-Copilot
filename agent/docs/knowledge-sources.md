@@ -6,9 +6,9 @@ Mọi lời khuyên Giờ Vàng đưa cho người dùng đều lấy từ `src/
 - **Kế hoạch:** model chỉ CHỌN mục nào áp dụng cho vụ (theo dữ kiện và lời kể) và mức gấp. Câu chữ và nguồn do code
   lấy từ mục. Mã lạ, hoặc mục không dành cho kế hoạch, bị bỏ. Mục dài có câu ngắn riêng cho kế hoạch
   (`PLAN_TEXT`, tối đa 35 chữ, cùng ý và cùng nguồn) để mỗi việc trên màn hình chỉ vài câu.
-- **Kiểm tra tin nhắn:** model tự đánh giá mức rủi ro. Lời khuyên viết dựa trên các mục có trong prompt và phải trả
-  mã mục đã dùng (`advice_ids`). Không có mã hợp lệ thì code dùng lời khuyên mẫu, cũng có nguồn.
-- **Hướng dẫn "chuyển nhầm":** câu chữ cố định theo cảnh báo của Công an TP Hà Nội (29/11/2026).
+- **Kiểm tra tin nhắn:** model đánh giá mức rủi ro và chọn mã thẻ (`advice_ids`). Code lấy câu khuyên và nguồn từ
+  cùng thẻ, sau khi đối chiếu với kết quả phân loại. Khi chỉ chạy luật và không khớp mẫu, kết quả nói rõ giới hạn.
+- **Hướng dẫn "chuyển nhầm":** dùng câu cố định theo từng phía gửi hoặc nhận. Khi chưa rõ vai, hiện cả hai hướng dẫn có điều kiện.
 - `PlanItem.sources` và `ScamVerdict.sources` mang nguồn để C hiện "Nguồn: ..." kèm link.
 
 Không có số điện thoại nào trong tập. Các bài khuyên liên hệ "kênh chính thức" của ngân hàng; câu chỉ chỗ tìm số
@@ -50,7 +50,11 @@ phần đó đã được bỏ.
 | K-60 | 30 phút đầu khi nghi bị lừa là "khung giờ vàng": khóa thẻ, đổi mật khẩu, gỡ ứng dụng, báo công an | Thượng tá Nguyễn Thị Việt Hà, Công an TP.HCM (Tuổi Trẻ, 09/10/2026) | Màn đầu, việc gọi ngân hàng, tin nhắn |
 | K-61 | Đổi mật khẩu các tài khoản, kể cả VNeID | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
 | K-62 | Gỡ ứng dụng lạ đã cài | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
-| K-63 | Báo cáo lừa đảo trong ứng dụng MoMo (2 bước, ẩn danh) | MoMo (trang Báo cáo lừa đảo); VnExpress | Kế hoạch (khi có giao dịch qua MoMo), tin nhắn |
+| K-63 | Báo cáo tài khoản đáng ngờ để MoMo xác minh, cảnh báo cộng đồng | MoMo (trang Báo cáo lừa đảo); VnExpress | Kế hoạch khi có giao dịch qua MoMo |
+| K-64 | Liên hệ hỗ trợ MoMo nếu có dấu hiệu ví bị chiếm quyền hoặc có giao dịch mình không thực hiện | MoMo, Trung tâm trợ giúp | Kế hoạch ứng cứu ví |
+| K-65 | Dừng thao tác trên trang lạ khi mới mở link | BIDV | Kế hoạch, riêng trường hợp chỉ mở link |
+| K-66 | Xác minh yêu cầu hoàn tiền trong app mua hàng | Bộ Công an | Tin nhắn mua hàng hoặc link đáng ngờ |
+| K-67 | Người gửi nhầm lưu giao dịch và liên hệ ngân hàng để tra soát | Bộ Công an | Hướng dẫn chuyển nhầm |
 
 Không đưa vào: điều luật (đơn và lời khuyên không trích luật), số tổng đài, số liệu cho slide.
 

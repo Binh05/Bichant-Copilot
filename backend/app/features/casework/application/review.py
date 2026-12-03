@@ -49,6 +49,7 @@ def _source_images(
     transactions: Sequence[Transaction],
 ) -> tuple[SourceImageView, ...]:
     referenced = {item.evidence_id for item in fields} | {item.evidence_id for item in transactions}
+    referenced |= {item.transaction_code_evidence_id for item in transactions}
     referenced |= {item.id for item in evidence if item.reader_notes}
     images: list[SourceImageView] = []
     for item in evidence:

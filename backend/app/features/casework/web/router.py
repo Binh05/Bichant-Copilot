@@ -72,6 +72,7 @@ from app.features.casework.web.schemas.review import (
 from app.features.casework.web.schemas.timeline import (
     ConfirmSchema,
     TimelineSchema,
+    TransactionCreateRequest,
     TransactionPatchRequest,
     TransactionUpdateSchema,
 )
@@ -335,6 +336,26 @@ async def read_timeline_endpoint(
 ) -> ApiResponse[TimelineSchema]:
     result = await timeline.read_timeline(runtime, case_id, token)
     return success_response(request, TimelineSchema.model_validate(result))
+
+
+@router.post(
+    "/cases/{case_id}/transactions",
+    status_code=201,
+    response_model=ApiResponse[TransactionUpdateSchema],
+    dependencies=[Depends(limit_public("casework:create-transaction"))],
+)
+async def create_transaction_endpoint(
+    request: Request,
+    response: Response,
+    case_id: CaseId,
+    payload: TransactionCreateRequest,
+    token: Token,
+    runtime: RuntimeDep,
+    idempotency: Annotated[IdempotencyContext, Depends(case_idempotency)],
+) -> ApiResponse[TransactionUpdateSchema]:
+    result = await timeline.create_transaction(runtime, case_id, token, idempotency, payload.to_changes())
+    response.headers["ETag"] = format_etag(result.transaction.version)
+    return success_response(request, TransactionUpdateSchema.model_validate(result))
 
 
 @router.patch(

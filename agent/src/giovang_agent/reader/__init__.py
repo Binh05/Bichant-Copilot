@@ -50,6 +50,7 @@ class ReadResult:
     warnings: list[str]  # các trường model trả sai và đã bị bỏ
     cost_usd: float
     attempts: int
+    missing_evidence_ids: tuple[str, ...] = ()
 
 
 def _to_display_mode(img: Image.Image) -> Image.Image:
@@ -177,9 +178,14 @@ def read_case(
         parse=parse,
         effort=effort,
     )
+    reported = {image.image_id for image in result.value.reading.images}
+    reported.update(source for tx in result.value.reading.transactions for source in tx.appears_in)
+    reported.update(contact.image_id for contact in result.value.reading.contacts if contact.image_id)
+    missing = tuple(dict.fromkeys(image_id for image_id in image_ids if image_id not in reported))
     return ReadResult(
         reading=result.value.reading,
         warnings=[*skipped_warnings, *result.value.warnings],
         cost_usd=result.cost_usd,
         attempts=result.attempts,
+        missing_evidence_ids=missing,
     )

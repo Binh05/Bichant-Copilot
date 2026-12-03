@@ -40,10 +40,17 @@ Fill every field of the tool input:
   website_app, other, unknown).
 - shared_otp_or_password: whether the victim gave out a one-time code, a password or a PIN.
 - shared_card_details: whether the victim gave out card number, expiry date, CVV or similar.
-- installed_unknown_app: whether the victim installed an app or opened a link on someone's instruction (including
-  remote-control or "support" apps).
+- opened_suspicious_link: whether the victim opened a suspicious link, even if they did nothing else.
+- installed_unknown_app: whether the victim actually installed a suspicious app, including remote-control apps.
+  Simply opening a link, receiving an offer or being asked to install an app does not count as installation.
+- vneid_access_at_risk: whether the victim explicitly reports loss of control over their own VNeID account or
+  disclosure of its credentials. Mentioning VNeID in a scam is not enough.
+- momo_access_at_risk: whether the victim reports a transaction they did not make from their own MoMo wallet,
+  loss of access to their wallet, or disclosure of MoMo credentials. Sending money voluntarily does not count.
+- received_unexpected_money: whether the victim confirms seeing unexpected money arrive. A message claiming they
+  received money, or the victim saying they sent money to the wrong account, does not count.
 - still_in_contact: whether the scammer is still contacting the victim or still asking for money.
-- For the four yes/no fields: "yes" only if the account says so, "no" only if it clearly says it did not happen,
+- For all yes/no fields: "yes" only if the account says so, "no" only if it clearly says it did not happen,
   otherwise "unknown".
 - confidence: how clearly the account supports your answers (high, medium, low).
 """

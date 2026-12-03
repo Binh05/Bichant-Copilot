@@ -715,6 +715,13 @@
             "title": "Tiền lạ vào tài khoản, đừng vội trả theo số người gọi gửi tới",
             "url": "https://baovanhoa.vn/tien-la-vao-tai-khoan-dung-voi-tra-theo-so-nguoi-goi-gui-toi.html",
             "published": "30/11/2026"
+          },
+          {
+            "org": "Công an TP.HCM (theo Bộ Công an)",
+            "label": "Công an TP.HCM",
+            "title": "Cảnh giác trước thủ đoạn bắt cóc online",
+            "url": "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-bat-coc-online-gia-danh-cong-an-co-lap-sinh-vien-de-chiem-doat-tien-1791168262",
+            "published": ""
           }
         ]
       },
@@ -751,17 +758,17 @@
             "published": ""
           },
           {
-            "org": "Cơ quan công an (theo VOV)",
-            "label": "Cơ quan công an",
-            "title": "Cảnh giác với bill chuyển khoản thành công",
-            "url": "https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov",
-            "published": "08/06/2025"
+            "org": "Công an TP.HCM (theo Bộ Công an)",
+            "label": "Công an TP.HCM",
+            "title": "Cảnh giác trước thủ đoạn bắt cóc online",
+            "url": "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-bat-coc-online-gia-danh-cong-an-co-lap-sinh-vien-de-chiem-doat-tien-1791168262",
+            "published": ""
           },
           {
-            "org": "Bộ Công an (theo Báo Thanh tra)",
+            "org": "Bộ Công an",
             "label": "Bộ Công an",
-            "title": "Cơ quan công an không làm việc thông qua điện thoại và mạng xã hội",
-            "url": "https://thanhtra.com.vn/phap-luat/an-ninh-trat-tu/co-quan-cong-an-khong-lam-viec-thong-qua-dien-thoai-va-mang-xa-hoi-204581.html",
+            "title": "Hiệu quả của việc tố giác tội phạm thông qua ứng dụng VNeID",
+            "url": "https://www.bocongan.gov.vn/bai-viet/hieu-qua-cua-viec-to-giac-toi-pham-thong-qua-ung-dung-vneid-d22-t36752",
             "published": ""
           }
         ]

@@ -107,6 +107,8 @@ class TransactionView:
     counterparty_account_masked: str | None
     is_confirmed: bool
     version: int
+    transaction_code_evidence_id: UUID | None = None
+    suggested_transaction_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

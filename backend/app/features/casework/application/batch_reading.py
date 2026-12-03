@@ -27,6 +27,7 @@ class BatchReading:
     drafts: Mapping[UUID, ExtractionDrafts]
     unreadable: frozenset[UUID] = frozenset()
     notes: Mapping[UUID, tuple[ReaderNote, ...]] = field(default_factory=dict)
+    incomplete: frozenset[UUID] = frozenset()
 
 
 def context_images(evidence: Sequence[Evidence], exclude: Collection[UUID] = ()) -> tuple[Evidence, ...]:
@@ -56,6 +57,7 @@ def _from_case_reading(reading: VisionCaseReading, batch: Sequence[Evidence]) ->
     return BatchReading(
         drafts={ids[key]: from_vision(extraction) for key, extraction in reading.items.items() if key in ids},
         unreadable=frozenset(ids[key] for key in reading.unreadable if key in ids),
+        incomplete=frozenset(ids[key] for key in reading.incomplete if key in ids),
         notes={evidence_id: tuple(found) for evidence_id, found in notes.items()},
     )
 
@@ -87,4 +89,9 @@ async def read_batch(
     except AppException as exc:
         raise ReadingFailed(tuple(item.id for item in image_targets), exc) from exc
     result = _from_case_reading(reading, batch)
-    return BatchReading(drafts={**drafts, **result.drafts}, unreadable=result.unreadable, notes=result.notes)
+    return BatchReading(
+        drafts={**drafts, **result.drafts},
+        unreadable=result.unreadable,
+        notes=result.notes,
+        incomplete=result.incomplete,
+    )

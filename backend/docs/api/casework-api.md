@@ -455,9 +455,21 @@ Response `200`. Trong cùng request, service chuyển case sang `confirmed`, tí
 
 Chỉ transaction confirmed đi vào totals.
 
+#### `POST /cases/{case_id}/transactions`
+
+Nhập giao dịch bằng tay, kể cả khi chưa có ảnh hoặc bộ đọc lỗi. Dùng case token và `Idempotency-Key`.
+Body cần `direction` (`outgoing` hoặc `incoming`), `amount_vnd` (số nguyên dương) và
+`occurred_at` (ISO 8601 có múi giờ). Có thể gửi `transaction_code`, `bank_name`,
+`counterparty_name` và `counterparty_account`. Trả `201`, `ETag`, `data.transaction` và
+`data.totals`. Giao dịch vừa tạo là bản nháp. Dùng PATCH để xác nhận rồi chốt vụ qua `/confirm`.
+
 #### `PATCH /cases/{case_id}/transactions/{transaction_id}`
 
 Header `If-Match`. Cho sửa `direction`, `amount_vnd`, `occurred_at`, `transaction_code`, `bank_name`, `counterparty_name`, `counterparty_account`, `confirm`. `counterparty_account` được chuẩn hóa thành entity; số rõ không lưu trong `entities`.
+
+Khi ảnh bổ sung làm rõ mã trên giao dịch đã xác nhận, `suggested_transaction_code` chứa mã đề xuất.
+`transaction_code_evidence_id` trỏ đến ảnh có mã trong `source_images` của màn review.
+Để nhận mã đề xuất, gửi lại trường `transaction_code` bằng PATCH. Chỉ mã đã nhận mới đi vào PDF.
 
 Backend tính lại totals, urgent score, action plan và entity links. Client không gửi totals.
 

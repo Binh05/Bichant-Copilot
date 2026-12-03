@@ -60,6 +60,7 @@ DOCUMENTED_ENDPOINTS = {
     ("PUT", "/cases/{case_id}/follow-up-questions/{question_id}/skip"),
     ("POST", "/cases/{case_id}/confirm"),
     ("GET", "/cases/{case_id}/timeline"),
+    ("POST", "/cases/{case_id}/transactions"),
     ("PATCH", "/cases/{case_id}/transactions/{transaction_id}"),
     ("GET", "/cases/{case_id}/action-items"),
     ("PATCH", "/cases/{case_id}/action-items/{item_id}"),
