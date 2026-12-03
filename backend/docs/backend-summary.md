@@ -276,6 +276,7 @@ Test của B chạy với code thật của thư viện nên bắt được mộ
 
 ## 12. Deploy
 
+Hướng dẫn từng bước, đủ biến môi trường và cách xử lý lỗi: [deploy.md](deploy.md).
 1. **Database.** Repo không có bảng ghi migration đã chạy, nên kiểm bằng tay:
 
    ```sql
