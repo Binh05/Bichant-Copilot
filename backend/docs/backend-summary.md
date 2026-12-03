@@ -292,7 +292,14 @@ Test của B chạy với code thật của thư viện nên bắt được mộ
    Backup trước. Chạy theo thứ tự mọi file còn thiếu: `002_idempotency_and_versioning.sql`, `003_agent_integration.sql`, `004_transaction_code_sources.sql`, `005_agent_follow_up_questions.sql` trong `alembic/upgrades/`. Các file chạy trong transaction và dùng `IF NOT EXISTS`; mỗi file có bản `.down.sql` để gỡ. `005` thêm 5 cột vào `followup_questions`, giữ `UNIQUE (case_id, sequence_no)` và `sequence_no` 1 đến 3. Câu hỏi cố định tạo trước `005` có `target_field = NULL`: người dùng chỉ bỏ qua được, và chúng vẫn chiếm chỗ trong 3 câu. Không chạy `scripts/init_db.py` trên DB đang có dữ liệu.
 2. **`backend/.env`** (danh sách đủ ở `backend/.env.example`): `OPENAI_API_KEY`, `GIOVANG_MODEL_ID_GPT_6_1_TERRA=gpt-6.1-terra`, `VISION_PROVIDER=giovang`, `GIOVANG_DAILY_BUDGET_USD`, `SCAM_CHECK_DAILY_BUDGET_USD`, `CORS_ALLOWED_ORIGINS` gồm địa chỉ frontend (ví dụ `["http://localhost:3000"]`), `STORAGE_PUBLIC_BASE_URL` là địa chỉ công khai của backend, cùng DB, `SIGNING_SECRET`, `ENTITY_FINGERPRINT_SECRET` và các khóa nhân viên, đối tác.
 3. **Chạy** ở gốc repo: `docker compose up -d --build` (chạy backend và worker). Frontend nằm trong profile riêng: `docker compose --profile frontend up -d --build`, sau khi C viết `frontend/Dockerfile`. Đã build và chạy thử backend; worker chưa chạy thử vì cần DB.
-4. **Kiểm sau deploy:** `GET /health/ready` trả 200; kiểm tra một tin, `checked_by` phải là `ai`; tải 6 ảnh ca chị Lan, xác nhận xong ra thiệt hại 6.440.000đ.
+4. **Kiểm sau deploy:** từ thư mục `backend`, chạy `uv run python scripts/smoke_deploy.py https://<địa-chỉ-backend>`. Script tự làm và in ĐẠT/KHÔNG ĐẠT cho từng mục:
+   - `GET /health/ready` (có kết nối DB);
+   - checklist có nguồn;
+   - 4 tin mẫu, `checked_by` phải là `ai`;
+   - trọn ca chị Lan: 6 ảnh, form người trình báo, câu hỏi bổ sung, xác nhận ra thiệt hại 6.440.000đ;
+   - việc cần làm có nguồn, lời kể làm AI chọn thêm việc, 3 PDF tải được.
+
+   Script tự xóa vụ thử. Tốn khoảng 0,08 USD tiền model, mất 2 đến 4 phút. Cần mạng tới backend và thư mục `agent/eval/images/lan` trong repo.
 5. Backend đứng sau reverse proxy thì xem ghi chú trong `.env.example` ở gốc repo, để giới hạn tần suất tính theo IP người dùng.
 
 ## 13. Chưa làm và giới hạn
