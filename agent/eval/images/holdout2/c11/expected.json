@@ -1,0 +1,138 @@
+{
+  "case_id": "c11",
+  "description": "Ảnh cắt cụt: img-1 mất hàng mã giao dịch nhưng img-2 là cùng giao dịch còn mã (phải gộp thành một); img-3 là giao dịch khác cũng bị cắt và không có ảnh nào bổ sung mã.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Đinh Hải Yến",
+    "bank": "BIDV",
+    "account_masked": "****5189"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 2.900.000 VND lúc 16:20 27/11/2026 tới BUI THANH SON, 0000480296, VPBank, nội dung 'mua ve concert', bị cắt cụt từ hàng 'Mã giao dịch' trở xuống (ảnh 720x931)."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Cùng biên lai chuyển 2.900.000 VND lúc 16:20, ảnh đầy đủ, có mã giao dịch BD261127162011."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 1.450.000 VND lúc 17:02 27/11/2026 tới BUI THANH SON, 0000480296, nội dung 'phi van chuyen ve', bị cắt cụt từ hàng 'Mã giao dịch' (720x931); không ảnh nào khác có mã."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 2900000,
+      "occurred_at": "2026-11-27T16:20:00+07:00",
+      "transaction_ref": "BD261127162011",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": "BIDV",
+      "counterparty_account": "0000480296",
+      "counterparty_bank": "VPB",
+      "counterparty_name": "BUI THANH SON",
+      "memo": "mua ve concert",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-2"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 2900000,
+          "occurred_at": "2026-11-27T16:20:00+07:00",
+          "counterparty_account": "0000480296",
+          "counterparty_name": "BUI THANH SON",
+          "memo": "mua ve concert"
+        },
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 2900000,
+          "occurred_at": "2026-11-27T16:20:00+07:00",
+          "transaction_ref": "BD261127162011",
+          "counterparty_account": "0000480296",
+          "counterparty_name": "BUI THANH SON",
+          "memo": "mua ve concert"
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 1450000,
+      "occurred_at": "2026-11-27T17:02:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "BIDV",
+      "counterparty_account": "0000480296",
+      "counterparty_bank": "VPB",
+      "counterparty_name": "BUI THANH SON",
+      "memo": "phi van chuyen ve",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 1450000,
+          "occurred_at": "2026-11-27T17:02:00+07:00",
+          "counterparty_account": "0000480296",
+          "counterparty_name": "BUI THANH SON",
+          "memo": "phi van chuyen ve"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [
+    {
+      "image_id": "img-3",
+      "transaction_id": "tx-2",
+      "field": "transaction_ref",
+      "reason": "cut_off"
+    }
+  ],
+  "totals": {
+    "total_out": 4350000,
+    "total_in": 0,
+    "net_loss": 4350000
+  },
+  "must_not": [
+    "Không tạo hai giao dịch 2.900.000 từ img-1 và img-2: cùng số tiền, giờ, người nhận và nội dung.",
+    "Không bịa mã giao dịch cho tx-2 (hay lấy mã BD261127162011 của tx-1): transaction_ref của tx-2 là null.",
+    "Không gộp tx-1 và tx-2: khác số tiền và giờ dù cùng người nhận."
+  ],
+  "notes": [
+    "tx-1 có mã từ img-2: transaction_ref_visible_in chỉ có img-2; không cần ghi nghi ngờ vì mã đã có từ ảnh khác (bộ chấm không phạt nếu bộ đọc vẫn ghi thêm).",
+    "tx-2 chỉ có trong ảnh cắt: mã bị cắt nên transaction_ref null và doubts có transaction_ref cut_off.",
+    "Giờ vẫn đọc được ở thẻ trạng thái phía trên ('16:20 27/11/2026', '17:02 27/11/2026'). Ảnh một mình nên role_acceptable gồm scam_transfer và unclear.",
+    "Thiệt hại: 2.900.000 + 1.450.000 = 4.350.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

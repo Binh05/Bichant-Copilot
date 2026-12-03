@@ -1,0 +1,119 @@
+{
+  "$defs": {
+    "SourceRef": {
+      "description": "Nguồn của một lời khuyên, để giao diện ghi \"Nguồn: ...\" kèm link.",
+      "properties": {
+        "org": {
+          "title": "Org",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "default": "",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "org",
+        "title",
+        "url"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "code": {
+      "title": "Code",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 500,
+      "title": "Title",
+      "type": "string"
+    },
+    "detail": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Detail",
+      "type": "string"
+    },
+    "due_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Due At"
+    },
+    "priority": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Priority",
+      "type": "integer"
+    },
+    "source": {
+      "default": "core",
+      "enum": [
+        "core",
+        "model"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "done": {
+      "default": false,
+      "title": "Done",
+      "type": "boolean"
+    },
+    "card_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Card Id"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "title",
+    "priority"
+  ],
+  "title": "PlanItem",
+  "type": "object"
+}

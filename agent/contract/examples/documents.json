@@ -1,0 +1,242 @@
+{
+  "generated_at": "2026-11-29T15:00:00+07:00",
+  "confirmed_loss_vnd": 6440000,
+  "police_report": {
+    "national_header": [
+      "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+      "Độc lập - Tự do - Hạnh phúc"
+    ],
+    "place_date": "TP. Hồ Chí Minh, ngày 29 tháng 11 năm 2026",
+    "title": "ĐƠN TRÌNH BÁO",
+    "subject": "(V/v: hành vi có dấu hiệu lừa đảo chiếm đoạt tài sản qua mạng)",
+    "recipient": "Kính gửi: Công an phường Võ Thị Sáu, TP. Hồ Chí Minh",
+    "reporter": {
+      "full_name": "NGUYEN THI LAN",
+      "date_of_birth": "1968-04-12",
+      "id_number": "079123456789",
+      "id_issued_on": "2021-07-20",
+      "id_issued_by": "Cục Cảnh sát QLHC về TTXH",
+      "phone": "0912345678",
+      "email": null,
+      "address": "Phường Võ Thị Sáu, TP. Hồ Chí Minh",
+      "own_accounts": [
+        {
+          "bank": "VCB",
+          "account_number": "1012345678"
+        }
+      ]
+    },
+    "helper_note": null,
+    "contact_summary": [
+      "Số lần chuyển tiền: 3, từ 14:05 đến 14:48 ngày 29/11/2026."
+    ],
+    "suspect_accounts": [
+      {
+        "account_number": "0987654321",
+        "bank": "TCB",
+        "bank_name": "Techcombank",
+        "account_name": "TRAN VAN BINH",
+        "received_vnd": 1700000
+      },
+      {
+        "account_number": "0555666777",
+        "bank": "MBB",
+        "bank_name": "MB",
+        "account_name": "LE THI CUC",
+        "received_vnd": 5000000
+      }
+    ],
+    "suspect_contacts": [
+      {
+        "kind": "phone",
+        "value": "0901234567",
+        "evidence_id": "img-6"
+      },
+      {
+        "kind": "link",
+        "value": "t.me/nhiemvu_online_vip",
+        "evidence_id": "img-6"
+      }
+    ],
+    "narrative_intro": "Tôi xin trình bày sự việc như sau:",
+    "narrative": {
+      "paragraphs": [
+        "Tôi bị một người liên hệ.",
+        "Theo hướng dẫn của người này, tôi đã chuyển tiền 3 lần, từ 14:05 đến 14:48 ngày 29/11/2026, tổng cộng 6.700.000đ. Tôi được chuyển lại 260.000đ. Số tiền thiệt hại là 6.440.000đ. Chi tiết từng giao dịch ở bảng dưới đây."
+      ],
+      "source": "template"
+    },
+    "transactions": [
+      {
+        "transaction_id": "tx-1",
+        "occurred_at": "2026-11-29T14:05:00+07:00",
+        "direction": "out",
+        "amount_vnd": 200000,
+        "own_bank": "VCB",
+        "counterparty_account": "0987654321",
+        "counterparty_bank": "TCB",
+        "transaction_ref": "FT26333140501"
+      },
+      {
+        "transaction_id": "tx-2",
+        "occurred_at": "2026-11-29T14:12:00+07:00",
+        "direction": "in",
+        "amount_vnd": 260000,
+        "own_bank": "VCB",
+        "counterparty_account": "0911222333",
+        "counterparty_bank": null,
+        "transaction_ref": null
+      },
+      {
+        "transaction_id": "tx-3",
+        "occurred_at": "2026-11-29T14:20:00+07:00",
+        "direction": "out",
+        "amount_vnd": 1500000,
+        "own_bank": "VCB",
+        "counterparty_account": "0987654321",
+        "counterparty_bank": "TCB",
+        "transaction_ref": "FT26333142002"
+      },
+      {
+        "transaction_id": "tx-4",
+        "occurred_at": "2026-11-29T14:48:00+07:00",
+        "direction": "out",
+        "amount_vnd": 5000000,
+        "own_bank": "VCB",
+        "counterparty_account": "0555666777",
+        "counterparty_bank": "MBB",
+        "transaction_ref": "FT26333144803"
+      }
+    ],
+    "total_out_vnd": 6700000,
+    "total_in_vnd": 260000,
+    "net_loss_vnd": 6440000,
+    "net_loss_in_words": "Sáu triệu bốn trăm bốn mươi nghìn đồng",
+    "attachments": [
+      "Ảnh biên lai chuyển tiền, giao dịch 200.000đ",
+      "Ảnh khác, giao dịch 260.000đ",
+      "Ảnh biên lai chuyển tiền, giao dịch 1.500.000đ",
+      "Ảnh biên lai chuyển tiền, giao dịch 5.000.000đ",
+      "Ảnh sao kê tài khoản, giao dịch 200.000đ, 260.000đ, 1.500.000đ, 5.000.000đ",
+      "Ảnh chụp tin nhắn",
+      "Bản sao Căn cước công dân của người trình báo"
+    ],
+    "requests": [
+      "Tiếp nhận đơn, xác minh và xử lý sự việc theo quy định của pháp luật.",
+      "Phối hợp với các ngân hàng liên quan để tạm phong tỏa các tài khoản đã nhận tiền nêu trên.",
+      "Hỗ trợ tôi thu hồi số tiền đã mất."
+    ],
+    "commitment": "Tôi cam đoan những nội dung trình bày trên là đúng sự thật và chịu trách nhiệm trước pháp luật về nội dung trình báo của mình.",
+    "signer_label": "NGƯỜI TRÌNH BÁO",
+    "signer_name": "NGUYEN THI LAN",
+    "missing": []
+  },
+  "dispute_forms": [
+    {
+      "bank": "VCB",
+      "bank_name": "Vietcombank",
+      "place_date": "TP. Hồ Chí Minh, ngày 29 tháng 11 năm 2026",
+      "title": "ĐƠN ĐỀ NGHỊ TRA SOÁT",
+      "recipient": "Kính gửi: Ngân hàng Vietcombank - Chi nhánh/Phòng giao dịch ………………",
+      "victim": {
+        "full_name": "NGUYEN THI LAN",
+        "date_of_birth": "1968-04-12",
+        "id_number": "079123456789",
+        "id_issued_on": "2021-07-20",
+        "id_issued_by": "Cục Cảnh sát QLHC về TTXH",
+        "phone": "0912345678",
+        "email": null,
+        "address": "Phường Võ Thị Sáu, TP. Hồ Chí Minh",
+        "own_accounts": [
+          {
+            "bank": "VCB",
+            "account_number": "1012345678"
+          }
+        ]
+      },
+      "own_account_number": "1012345678",
+      "request_kind": "Tra soát",
+      "lines": [
+        {
+          "transaction_id": "tx-1",
+          "occurred_at": "2026-11-29T14:05:00+07:00",
+          "amount_vnd": 200000,
+          "amount_in_words": "Hai trăm nghìn đồng",
+          "transaction_ref": "FT26333140501",
+          "counterparty_account": "0987654321",
+          "counterparty_bank": "TCB",
+          "counterparty_bank_name": "Techcombank",
+          "counterparty_name": "TRAN VAN BINH"
+        },
+        {
+          "transaction_id": "tx-3",
+          "occurred_at": "2026-11-29T14:20:00+07:00",
+          "amount_vnd": 1500000,
+          "amount_in_words": "Một triệu năm trăm nghìn đồng",
+          "transaction_ref": "FT26333142002",
+          "counterparty_account": "0987654321",
+          "counterparty_bank": "TCB",
+          "counterparty_bank_name": "Techcombank",
+          "counterparty_name": "TRAN VAN BINH"
+        },
+        {
+          "transaction_id": "tx-4",
+          "occurred_at": "2026-11-29T14:48:00+07:00",
+          "amount_vnd": 5000000,
+          "amount_in_words": "Năm triệu đồng",
+          "transaction_ref": "FT26333144803",
+          "counterparty_account": "0555666777",
+          "counterparty_bank": "MBB",
+          "counterparty_bank_name": "MB",
+          "counterparty_name": "LE THI CUC"
+        }
+      ],
+      "total_vnd": 6700000,
+      "total_in_words": "Sáu triệu bảy trăm nghìn đồng",
+      "request": "Tôi là chủ tài khoản nêu trên. Các giao dịch nêu trên được thực hiện do tôi bị lừa đảo qua mạng. Đề nghị Quý Ngân hàng tra soát các giao dịch này, phối hợp với ngân hàng nhận tiền để tạm phong tỏa số tiền còn lại trong tài khoản nhận và hỗ trợ hoàn trả theo quy định. Tôi cam kết thông tin trên là đúng sự thật.",
+      "note": "Bản soạn sẵn từ ứng dụng Giờ Vàng, dùng để nộp kèm hoặc chép sang mẫu đơn của ngân hàng.",
+      "signer_label": "CHỦ TÀI KHOẢN",
+      "missing": []
+    }
+  ],
+  "evidence_list": [
+    {
+      "index": 1,
+      "evidence_id": "img-1",
+      "doc_type": "transfer_receipt",
+      "description": "Ảnh biên lai chuyển tiền, giao dịch 200.000đ"
+    },
+    {
+      "index": 2,
+      "evidence_id": "img-2",
+      "doc_type": "other",
+      "description": "Ảnh khác, giao dịch 260.000đ"
+    },
+    {
+      "index": 3,
+      "evidence_id": "img-3",
+      "doc_type": "transfer_receipt",
+      "description": "Ảnh biên lai chuyển tiền, giao dịch 1.500.000đ"
+    },
+    {
+      "index": 4,
+      "evidence_id": "img-4",
+      "doc_type": "transfer_receipt",
+      "description": "Ảnh biên lai chuyển tiền, giao dịch 5.000.000đ"
+    },
+    {
+      "index": 5,
+      "evidence_id": "img-5",
+      "doc_type": "statement",
+      "description": "Ảnh sao kê tài khoản, giao dịch 200.000đ, 260.000đ, 1.500.000đ, 5.000.000đ"
+    },
+    {
+      "index": 6,
+      "evidence_id": "img-6",
+      "doc_type": "chat",
+      "description": "Ảnh chụp tin nhắn"
+    }
+  ],
+  "helper": null,
+  "ready": true
+}

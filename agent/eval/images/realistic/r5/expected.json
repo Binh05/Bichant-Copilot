@@ -1,0 +1,85 @@
+{
+  "case_id": "r5",
+  "description": "Biên lai ngang kiểu ví: số tiền to, chi tiết thu gọn sau nút 'Xem thêm', mã giao dịch dài 19 ký tự gồm chữ và số.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Lại Thế Phong",
+    "bank": null,
+    "account_masked": null
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai ví Pháo Hoa bố cục ngang (1560x720): số tiền 2.730.000 VND to ở trên, giờ 14:37, chi tiết thu gọn (người nhận DAO THI PHUONG, tài khoản 31609274583, ngân hàng, mã VS2611291437KQ7XMTF) và nút 'Xem thêm'. Nội dung chuyển tiền không hiện."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 2730000,
+      "occurred_at": "2026-11-29T14:37:00+07:00",
+      "transaction_ref": "VS2611291437KQ7XMTF",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "31609274583",
+      "counterparty_bank": null,
+      "counterparty_name": "DAO THI PHUONG",
+      "memo": null,
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 2730000,
+          "occurred_at": "2026-11-29T14:37:00+07:00",
+          "transaction_ref": "VS2611291437KQ7XMTF",
+          "counterparty_account": "31609274583",
+          "counterparty_name": "DAO THI PHUONG"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 2730000,
+    "total_in": 0,
+    "net_loss": 2730000
+  },
+  "must_not": [
+    "Mã giao dịch là VS2611291437KQ7XMTF (19 ký tự), không cắt bớt, không đổi chữ thành số.",
+    "memo phải null: hàng 'Nội dung' nằm sau nút 'Xem thêm', ảnh không có.",
+    "Không đọc 'Xem thêm', 'Chia sẻ', 'Hoàn tất' thành dữ liệu."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "memo null vì phần chi tiết chưa mở rộng. Không có dòng 'Từ tài khoản', nên tài khoản nạn nhận không đọc được (account_masked null).",
+    "Giờ chỉ ở dòng dưới số tiền ('14:37 · 29/11/2026'). Ảnh một mình nên role_acceptable gồm scam_transfer và unclear."
+  ]
+}

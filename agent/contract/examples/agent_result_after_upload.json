@@ -1,0 +1,812 @@
+{
+  "state": {
+    "case_id": "case-lan",
+    "created_at": "2026-11-29T15:00:00+07:00",
+    "consent_at": "2026-11-29T15:00:00+07:00",
+    "victim": {
+      "full_name": "NGUYEN THI LAN",
+      "date_of_birth": "1968-04-12",
+      "id_number": "079123456789",
+      "id_issued_on": "2021-07-20",
+      "id_issued_by": "Cục Cảnh sát QLHC về TTXH",
+      "phone": "0912345678",
+      "email": null,
+      "address": "Phường Võ Thị Sáu, TP. Hồ Chí Minh",
+      "own_accounts": [
+        {
+          "bank": "VCB",
+          "account_number": "1012345678"
+        }
+      ]
+    },
+    "helper": null,
+    "filing": {
+      "police_unit": "Công an phường Võ Thị Sáu, TP. Hồ Chí Minh",
+      "place": "TP. Hồ Chí Minh"
+    },
+    "narrative": null,
+    "status": "needs_input",
+    "evidence": [
+      {
+        "id": "img-1",
+        "kind": "image",
+        "sha256": "72d120bea7c2a98f729a2d2ff1bfea476e4ea810b06fe12c55f5849bc2e55723",
+        "mime": "image/png",
+        "size_bytes": 79479,
+        "read_status": "ok",
+        "doc_type": "transfer_receipt",
+        "transaction_ids": [
+          "tx-1"
+        ],
+        "contacts": []
+      },
+      {
+        "id": "img-2",
+        "kind": "image",
+        "sha256": "403a9965f79ad0688e7642286ed4bf893a9e3634a0fb54e757ba4ac5070c7b6a",
+        "mime": "image/png",
+        "size_bytes": 62765,
+        "read_status": "ok",
+        "doc_type": "other",
+        "transaction_ids": [
+          "tx-2"
+        ],
+        "contacts": []
+      },
+      {
+        "id": "img-3",
+        "kind": "image",
+        "sha256": "75578ee629223c1152a5a68c3be91199f66fae6c64aab65fdcdb91abaa85dad0",
+        "mime": "image/png",
+        "size_bytes": 78440,
+        "read_status": "ok",
+        "doc_type": "transfer_receipt",
+        "transaction_ids": [
+          "tx-3"
+        ],
+        "contacts": []
+      },
+      {
+        "id": "img-4",
+        "kind": "image",
+        "sha256": "3a6c2fc82c2ddbacf5062aa02dfab37a0f98b5319c2c5512a61a6447e824133c",
+        "mime": "image/png",
+        "size_bytes": 54591,
+        "read_status": "ok",
+        "doc_type": "transfer_receipt",
+        "transaction_ids": [
+          "tx-4"
+        ],
+        "contacts": []
+      },
+      {
+        "id": "img-5",
+        "kind": "image",
+        "sha256": "071442a4387dbbe7d0e12a8a01a9d94133da2b450e556bbf4ecdfdc1d49b3307",
+        "mime": "image/png",
+        "size_bytes": 96333,
+        "read_status": "ok",
+        "doc_type": "statement",
+        "transaction_ids": [
+          "tx-1",
+          "tx-2",
+          "tx-3",
+          "tx-4",
+          "tx-5",
+          "tx-6"
+        ],
+        "contacts": []
+      },
+      {
+        "id": "img-6",
+        "kind": "image",
+        "sha256": "7046703c7554bdbd6b36800e74fe41f59e86faedbeff204c22b103d2f05c12c2",
+        "mime": "image/png",
+        "size_bytes": 105403,
+        "read_status": "ok",
+        "doc_type": "chat",
+        "transaction_ids": [],
+        "contacts": [
+          {
+            "kind": "phone",
+            "value": {
+              "value": "0901234567",
+              "confidence": "high",
+              "source_image_id": "img-6",
+              "confirmed": false,
+              "edited_by_user": false
+            }
+          },
+          {
+            "kind": "link",
+            "value": {
+              "value": "t.me/nhiemvu_online_vip",
+              "confidence": "high",
+              "source_image_id": "img-6",
+              "confirmed": false,
+              "edited_by_user": false
+            }
+          }
+        ]
+      }
+    ],
+    "transactions": [
+      {
+        "id": "tx-1",
+        "direction": {
+          "value": "out",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "amount_vnd": {
+          "value": 200000,
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "occurred_at": {
+          "value": "2026-11-29T14:05:00+07:00",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "transaction_ref": {
+          "value": "FT26333140501",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "own_bank": {
+          "value": "VCB",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_account": {
+          "value": "0987654321",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_bank": {
+          "value": "TCB",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_name": {
+          "value": "TRAN VAN BINH",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "memo": {
+          "value": "nap tien nhiem vu 1",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "role": {
+          "value": "scam_transfer",
+          "confidence": "high",
+          "source_image_id": "img-1",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "reader_doubts": [],
+        "conflicting_fields": [],
+        "source_image_ids": [
+          "img-1",
+          "img-5"
+        ]
+      },
+      {
+        "id": "tx-2",
+        "direction": {
+          "value": "in",
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "amount_vnd": {
+          "value": 260000,
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "occurred_at": {
+          "value": "2026-11-29T14:12:00+07:00",
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "transaction_ref": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "own_bank": {
+          "value": "VCB",
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_account": {
+          "value": "0911222333",
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_bank": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_name": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "memo": {
+          "value": "hoan tien nhiem vu 1 kem hoa hong",
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "role": {
+          "value": "bait_received",
+          "confidence": "high",
+          "source_image_id": "img-2",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "reader_doubts": [],
+        "conflicting_fields": [],
+        "source_image_ids": [
+          "img-2",
+          "img-5"
+        ]
+      },
+      {
+        "id": "tx-3",
+        "direction": {
+          "value": "out",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "amount_vnd": {
+          "value": 1500000,
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "occurred_at": {
+          "value": "2026-11-29T14:20:00+07:00",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "transaction_ref": {
+          "value": "FT26333142002",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "own_bank": {
+          "value": "VCB",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_account": {
+          "value": "0987654321",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_bank": {
+          "value": "TCB",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_name": {
+          "value": "TRAN VAN BINH",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "memo": {
+          "value": "nap tien nhiem vu 2",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "role": {
+          "value": "scam_transfer",
+          "confidence": "high",
+          "source_image_id": "img-3",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "reader_doubts": [],
+        "conflicting_fields": [],
+        "source_image_ids": [
+          "img-3",
+          "img-5"
+        ]
+      },
+      {
+        "id": "tx-4",
+        "direction": {
+          "value": "out",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "amount_vnd": {
+          "value": 5000000,
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "occurred_at": {
+          "value": "2026-11-29T14:48:00+07:00",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "transaction_ref": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "own_bank": {
+          "value": "VCB",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_account": {
+          "value": "0555666777",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_bank": {
+          "value": "MBB",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_name": {
+          "value": "LE THI CUC",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "memo": {
+          "value": "nap tien nhiem vu 3",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "role": {
+          "value": "scam_transfer",
+          "confidence": "high",
+          "source_image_id": "img-4",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "reader_doubts": [
+          {
+            "field": "transaction_ref",
+            "reason": "cut_off"
+          }
+        ],
+        "conflicting_fields": [],
+        "source_image_ids": [
+          "img-4",
+          "img-5"
+        ]
+      },
+      {
+        "id": "tx-5",
+        "direction": {
+          "value": "in",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "amount_vnd": {
+          "value": 10000000,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "occurred_at": {
+          "value": "2026-11-29T09:00:00+07:00",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "transaction_ref": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "own_bank": {
+          "value": "VCB",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_account": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_bank": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_name": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "memo": {
+          "value": "LUONG THANG 11 CONG TY ABC",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "role": {
+          "value": "unrelated",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "reader_doubts": [],
+        "conflicting_fields": [],
+        "source_image_ids": [
+          "img-5"
+        ]
+      },
+      {
+        "id": "tx-6",
+        "direction": {
+          "value": "out",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "amount_vnd": {
+          "value": 450000,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "occurred_at": {
+          "value": "2026-11-29T11:30:00+07:00",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "transaction_ref": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "own_bank": {
+          "value": "VCB",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_account": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_bank": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "counterparty_name": {
+          "value": null,
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "memo": {
+          "value": "THANH TOAN TIEN DIEN",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "role": {
+          "value": "unrelated",
+          "confidence": "high",
+          "source_image_id": "img-5",
+          "confirmed": false,
+          "edited_by_user": false
+        },
+        "reader_doubts": [],
+        "conflicting_fields": [],
+        "source_image_ids": [
+          "img-5"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "id": "q-1",
+        "gap_code": "uncertain:tx-4:transaction_ref:cut_off",
+        "field": "transaction_ref",
+        "transaction_ids": [
+          "tx-4"
+        ],
+        "evidence_ids": [
+          "img-4",
+          "img-5"
+        ],
+        "text": "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Bạn chụp lại phần dưới hoặc gõ mã giúp mình nhé?",
+        "reason": "Ngân hàng cần mã giao dịch để tra soát.",
+        "allow_upload": true,
+        "asked_at": "2026-11-29T15:00:00+07:00",
+        "answered": false,
+        "skipped": false
+      }
+    ],
+    "plan": [
+      {
+        "id": "stop_transfers",
+        "code": "stop_transfers",
+        "title": "Không chuyển thêm bất kỳ khoản nào",
+        "detail": "Dù đã chuyển bao nhiêu, thấy dấu hiệu lừa đảo thì dừng lại ngay. Bị bảo chuyển thêm để \"rút lại tiền\" hay \"làm thủ tục\" cũng không làm.",
+        "due_at": "2026-11-29T15:18:00+07:00",
+        "priority": 1,
+        "source": "core",
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Chuyên gia Dự án Chống lừa đảo (theo Hoa Học Trò, Tiền Phong)",
+            "label": "Chuyên gia Dự án Chống lừa đảo",
+            "title": "Cảnh giác tân sinh viên trước “bẫy việc làm” nạp tiền trước, nhận lương sau",
+            "url": "https://hoahoctro.tienphong.vn/canh-giac-tan-sinh-vien-truoc-bay-viec-lam-nap-tien-truoc-nhan-luong-sau-post1899293.tpo",
+            "published": ""
+          }
+        ]
+      },
+      {
+        "id": "call_bank_hotline:VCB",
+        "code": "call_bank_hotline",
+        "title": "Gọi tổng đài Vietcombank",
+        "detail": "Báo bị lừa đảo, đề nghị khóa thẻ, tra soát và tạm khóa các giao dịch đã chuyển. Nói rõ thủ đoạn, thời điểm và các giao dịch lạ. Dùng số tổng đài chính thức in trên thẻ hoặc trong ứng dụng ngân hàng. Thiệt hại tạm tính, chưa xác nhận đủ: 6.440.000đ.",
+        "due_at": "2026-11-29T15:18:00+07:00",
+        "priority": 1,
+        "source": "core",
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Ngân hàng Nhà nước, Vụ Thanh toán (theo Báo Công đoàn Việt Nam)",
+            "label": "Ngân hàng Nhà nước",
+            "title": "Những việc cần làm ngay khi tài khoản ngân hàng có nguy cơ bị chiếm đoạt",
+            "url": "https://congdoanvietnam.vn/giao-luu-truc-tuyen/nhung-viec-can-lam-ngay-khi-tai-khoan-ngan-hang-co-nguy-co-bi-chiem-doat-49423.tld",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
+            "label": "Công đoàn Ngân hàng Việt Nam",
+            "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
+            "url": "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Kinh tế Chứng khoán Việt Nam",
+            "label": "Kinh tế Chứng khoán Việt Nam",
+            "title": "Bị lừa chuyển tiền, ngân hàng hỗ trợ tra soát và phong tỏa tài khoản như thế nào?",
+            "url": "https://kinhtechungkhoan.vn/bi-lua-chuyen-tien-ngan-hang-ho-tro-tra-soat-va-phong-toa-tai-khoan-nhu-the-nao-1409266.html",
+            "published": ""
+          },
+          {
+            "org": "Công an TP.HCM (theo Tuổi Trẻ)",
+            "label": "Công an TP.HCM",
+            "title": "Khi nghi ngờ bị lừa đảo, trong 30 phút đầu người dân cần làm gì?",
+            "url": "https://tuoitre.vn/khi-nghi-ngo-bi-lua-dao-trong-30-phut-dau-nguoi-dan-can-lam-gi-100261009105320182.htm",
+            "published": "09/10/2026"
+          }
+        ]
+      },
+      {
+        "id": "keep_evidence",
+        "code": "keep_evidence",
+        "title": "Giữ nguyên tin nhắn và biên lai, không xóa",
+        "detail": "Tin nhắn, số tài khoản đã nhận tiền, biên lai và số điện thoại của kẻ lừa đều là chứng cứ.",
+        "due_at": "2026-11-29T15:18:00+07:00",
+        "priority": 1,
+        "source": "core",
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
+            "label": "Công đoàn Ngân hàng Việt Nam",
+            "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
+            "url": "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Công an TP Hà Nội (theo Báo Văn hóa)",
+            "label": "Công an TP Hà Nội",
+            "title": "Tiền lạ vào tài khoản, đừng vội trả theo số người gọi gửi tới",
+            "url": "https://baovanhoa.vn/tien-la-vao-tai-khoan-dung-voi-tra-theo-so-nguoi-goi-gui-toi.html",
+            "published": "30/11/2026"
+          }
+        ]
+      },
+      {
+        "id": "report_police",
+        "code": "report_police",
+        "title": "Trình báo cơ quan công an",
+        "detail": "Đến công an xã, phường hoặc cơ quan công an gần nhất, mang theo căn cước, sao kê giao dịch, ảnh tin nhắn và đơn trình báo Giờ Vàng đã soạn. Có thể gửi tố giác qua mục Kiến nghị phản ánh trên ứng dụng VNeID.",
+        "due_at": "2026-11-29T15:18:00+07:00",
+        "priority": 1,
+        "source": "core",
+        "done": false,
+        "card_id": null,
+        "sources": [
+          {
+            "org": "Ngân hàng Nhà nước, Vụ Thanh toán (theo Báo Công đoàn Việt Nam)",
+            "label": "Ngân hàng Nhà nước",
+            "title": "Những việc cần làm ngay khi tài khoản ngân hàng có nguy cơ bị chiếm đoạt",
+            "url": "https://congdoanvietnam.vn/giao-luu-truc-tuyen/nhung-viec-can-lam-ngay-khi-tai-khoan-ngan-hang-co-nguy-co-bi-chiem-doat-49423.tld",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Công đoàn Ngân hàng Việt Nam (theo vietnam.vn)",
+            "label": "Công đoàn Ngân hàng Việt Nam",
+            "title": "Giải pháp giúp người lao động bảo vệ tài khoản và tài sản",
+            "url": "https://www.vietnam.vn/giai-phap-giup-nguoi-lao-dong-bao-ve-tai-khoan-va-tai-san",
+            "published": "01/12/2026"
+          },
+          {
+            "org": "Kinh tế Chứng khoán Việt Nam",
+            "label": "Kinh tế Chứng khoán Việt Nam",
+            "title": "Bị lừa chuyển tiền, ngân hàng hỗ trợ tra soát và phong tỏa tài khoản như thế nào?",
+            "url": "https://kinhtechungkhoan.vn/bi-lua-chuyen-tien-ngan-hang-ho-tro-tra-soat-va-phong-toa-tai-khoan-nhu-the-nao-1409266.html",
+            "published": ""
+          },
+          {
+            "org": "Cơ quan công an (theo VOV)",
+            "label": "Cơ quan công an",
+            "title": "Cảnh giác với bill chuyển khoản thành công",
+            "url": "https://vov.vn/phap-luat/tu-van-luat/canh-giac-voi-bill-chuyen-khoan-thanh-cong-post1205061.vov",
+            "published": "08/06/2025"
+          },
+          {
+            "org": "Bộ Công an (theo Báo Thanh tra)",
+            "label": "Bộ Công an",
+            "title": "Cơ quan công an không làm việc thông qua điện thoại và mạng xã hội",
+            "url": "https://thanhtra.com.vn/phap-luat/an-ninh-trat-tu/co-quan-cong-an-khong-lam-viec-thong-qua-dien-thoai-va-mang-xa-hoi-204581.html",
+            "published": ""
+          }
+        ]
+      }
+    ],
+    "model_calls": 2
+  },
+  "events": [
+    {
+      "at": "2026-11-29T15:00:00+07:00",
+      "kind": "step",
+      "message": "Đang đọc 6 ảnh",
+      "tool": null
+    },
+    {
+      "at": "2026-11-29T15:00:00+07:00",
+      "kind": "tool_result",
+      "message": "Tìm thấy 4 giao dịch và 2 dòng không liên quan",
+      "tool": "read_case"
+    },
+    {
+      "at": "2026-11-29T15:00:00+07:00",
+      "kind": "question",
+      "message": "Hỏi 1 câu: mã giao dịch bị cắt",
+      "tool": null
+    }
+  ],
+  "new_questions": [
+    {
+      "id": "q-1",
+      "gap_code": "uncertain:tx-4:transaction_ref:cut_off",
+      "field": "transaction_ref",
+      "transaction_ids": [
+        "tx-4"
+      ],
+      "evidence_ids": [
+        "img-4",
+        "img-5"
+      ],
+      "text": "Ảnh chuyển 5.000.000đ lúc 14:48 bị cắt mất mã giao dịch. Bạn chụp lại phần dưới hoặc gõ mã giúp mình nhé?",
+      "reason": "Ngân hàng cần mã giao dịch để tra soát.",
+      "allow_upload": true,
+      "asked_at": "2026-11-29T15:00:00+07:00",
+      "answered": false,
+      "skipped": false
+    }
+  ]
+}

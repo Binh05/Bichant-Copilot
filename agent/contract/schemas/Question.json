@@ -1,0 +1,80 @@
+{
+  "properties": {
+    "id": {
+      "pattern": "^[A-Za-z0-9_-]{1,40}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "gap_code": {
+      "title": "Gap Code",
+      "type": "string"
+    },
+    "field": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Field"
+    },
+    "transaction_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9_-]{1,40}$",
+        "type": "string"
+      },
+      "title": "Transaction Ids",
+      "type": "array"
+    },
+    "evidence_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9_-]{1,40}$",
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "text": {
+      "maxLength": 500,
+      "title": "Text",
+      "type": "string"
+    },
+    "reason": {
+      "maxLength": 500,
+      "title": "Reason",
+      "type": "string"
+    },
+    "allow_upload": {
+      "default": true,
+      "title": "Allow Upload",
+      "type": "boolean"
+    },
+    "asked_at": {
+      "format": "date-time",
+      "title": "Asked At",
+      "type": "string"
+    },
+    "answered": {
+      "default": false,
+      "title": "Answered",
+      "type": "boolean"
+    },
+    "skipped": {
+      "default": false,
+      "title": "Skipped",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "gap_code",
+    "text",
+    "reason",
+    "asked_at"
+  ],
+  "title": "Question",
+  "type": "object"
+}

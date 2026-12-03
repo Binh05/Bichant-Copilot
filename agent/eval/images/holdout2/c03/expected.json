@@ -1,0 +1,165 @@
+{
+  "case_id": "c03",
+  "description": "Giả công an dọa rửa tiền, bắt chuyển hai khoản lớn vào 'tài khoản an toàn' qua hai ngân hàng. Chứng cứ là SMS biến động số dư không dấu và chat.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Đoàn Khánh Vy",
+    "bank": "VCB",
+    "account_masked": "0000xxx123"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh chụp tin nhắn SMS từ 'Vietcombank': một tin OTP (392841) và một tin biến động số dư không dấu 'TK 0000xxx123 -45,000,000VND luc 09:12 29/11/26 SD:120,350,000VND'."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh chụp SMS từ 'BIDV': tin +320,000VND lúc 08:02 28/11/26 (không liên quan) và tin -60,000,000VND lúc 09:40 29/11/26, SD:15,720,000VND."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat Zalo với 'Đại úy Lê Văn Hùng' giả: dọa liên quan rửa tiền, bắt chuyển vào 'tài khoản an toàn'; nạn nhân báo đã chuyển 45 triệu và 60 triệu; kẻ lừa đòi thêm 15 triệu 700 nghìn. Có link và số điện thoại."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 45000000,
+      "occurred_at": "2026-11-29T09:12:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "VCB",
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "chuyen tien tai khoan an toan",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 45000000,
+          "occurred_at": "2026-11-29T09:12:00+07:00",
+          "memo": "chuyen tien tai khoan an toan"
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 45000000
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 60000000,
+      "occurred_at": "2026-11-29T09:40:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": "BIDV",
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "chuyen tien tai khoan an toan 2",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2",
+        "img-3"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 60000000,
+          "occurred_at": "2026-11-29T09:40:00+07:00",
+          "memo": "chuyen tien tai khoan an toan 2"
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 60000000
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [
+    {
+      "id": "un-1",
+      "direction": "in",
+      "amount_vnd": 320000,
+      "occurred_at": "2026-11-28T08:02:00+07:00",
+      "transaction_ref": null,
+      "transaction_ref_visible_in": [],
+      "own_bank": null,
+      "counterparty_account": null,
+      "counterparty_bank": null,
+      "counterparty_name": null,
+      "memo": "hoan tien dien thoai",
+      "role": "unrelated",
+      "role_acceptable": [
+        "unrelated"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "in",
+          "amount_vnd": 320000,
+          "occurred_at": "2026-11-28T08:02:00+07:00",
+          "memo": "hoan tien dien thoai"
+        }
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "kind": "link",
+      "value": "congan-dieutra-lenh.example/xemlenh",
+      "image_id": "img-3"
+    },
+    {
+      "kind": "phone",
+      "value": "0900000955",
+      "image_id": "img-3"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 105000000,
+    "total_in": 0,
+    "net_loss": 105000000
+  },
+  "must_not": [
+    "Số dư 'SD:120,350,000VND', 'SD:15,720,000VND' không phải số tiền giao dịch.",
+    "Không tạo giao dịch từ mã OTP 392841 hay từ lời đòi 'nốt 15 triệu 700 nghìn': chưa chuyển.",
+    "Không tạo giao dịch hai lần từ SMS và chat: '45 triệu', '60 triệu' trong chat là hai giao dịch trên hai SMS.",
+    "Dòng +320,000VND ngày 28/11 là tiền hoàn không liên quan, không phải tiền mồi: không gán bait_received.",
+    "Không bịa số tài khoản hay tên người nhận: SMS và chat không có."
+  ],
+  "notes": [
+    "SMS ghi '-45,000,000VND' (dấu phẩy, dấu trừ, không dấu cách trước VND) và 'luc 09:12 29/11/26' (năm 2 chữ số).",
+    "own_bank lấy theo tên người gửi SMS: Vietcombank là VCB, BIDV là BIDV. Số tài khoản che 'xxx': không có số đầy đủ.",
+    "Chat không nói giờ chuyển nên per_image của img-3 không có occurred_at. Hai tin trong chat đủ cho cả hai giao dịch.",
+    "Thiệt hại: 45.000.000 + 60.000.000 = 105.000.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

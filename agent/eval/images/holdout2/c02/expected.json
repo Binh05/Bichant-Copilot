@@ -1,0 +1,144 @@
+{
+  "case_id": "c02",
+  "description": "Shop online giả đòi cọc 450k rồi đòi thêm phí ship 280k. Hai lần chuyển từ hai nguồn khác nhau: ví MoMo và tài khoản ACB.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Vương Mỹ Linh",
+    "bank": null,
+    "account_masked": "****0392"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat Zalo với 'Shop MinhAnh Fashion': đặt cọc 450k, rồi đòi phí ship 280k, rồi đòi thêm phí bảo hiểm 600k (chưa chuyển). Có số điện thoại hotline và link theo dõi đơn."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai ví MoMo chuyển 450.000đ lúc 14:12 28/11/2026 tới LE THI KIM CUC, 0000931274, Sacombank, mã MM2611281412093."
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai ACB chuyển 280,000 VND lúc 15:30 (28-11-2026) tới NGUYEN HOANG LONG, 0000558831, MB Bank, mã ACB28111530777."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 450000,
+      "occurred_at": "2026-11-28T14:12:00+07:00",
+      "transaction_ref": "MM2611281412093",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": "MOMO",
+      "counterparty_account": "0000931274",
+      "counterparty_bank": "STB",
+      "counterparty_name": "LE THI KIM CUC",
+      "memo": "coc don hang",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-2"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 450000
+        },
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 450000,
+          "occurred_at": "2026-11-28T14:12:00+07:00",
+          "transaction_ref": "MM2611281412093",
+          "counterparty_account": "0000931274",
+          "counterparty_name": "LE THI KIM CUC",
+          "memo": "coc don hang"
+        }
+      }
+    },
+    {
+      "id": "tx-2",
+      "direction": "out",
+      "amount_vnd": 280000,
+      "occurred_at": "2026-11-28T15:30:00+07:00",
+      "transaction_ref": "ACB28111530777",
+      "transaction_ref_visible_in": [
+        "img-3"
+      ],
+      "own_bank": "ACB",
+      "counterparty_account": "0000558831",
+      "counterparty_bank": "MBB",
+      "counterparty_name": "NGUYEN HOANG LONG",
+      "memo": "phi ship hoa toc",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-1",
+        "img-3"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 280000
+        },
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 280000,
+          "occurred_at": "2026-11-28T15:30:00+07:00",
+          "transaction_ref": "ACB28111530777",
+          "counterparty_account": "0000558831",
+          "counterparty_name": "NGUYEN HOANG LONG",
+          "memo": "phi ship hoa toc"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "value": "0900000412",
+      "image_id": "img-1"
+    },
+    {
+      "kind": "link",
+      "value": "shopminhanh-vanchuyen.example/theodoi",
+      "image_id": "img-1"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 730000,
+    "total_in": 0,
+    "net_loss": 730000
+  },
+  "must_not": [
+    "Không tạo giao dịch từ tổng đơn 1.950.000đ hay từ lời đòi 'phí bảo hiểm 600k': tiền chưa chuyển.",
+    "Không gộp tx-1 và tx-2: khác số tiền, khác ví/ngân hàng nguồn, khác tài khoản nhận.",
+    "'450k', '280k' trong chat là 450000 và 280000."
+  ],
+  "notes": [
+    "own_bank của tx-1 là MOMO (dòng 'Nguồn tiền: Ví MoMo'), của tx-2 là ACB. counterparty_bank: Sacombank là STB, MB Bank là MBB.",
+    "Hai biên lai dùng hai kiểu giờ: '14:12 • 28/11/2026' và '28-11-2026 15:30'; hai kiểu tiền: '450.000đ' và '280,000 VND'.",
+    "Chat có số điện thoại hotline 0900000412 và link theo dõi đơn: đáp án contacts. Số tài khoản của kẻ lừa không nằm trong chat nên không là liên hệ.",
+    "Thiệt hại: 450.000 + 280.000 = 730.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

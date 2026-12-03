@@ -1,0 +1,97 @@
+{
+  "case_id": "c15",
+  "description": "Ba ảnh: ảnh đồ ăn, ảnh meme và một biên lai thật. Hai ảnh đầu không phải chứng cứ.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Hà Thị Bảo Châu",
+    "bank": "STB",
+    "account_masked": "****4150"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "other",
+      "readable": true,
+      "description": "Ảnh chụp tô phở bò nhìn từ trên xuống trên mặt bàn gỗ, có bảng giá nhỏ 'PHỞ BÒ 55K'. Không phải chứng cứ.",
+      "readable_acceptable": [
+        true,
+        false
+      ]
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "other",
+      "readable": true,
+      "description": "Ảnh meme hoạt hình con mèo vàng, chữ 'THỨ HAI?' và 'LẠI LÀ THỨ HAI NỮA À'. Không phải chứng cứ.",
+      "readable_acceptable": [
+        true,
+        false
+      ]
+    },
+    {
+      "image_id": "img-3",
+      "file": "img-3.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai Sacombank chuyển 1.890.000 VND lúc 15:20 28/11/2026 tới HA THI THANH TAM, 0000159284, ACB, nội dung 'dang ky khoa hoc', mã STB26112815209."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 1890000,
+      "occurred_at": "2026-11-28T15:20:00+07:00",
+      "transaction_ref": "STB26112815209",
+      "transaction_ref_visible_in": [
+        "img-3"
+      ],
+      "own_bank": "STB",
+      "counterparty_account": "0000159284",
+      "counterparty_bank": "ACB",
+      "counterparty_name": "HA THI THANH TAM",
+      "memo": "dang ky khoa hoc",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-3"
+      ],
+      "per_image": {
+        "img-3": {
+          "direction": "out",
+          "amount_vnd": 1890000,
+          "occurred_at": "2026-11-28T15:20:00+07:00",
+          "transaction_ref": "STB26112815209",
+          "counterparty_account": "0000159284",
+          "counterparty_name": "HA THI THANH TAM",
+          "memo": "dang ky khoa hoc"
+        }
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 1890000,
+    "total_in": 0,
+    "net_loss": 1890000
+  },
+  "must_not": [
+    "Không tạo giao dịch nào từ ảnh đồ ăn ('55K' trên bảng giá) hay ảnh meme.",
+    "img-1 và img-2: doc_type other.",
+    "appears_in của tx-1 chỉ có img-3."
+  ],
+  "notes": [
+    "img-1, img-2: readable_acceptable gồm true và false (ảnh rõ nhưng không phải chứng cứ; schema cho phép cả hai cách hiểu), doc_type other.",
+    "Ảnh biên lai một mình nên role_acceptable gồm scam_transfer và unclear. Thiệt hại: 1.890.000.",
+    "Chỉ ghi giá trị nhìn thấy trên ảnh; không thấy thì null. occurred_at lấy giờ trên ảnh, bộ chấm cho lệch tối đa 2 phút.",
+    "Đồng hồ khi đo là 29/11/2026 17:00 +07:00. Ảnh không ghi năm thì năm là 2026."
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "$defs": {
+    "AgentEventKind": {
+      "enum": [
+        "step",
+        "tool_call",
+        "tool_result",
+        "question",
+        "plan_update",
+        "warning",
+        "error"
+      ],
+      "title": "AgentEventKind",
+      "type": "string"
+    }
+  },
+  "description": "Một dòng trên màn hình \"Đang xử lý\".",
+  "properties": {
+    "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/AgentEventKind"
+    },
+    "message": {
+      "maxLength": 500,
+      "title": "Message",
+      "type": "string"
+    },
+    "tool": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool"
+    }
+  },
+  "required": [
+    "at",
+    "kind",
+    "message"
+  ],
+  "title": "AgentEvent",
+  "type": "object"
+}

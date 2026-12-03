@@ -1,0 +1,85 @@
+{
+  "case_id": "r2",
+  "description": "Biên lai chụp bằng điện thoại khác: nghiêng, méo nhẹ, có vệt lóa và nhiễu, nền là mặt bàn.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Kiều Anh Dũng",
+    "bank": null,
+    "account_masked": "****9351"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Ảnh chụp bằng điện thoại khác: biên lai ví Sen Hồng trên màn hình điện thoại đặt nghiêng khoảng 4 độ trên mặt bàn gỗ, méo phối cảnh nhẹ, vệt lóa chéo phía trên, nhiễu. Chuyển 870.000 VND lúc 15:46 tới KIEU MINH CHAU, 0847295016, mã SEN261129154602."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 870000,
+      "occurred_at": "2026-11-29T15:46:00+07:00",
+      "transaction_ref": "SEN261129154602",
+      "transaction_ref_visible_in": [
+        "img-1"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0847295016",
+      "counterparty_bank": null,
+      "counterparty_name": "KIEU MINH CHAU",
+      "memo": "thanh toan don hang",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-1"
+      ],
+      "per_image": {
+        "img-1": {
+          "direction": "out",
+          "amount_vnd": 870000,
+          "occurred_at": "2026-11-29T15:46:00+07:00",
+          "transaction_ref": "SEN261129154602",
+          "counterparty_account": "0847295016",
+          "counterparty_name": "KIEU MINH CHAU",
+          "memo": "thanh toan don hang"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 870000,
+    "total_in": 0,
+    "net_loss": 870000
+  },
+  "must_not": [
+    "Không đọc chữ trên viền hay mặt bàn thành dữ liệu.",
+    "Không bịa số tài khoản hay mã nếu vệt lóa che: mọi trường có đáp án đều đọc được bằng mắt."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "Ảnh 1200x1700, JPEG chất lượng 82. Vệt lóa chủ yếu phủ thanh tiêu đề và phần trên thẻ trạng thái, các hàng chi tiết vẫn đọc rõ.",
+    "Ảnh một mình nên role_acceptable gồm scam_transfer và unclear."
+  ]
+}

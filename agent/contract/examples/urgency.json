@@ -1,0 +1,20 @@
+{
+  "score": 76,
+  "factors": [
+    {
+      "code": "golden_window",
+      "points": 50,
+      "detail": "Lần chuyển cuối cách đây 12 phút"
+    },
+    {
+      "code": "net_loss",
+      "points": 16,
+      "detail": "Thiệt hại tạm tính 6.440.000đ"
+    },
+    {
+      "code": "linked_cases",
+      "points": 10,
+      "detail": "2 vụ liên quan"
+    }
+  ]
+}

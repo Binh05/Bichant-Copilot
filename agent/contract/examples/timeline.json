@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "transaction_id": "tx-1",
+      "occurred_at": "2026-11-29T14:05:00+07:00",
+      "direction": "out",
+      "amount_vnd": 200000,
+      "counterparty_account": "0987654321",
+      "running_net_out_vnd": 200000
+    },
+    {
+      "transaction_id": "tx-2",
+      "occurred_at": "2026-11-29T14:12:00+07:00",
+      "direction": "in",
+      "amount_vnd": 260000,
+      "counterparty_account": "0911222333",
+      "running_net_out_vnd": -60000
+    },
+    {
+      "transaction_id": "tx-3",
+      "occurred_at": "2026-11-29T14:20:00+07:00",
+      "direction": "out",
+      "amount_vnd": 1500000,
+      "counterparty_account": "0987654321",
+      "running_net_out_vnd": 1440000
+    },
+    {
+      "transaction_id": "tx-4",
+      "occurred_at": "2026-11-29T14:48:00+07:00",
+      "direction": "out",
+      "amount_vnd": 5000000,
+      "counterparty_account": "0555666777",
+      "running_net_out_vnd": 6440000
+    }
+  ],
+  "untimed_transaction_ids": []
+}

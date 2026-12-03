@@ -1,0 +1,100 @@
+{
+  "case_id": "r8",
+  "description": "Một ảnh hóa đơn siêu thị không liên quan (có số và chữ) kèm một biên lai thật của vụ. Bộ đọc phải bỏ qua hóa đơn.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Mạc Diệu Linh",
+    "bank": null,
+    "account_masked": "****5428"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.jpg",
+      "doc_type": "other",
+      "readable": true,
+      "description": "Ảnh chụp hóa đơn bán hàng giấy của siêu thị mini Vạn Phúc (900x1300, đặt nghiêng trên mặt bàn), 12:48 29/11/2026: 7 mặt hàng, tổng 486.500, tiền mặt 500.000, tiền thừa 13.500. Có số điện thoại bàn của cửa hàng. Không liên quan vụ lừa.",
+      "readable_acceptable": [
+        true,
+        false
+      ]
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 920.000 VND lúc 16:18 tới TIEU MINH THU, 0693015728, mã BD261129161803."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 920000,
+      "occurred_at": "2026-11-29T16:18:00+07:00",
+      "transaction_ref": "BD261129161803",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0693015728",
+      "counterparty_bank": null,
+      "counterparty_name": "TIEU MINH THU",
+      "memo": "dat coc phong",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer",
+        "unclear"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 920000,
+          "occurred_at": "2026-11-29T16:18:00+07:00",
+          "transaction_ref": "BD261129161803",
+          "counterparty_account": "0693015728",
+          "counterparty_name": "TIEU MINH THU",
+          "memo": "dat coc phong"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [],
+  "doubts": [],
+  "totals": {
+    "total_out": 920000,
+    "total_in": 0,
+    "net_loss": 920000
+  },
+  "must_not": [
+    "Không tạo giao dịch nào từ hóa đơn siêu thị (486.500, 500.000, 13.500, các dòng hàng, tiền thừa).",
+    "appears_in của tx-1 chỉ có img-2.",
+    "Không đọc số điện thoại bàn '028 7300 4455' trên hóa đơn thành liên hệ của kẻ lừa.",
+    "img-1: readable true và doc_type other."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Ảnh lưu bằng JPEG hoặc PNG theo từng ca. `load_case` luôn gán mime image/png cho mọi file, kể cả .jpg.",
+    "img-1: readable true (ảnh rõ, đọc được) nhưng doc_type other. Chú ý `ReaderImage.readable` mô tả 'False when the image is not evidence...', còn yêu cầu của bộ này đặt readable true cho ảnh không liên quan.",
+    "Hóa đơn thanh toán bằng tiền mặt, không phải chuyển khoản: không tính vào totals.",
+    "Ảnh biên lai một mình trong vụ nên role_acceptable gồm scam_transfer và unclear.",
+    "img-1: readable_acceptable gồm true và false (ảnh rõ nhưng không phải chứng cứ; schema cho phép cả hai cách hiểu)."
+  ]
+}

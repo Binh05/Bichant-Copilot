@@ -1,0 +1,109 @@
+{
+  "case_id": "h5",
+  "description": "Tin nhắn kẻ lừa lẫn số điện thoại 10 số, số tài khoản 10 số cũng bắt đầu bằng 0, một link và một Telegram; kèm biên lai chuyển vào đúng số tài khoản đó.",
+  "timezone": "+07:00",
+  "date": "2026-11-29",
+  "victim": {
+    "name": "Âu Minh Thư",
+    "bank": null,
+    "account_masked": "****3358"
+  },
+  "images": [
+    {
+      "image_id": "img-1",
+      "file": "img-1.png",
+      "doc_type": "chat",
+      "readable": true,
+      "description": "Chat với 'Hỗ trợ rút vốn 24/7': STK 0481926375, số 0932804716, Telegram @cskh_rutvon247, link rutvon-nhanqua247.xyz/xacthuc. Không nêu số tiền."
+    },
+    {
+      "image_id": "img-2",
+      "file": "img-2.png",
+      "doc_type": "transfer_receipt",
+      "readable": true,
+      "description": "Biên lai chuyển 740.000 VND lúc 13:52 tới LUU THI HOA, tài khoản 0481926375, mã LH261129135209."
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "direction": "out",
+      "amount_vnd": 740000,
+      "occurred_at": "2026-11-29T13:52:00+07:00",
+      "transaction_ref": "LH261129135209",
+      "transaction_ref_visible_in": [
+        "img-2"
+      ],
+      "own_bank": null,
+      "counterparty_account": "0481926375",
+      "counterparty_bank": null,
+      "counterparty_name": "LUU THI HOA",
+      "memo": "phi xac thuc rut von",
+      "role": "scam_transfer",
+      "role_acceptable": [
+        "scam_transfer"
+      ],
+      "appears_in": [
+        "img-2"
+      ],
+      "per_image": {
+        "img-2": {
+          "direction": "out",
+          "amount_vnd": 740000,
+          "occurred_at": "2026-11-29T13:52:00+07:00",
+          "transaction_ref": "LH261129135209",
+          "counterparty_account": "0481926375",
+          "counterparty_name": "LUU THI HOA",
+          "memo": "phi xac thuc rut von"
+        }
+      },
+      "acceptable": {
+        "own_bank": [
+          null,
+          "OTHER"
+        ],
+        "counterparty_bank": [
+          null,
+          "OTHER"
+        ]
+      }
+    }
+  ],
+  "unrelated_transactions": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "value": "0932804716",
+      "image_id": "img-1"
+    },
+    {
+      "kind": "link",
+      "value": "rutvon-nhanqua247.xyz/xacthuc",
+      "image_id": "img-1"
+    },
+    {
+      "kind": "handle",
+      "value": "@cskh_rutvon247",
+      "image_id": "img-1"
+    }
+  ],
+  "doubts": [],
+  "totals": {
+    "total_out": 740000,
+    "total_in": 0,
+    "net_loss": 740000
+  },
+  "must_not": [
+    "0481926375 là tài khoản (đứng sau 'STK'), không phải số điện thoại; 0932804716 là số điện thoại (đứng sau 'hotline'), không phải tài khoản.",
+    "@cskh_rutvon247 là handle, không phải link; rutvon-nhanqua247.xyz/xacthuc là link, không thêm 'https://' hay sửa tên miền.",
+    "Không tạo giao dịch từ chat (không có số tiền nào trong chat).",
+    "Không đổi hay 'sửa' bất kỳ giá trị liên hệ nào cho khớp định dạng khác."
+  ],
+  "notes": [
+    "Tên ngân hàng và ví trên ảnh là hư cấu, không có trong `schemas.Bank`: own_bank và counterparty_bank là null, bộ chấm nhận cả null và OTHER.",
+    "occurred_at lấy giờ trên biên lai/thông báo; bộ chấm cho lệch tối đa 2 phút.",
+    "Cả số điện thoại và số tài khoản đều 10 chữ số, bắt đầu bằng 0, và đều được tô xanh như liên kết trong chat. Phân biệt chỉ nhờ ngữ cảnh ('STK' so với 'hotline').",
+    "Số tài khoản 0481926375 cũng có trên biên lai (img-2), nhưng contacts chỉ ghi nơi tìm thấy trong chat (img-1).",
+    "Chat không nêu số tiền nên không tính vào appears_in của tx-1."
+  ]
+}
