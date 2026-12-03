@@ -11,6 +11,9 @@ dependencies = [
     "asyncpg>=0.32.0",
     "boto3>=1.44.16",
     "fastapi[standard]>=0.165.0",
+    "giovang-agent",
+    "httpx>=0.29.0",
+    "mcp>=2.3.0",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
     "sqlalchemy[asyncio]>=2.1.9",
@@ -19,8 +22,12 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["tests"]
+testpaths = ["tests", "app"]
+
+[tool.uv.sources]
+giovang-agent = { path = "../agent", editable = true }

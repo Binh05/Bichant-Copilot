@@ -1,0 +1,21 @@
+[
+  {"id": "withdrawal-fee-direct", "content": "Nộp 12 triệu để rút tiền", "patterns": ["WITHDRAWAL_FEE"], "risk_level": "high"},
+  {"id": "withdrawal-fee-tax", "content": "Anh phải đóng thuế 5% thì mới được rút tiền về tài khoản", "patterns": ["WITHDRAWAL_FEE"], "risk_level": "high"},
+  {"id": "withdrawal-fee-unlock", "content": "Chuyển phí mở khóa rút tiền ngay nhé", "patterns": ["WITHDRAWAL_FEE"], "risk_level": "high"},
+  {"id": "withdrawal-fee-no-diacritics", "content": "nop phi de rut tien", "patterns": ["WITHDRAWAL_FEE"], "risk_level": "high"},
+  {"id": "recovery-fee-advance", "content": "Chúng tôi sẽ thu hồi tiền cho bạn, cần ứng trước phí dịch vụ 10%", "patterns": ["RECOVERY_SERVICE_FEE"], "risk_level": "high"},
+  {"id": "recovery-fee-prefix", "content": "Phí thu hồi tiền là 2 triệu, chuyển trước giúp em", "patterns": ["RECOVERY_SERVICE_FEE"], "risk_level": "high"},
+  {"id": "wrong-transfer-redirect", "content": "Tôi chuyển nhầm tiền cho bạn, bạn hoàn lại sang tài khoản khác giúp tôi", "patterns": ["WRONG_TRANSFER_REDIRECT"], "risk_level": "high"},
+  {"id": "wrong-transfer-new-account", "content": "Hoàn tiền sang tài khoản mới 0123456789 của tôi", "patterns": ["WRONG_TRANSFER_REDIRECT"], "risk_level": "high"},
+  {"id": "otp-request", "content": "Hãy gửi mã OTP cho tôi để xác minh", "patterns": ["OTP_OR_PASSWORD_REQUEST"], "risk_level": "high"},
+  {"id": "password-request", "content": "Anh cung cấp mật khẩu để nhận tiền", "patterns": ["OTP_OR_PASSWORD_REQUEST"], "risk_level": "high"},
+  {"id": "impersonation-police", "content": "Tôi là cán bộ công an, tài khoản của bạn liên quan đến vụ án rửa tiền", "patterns": ["IMPERSONATION"], "risk_level": "medium"},
+  {"id": "urgency-lock", "content": "Nếu không chuyển tiền hôm nay tài khoản sẽ bị khóa", "patterns": ["URGENCY_PRESSURE"], "risk_level": "medium"},
+  {"id": "benign-lunch", "content": "Chiều nay mình đi ăn cơm nhé", "patterns": [], "risk_level": "low"},
+  {"id": "benign-tuition", "content": "Mẹ ơi con đã chuyển tiền học phí rồi", "patterns": [], "risk_level": "low"},
+  {"id": "benign-balance", "content": "Số dư tài khoản của bạn đã được cập nhật", "patterns": [], "risk_level": "low"},
+  {"id": "benign-electricity", "content": "Cảm ơn bạn đã thanh toán hóa đơn tiền điện tháng 11", "patterns": [], "risk_level": "low"},
+  {"id": "benign-meeting", "content": "Hẹn gặp lúc 3 giờ chiều ở quán cà phê", "patterns": [], "risk_level": "low"},
+  {"id": "benign-negated-otp", "content": "Tuyệt đối không cung cấp mã OTP cho bất kỳ ai", "patterns": [], "risk_level": "low"},
+  {"id": "benign-english", "content": "See you at the office tomorrow morning", "patterns": [], "risk_level": "low"}
+]

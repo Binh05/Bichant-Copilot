@@ -12,7 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.exception_handlers import register_exception_handlers
 from app.core.exceptions import AppException, ErrorCode
 from app.core.health import check_database
-from app.core.request_id import request_id_middleware
+from app.core.request_id import RequestIdMiddleware
 from app.core.responses import ApiResponse, success_response
 from app.main import app as main_app
 
@@ -28,7 +28,7 @@ class SensitiveInput(BaseModel):
 
 def create_test_app() -> FastAPI:
     app = FastAPI()
-    app.middleware("http")(request_id_middleware)
+    app.add_middleware(RequestIdMiddleware)
 
     @app.get("/success", response_model=ApiResponse[dict[str, str]])
     async def success(request: Request) -> ApiResponse[dict[str, str]]:

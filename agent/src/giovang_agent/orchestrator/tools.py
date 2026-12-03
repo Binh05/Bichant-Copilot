@@ -11,8 +11,8 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
-from ..llm.structured import tool_input_schema
 from .. import knowledge
+from ..llm.structured import tool_input_schema
 from ..policy import allowed_numbers, spelling_errors, unknown_numbers
 from ..schemas import (
     MAX_QUESTIONS_PER_CASE,
@@ -20,11 +20,21 @@ from ..schemas import (
     CaseState,
     Gap,
     GapKind,
+    NarrativeFacts,
     PlanDraft,
     Question,
+    TriState,
     Urgency,
 )
-from ..tools import accept_questions, askable_gaps, build_plan, build_timeline, find_gaps, questions_left, sanitize_text
+from ..tools import (
+    accept_questions,
+    askable_gaps,
+    build_plan,
+    build_timeline,
+    find_gaps,
+    questions_left,
+    sanitize_text,
+)
 from ..tools.gaps import question_target
 from ..tools.plan import REDACTED
 from .safe_view import fmt_time
@@ -122,6 +132,29 @@ TOOLS_BY_NAME = {spec.name: spec for spec in TOOL_SPECS}
 
 
 MAX_MODEL_ITEMS = 3
+_PLAN_EVIDENCE = {
+    "K-02": ("shared_otp_or_password", "shared_card_details", "installed_unknown_app"),
+    "K-06": ("vneid_access_at_risk",),
+    "K-21": ("received_unexpected_money",),
+    "K-22": ("received_unexpected_money",),
+    "K-61": ("shared_otp_or_password", "installed_unknown_app"),
+    "K-62": ("installed_unknown_app",),
+    "K-64": ("momo_access_at_risk",),
+    "K-65": ("opened_suspicious_link",),
+}
+
+
+def plan_card_applies(card_id: str, facts: NarrativeFacts | None) -> bool:
+    fields = _PLAN_EVIDENCE.get(card_id)
+    if fields is None:
+        return True
+    if facts is None:
+        return False
+    if card_id == "K-65" and TriState.YES in (
+        facts.installed_unknown_app, facts.shared_otp_or_password, facts.shared_card_details,
+    ):
+        return False
+    return any(getattr(facts, name) == TriState.YES for name in fields)
 
 
 class ToolInputError(ValueError):
@@ -242,6 +275,8 @@ class Toolbox:
             card = knowledge.BY_ID.get(item.card)
             if card is None or not card.for_plan:
                 dropped.append((item, "not an item of the list"))
+            elif not plan_card_applies(card.id, self.state.narrative):
+                dropped.append((item, "not supported by the facts of this case"))
             elif any(v.card == item.card for v in valid):
                 dropped.append((item, "duplicate"))
             else:

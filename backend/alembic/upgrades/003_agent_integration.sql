@@ -1,0 +1,6 @@
+BEGIN;
+ALTER TABLE action_items
+    ADD COLUMN IF NOT EXISTS sources JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE evidence
+    ADD COLUMN IF NOT EXISTS reader_notes JSONB NOT NULL DEFAULT '[]'::jsonb;
+COMMIT;

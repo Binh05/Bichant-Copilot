@@ -1,4 +1,4 @@
-# API conventions and shared schemas
+# Quy ước API và schema dùng chung
 
 ## HTTP, authentication, and security
 
@@ -10,7 +10,7 @@
 - Client có thể gửi offset; backend chuyển sang UTC khi lưu.
 - Tiền là integer VND, không dùng float: `6440000`.
 - UUID dùng chuỗi chuẩn.
-- `Content-Type: application/json` except multipart upload requests. Download APIs return metadata or signed URLs inside the shared JSON envelope and never redirect directly.
+- `Content-Type: application/json`, trừ request upload multipart. Download API trả metadata hoặc signed URL trong shared JSON envelope và không redirect trực tiếp.
 - Mọi response có `X-Request-ID`; client có thể gửi `X-Request-ID`, backend chỉ chấp nhận định dạng an toàn.
 
 ### 2. Envelope duy nhất
@@ -167,22 +167,22 @@ Quy tắc:
 
 - 8–128 ký tự ASCII an toàn.
 - Scope bởi principal + method + path.
-- Cùng key và cùng request trả lại status/body ban đầu.
+- Cùng key và cùng request trả lại status/dữ liệu nghiệp vụ ban đầu, trừ `POST /cases`.
+- `POST /cases` chỉ trả case token ở request thành công đầu tiên; replay cùng key, kể cả cùng body, trả `409 IDEMPOTENCY_KEY_REUSED` và không trả token hoặc response tạo case cũ.
 - Cùng key nhưng body khác trả `409 IDEMPOTENCY_KEY_REUSED`.
+- Frontend không tự động retry `POST /cases`; nếu mất response `201`, phải tạo case mới bằng key mới vì token không thể khôi phục.
 - TTL tối thiểu 24 giờ.
 - Để bền vững qua restart cần bảng idempotency; cache in-memory chỉ được xem là giới hạn demo.
 
 ### 9. Concurrency
 
-Các response có thể cập nhật trả `ETag`. Client gửi:
+Các resource có thể cập nhật dùng optimistic concurrency. Field, transaction và action item trả integer `version`; risk flag và appeal trả chuỗi `etag`. Client gửi:
 
 ```http
-If-Match: "<etag>"
+If-Match: "<version>"
 ```
 
-Áp dụng cho field, transaction, action item, risk flag và appeal. Sai version trả `409 STALE_RESOURCE`.
-
-Schema hiện chưa có cột version. MVP có thể tạo ETag từ `updated_at`; risk flag và case có `updated_at`, nhưng các bảng không có `updated_at` cần migration hoặc transaction lock.
+Mutation thành công trả `ETag` mới. Thiếu `If-Match` trả `400 INVALID_REQUEST`; sai version trả `409 STALE_RESOURCE`.
 
 ### 10. Log và masking
 

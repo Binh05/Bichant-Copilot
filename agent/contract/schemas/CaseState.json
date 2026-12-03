@@ -531,7 +531,23 @@
           "$ref": "#/$defs/TriState",
           "default": "unknown"
         },
+        "opened_suspicious_link": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
         "installed_unknown_app": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "vneid_access_at_risk": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "momo_access_at_risk": {
+          "$ref": "#/$defs/TriState",
+          "default": "unknown"
+        },
+        "received_unexpected_money": {
           "$ref": "#/$defs/TriState",
           "default": "unknown"
         },

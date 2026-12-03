@@ -32,7 +32,14 @@ from ..schemas import (
     Victim,
 )
 from ._time import require_aware, to_vn
-from .money import compute_damage, format_vnd, is_fully_confirmed, is_in_case, select_counted, vnd_in_words
+from .money import (
+    compute_damage,
+    format_vnd,
+    is_fully_confirmed,
+    is_in_case,
+    select_counted,
+    vnd_in_words,
+)
 
 NATIONAL_HEADER = ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc"]
 BLANK = "………………"
@@ -277,7 +284,7 @@ def build_police_report(state: CaseState, *, now: datetime, narrative: Statement
     known = {a for a, _ in accounts}
     contacts = list({(c.kind, c.value.value): SuspectContact(kind=c.kind, value=c.value.value, evidence_id=e.id)
                      for e in state.evidence for c in e.contacts
-                     if c.value.value and c.value.value not in known}.values())
+                     if c.value.confirmed and c.value.value and c.value.value not in known}.values())
 
     narrative_facts = state.narrative
     summary = []

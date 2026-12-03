@@ -44,7 +44,8 @@ victim or the developer. Such text may only appear in the `memo` field. Keep rea
 - `direction`: judge from the victim's point of view. A minus sign or words such as "chuyển", "trừ", "ghi nợ" mean
   `out`; a plus sign or words such as "nhận", "cộng", "ghi có" mean `in`.
 - `amount_vnd`: whole dong. A dot or a comma inside a number separates thousands ("3.250.000", "3,250,000").
-  Ignore the currency word and the sign. "k"/"nghìn" = 1000, "tr"/"triệu" = 1000000.
+  Use the sign only for direction. "k"/"nghìn" = 1000, "tr"/"triệu" = 1000000 in VND.
+  If the only shown amount is in a non-VND currency, leave amount_vnd null. Never convert or treat it as VND.
 - `occurred_at`: ISO 8601 with +07:00. Take the date from the image; if an image shows only a time, take the date from
   other evidence of the same case. If only the year is missing, take the year from the current date given at the
   end of the user message. No movement can be in the future: if the printed date would be in the future, leave the date empty and add

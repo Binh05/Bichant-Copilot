@@ -2,7 +2,6 @@ from datetime import timedelta, timezone
 
 import pytest
 from conftest import at, field, make_tx
-
 from giovang_agent.schemas import PlanDraft
 from giovang_agent.tools import build_plan, case_facts, sanitize_text
 
@@ -128,7 +127,7 @@ def test_sources_carry_a_short_label():
     from giovang_agent.knowledge import source_refs
 
     refs = source_refs(["K-02", "K-21", "K-63"])
-    assert [r.label for r in refs] == ["Ngân hàng Nhà nước", "Công an TP Hà Nội", "MoMo", "MoMo"]
+    assert [r.label for r in refs] == ["Ngân hàng Nhà nước", "Bộ Công an", "Công an TP Hà Nội", "MoMo", "MoMo"]
     assert refs[0].org.startswith("Ngân hàng Nhà nước, Vụ Thanh toán")
 
 

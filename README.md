@@ -23,7 +23,7 @@ Nạn nhân tạo vụ việc
 - Backend: FastAPI modular monolith.
 - Database: PostgreSQL.
 - File: local storage hoặc S3-compatible storage.
-- AI: vision reader cách ly và một runtime agent điều phối nghiệp vụ.
+- AI: thư viện `agent/` (`giovang_agent`), backend gọi trong cùng tiến trình: bộ đọc ảnh cách ly, kiểm tra tin nhắn, một agent chọn việc theo lời kể. Tiền, hạn và trạng thái do code tính.
 - Development: một commander agent điều phối các worker chuyên trách.
 
 Runtime xử lý đồng bộ trong cùng process. Dự án không dùng Kafka, broker, queue, event bus, outbox, pub/sub, SSE hoặc WebSocket.
@@ -220,6 +220,7 @@ Test suite kiểm tra response/exception foundation, request ID, redaction, erro
 
 ## Tài liệu
 
+- [Tổng hợp backend: mọi thứ backend đang làm (cho A và C)](backend/docs/backend-summary.md)
 - [Kế hoạch triển khai](backend/docs/implementation-plan.md)
 - [API contract](backend/docs/api/README.md)
 - [API conventions](backend/docs/api/conventions.md)
@@ -231,4 +232,4 @@ Test suite kiểm tra response/exception foundation, request ID, redaction, erro
 
 ## Trạng thái hiện tại
 
-Backend foundation, response envelope, exception pipeline, request ID, health endpoints, architecture rules và API contract đã có. Bốn business feature và frontend chưa được triển khai.
+Backend đã có đủ bốn business feature (`safety`, `casework`, `investigation`, `risk_registry`), cổng MCP, worker và phần nối thư viện AI trong `agent/`. Danh sách đầy đủ những gì backend đang làm và những việc còn lại: [backend/docs/backend-summary.md](backend/docs/backend-summary.md). Frontend chưa có trong repo.

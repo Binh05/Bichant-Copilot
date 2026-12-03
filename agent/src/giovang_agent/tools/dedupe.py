@@ -89,6 +89,9 @@ def _earliest_time(fields: list[Extracted]) -> Extracted:
 
 def _merged_role(fields: list[Extracted]) -> Extracted:
     """Một bản sao bị bỏ chọn không được làm mất cả giao dịch: ưu tiên vai trò được tính tiền."""
+    confirmed = [f for f in fields if f.confirmed and f.value not in (None, TxRole.DUPLICATE)]
+    if confirmed:
+        return _best(confirmed)
     counted = [f for f in fields if f.value in (TxRole.SCAM_TRANSFER, TxRole.BAIT_RECEIVED)]
     candidates = counted or [f for f in fields if f.value != TxRole.DUPLICATE] or fields
     return _best(candidates)
@@ -118,14 +121,26 @@ def _merge_group(group: list[Transaction]) -> Transaction:
 
 
 def merge_transactions(transactions: Iterable[Transaction]) -> list[Transaction]:
-    """Gộp mọi bản ghi cùng mã giao dịch thành một. Thứ tự theo lần xuất hiện đầu tiên."""
-    groups: dict[str, list[Transaction]] = {}
+    """Gộp mã cùng ngân hàng. Một mã xuất hiện ở nhiều ngân hàng không đủ để gộp."""
+    rows = list(transactions)
+    issuers: dict[str, set] = defaultdict(set)
+    for tx in rows:
+        if (ref := ref_key(tx)) is not None and tx.own_bank.value is not None:
+            issuers[ref].add(tx.own_bank.value)
+    groups: dict[tuple, list[Transaction]] = {}
     ordered: list[list[Transaction]] = []
-    for tx in transactions:
-        key = ref_key(tx)
-        if key is None:
+    for tx in rows:
+        ref = ref_key(tx)
+        if ref is None:
             ordered.append([tx])
-        elif key in groups:
+            continue
+        issuer = tx.own_bank.value
+        banks = issuers.get(ref, set())
+        if issuer is None and len(banks) > 1:
+            ordered.append([tx])
+            continue
+        key = (issuer or next(iter(banks), None), ref)
+        if key in groups:
             groups[key].append(tx)
         else:
             groups[key] = [tx]
