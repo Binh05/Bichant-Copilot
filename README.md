@@ -220,7 +220,7 @@ Test suite kiểm tra response/exception foundation, request ID, redaction, erro
 
 ## Tài liệu
 
-- [Tóm tắt nối thư viện agent vào backend (cho A và C)](backend/docs/agent-integration-summary.md)
+- [Tổng hợp backend: mọi thứ backend đang làm (cho A và C)](backend/docs/backend-summary.md)
 - [Kế hoạch triển khai](backend/docs/implementation-plan.md)
 - [API contract](backend/docs/api/README.md)
 - [API conventions](backend/docs/api/conventions.md)
@@ -232,4 +232,4 @@ Test suite kiểm tra response/exception foundation, request ID, redaction, erro
 
 ## Trạng thái hiện tại
 
-Backend foundation, response envelope, exception pipeline, request ID, health endpoints, architecture rules và API contract đã có. Bốn business feature và frontend chưa được triển khai.
+Backend đã có đủ bốn business feature (`safety`, `casework`, `investigation`, `risk_registry`), cổng MCP, worker và phần nối thư viện AI trong `agent/`. Danh sách đầy đủ những gì backend đang làm và những việc còn lại: [backend/docs/backend-summary.md](backend/docs/backend-summary.md). Frontend chưa có trong repo.

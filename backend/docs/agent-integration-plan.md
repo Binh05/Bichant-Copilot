@@ -2,7 +2,7 @@
 
 Lập lúc 11:30 ngày 03/12/2026 (+07) trên nhánh `feat/hackathon-runnable-backend` (`5a50ced`). Hạn nộp 23:59 cùng ngày.
 
-**Trạng thái 14:10 ngày 03/12:** đã làm T0 đến T13 trong backend, không sửa `agent/`. Bản tóm tắt cho A và C: [agent-integration-summary.md](agent-integration-summary.md). Khác kế hoạch ban đầu: D2 đổi thành không dùng luật của B (xem mục 4); kiểm tra tin nhắn và lời kể có trường báo khi model không trả lời được (`checked_by`, `planned_by`) kèm log cảnh báo; chuyển dự phòng giữa nhiều nhà cung cấp model để phía thư viện (A) làm. `uv run pytest -q`: 1393 passed, 5 skipped.
+**Trạng thái 14:10 ngày 03/12:** đã làm T0 đến T13 trong backend, không sửa `agent/`. Bản tổng hợp cho A và C: [backend-summary.md](backend-summary.md). Khác kế hoạch ban đầu: D2 đổi thành không dùng luật của B (xem mục 4); kiểm tra tin nhắn và lời kể có trường báo khi model không trả lời được (`checked_by`, `planned_by`) kèm log cảnh báo; chuyển dự phòng giữa nhiều nhà cung cấp model để phía thư viện (A) làm. `uv run pytest -q`: 1393 passed, 5 skipped.
 
 Nguồn: `agent/docs/integration-backend.md` (hướng dẫn của A), `agent/contract/README.md`, mã trong `agent/src/giovang_agent` và mã backend hiện tại. Thư mục `backend/` không đổi so với commit `62ad764` mà hướng dẫn của A bám theo, nên tên file và hàm trong hướng dẫn vẫn đúng. Mục 3 ghi các chỗ hướng dẫn đó vướng luật hoặc test của B. Khi mâu thuẫn, làm theo `.kiro/steering/project-rules.md` và mục 3.
 
