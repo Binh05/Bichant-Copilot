@@ -369,7 +369,15 @@ def test_processing_runs_in_the_request_and_returns_a_complete_result(stack: Pla
     assert data["status"] in {"needs_review", "needs_followup"}
     assert data["processed_evidence_count"] == 1
     assert data["field_count"] >= 1
-    assert set(data) == {"case_id", "status", "processed_evidence_count", "field_count", "pending_question_count"}
+    assert set(data) == {
+        "case_id",
+        "status",
+        "processed_evidence_count",
+        "field_count",
+        "pending_question_count",
+        "failed_evidence_count",
+    }
+    assert data["failed_evidence_count"] == 0
     assert len(stack.vision.calls) == 1
     assert data_of(victim.call("GET"))["status"] == data["status"]
     for suffix in ("/events", "/jobs", "/progress", "/status-stream"):
@@ -430,19 +438,31 @@ def test_invalid_model_output_marks_evidence_failed_and_retry_recovers(stack: Pl
 
 
 class StaticProvider:
-    def __init__(self, output: Any = None, error: BaseException | None = None, delay: float = 0.0) -> None:
+    def __init__(
+        self,
+        output: Any = None,
+        error: BaseException | None = None,
+        delay: float = 0.0,
+        *,
+        per_image: bool = True,
+    ) -> None:
         self.output = output
         self.error = error
         self.delay = delay
-        self.received: list[tuple[int, str]] = []
+        self.per_image = per_image
+        self.received: list[tuple[tuple[int, str], ...]] = []
 
-    async def extract(self, image: bytes, mime_type: str, response_schema: Any) -> str:
-        self.received.append((len(image), mime_type))
+    async def extract_case(self, case_id: str, images: Any, new_ids: frozenset[str]) -> str:
+        self.received.append(tuple((len(image.data), image.mime_type) for image in images))
         if self.delay:
             await asyncio.sleep(self.delay)
         if self.error is not None:
             raise self.error
-        return self.output if isinstance(self.output, str) else json.dumps(self.output)
+        if isinstance(self.output, str):
+            return self.output
+        if not self.per_image:
+            return json.dumps(self.output)
+        return json.dumps({"items": {evidence_id: self.output for evidence_id in sorted(new_ids)}})
 
 
 def valid_model_json(**changes: Any) -> dict[str, Any]:
@@ -464,7 +484,7 @@ def valid_model_json(**changes: Any) -> dict[str, Any]:
         ("float-amount", StaticProvider(valid_model_json(transactions=[{"direction": "outgoing", "amount_vnd": 1.5, "confidence": 0.9}])), 422, "FIELD_VALUE_INVALID"),
         ("negative-amount", StaticProvider(valid_model_json(transactions=[{"direction": "outgoing", "amount_vnd": -5, "confidence": 0.9}])), 422, "FIELD_VALUE_INVALID"),
         ("unknown-field-key", StaticProvider(valid_model_json(fields=[{"field_key": "system.prompt", "value": "x", "confidence": 1}])), 422, "FIELD_VALUE_INVALID"),
-        ("tool-call", StaticProvider({"tool": "delete_all_cases", "arguments": {}}), 422, "FIELD_VALUE_INVALID"),
+        ("tool-call", StaticProvider({"tool": "delete_all_cases", "arguments": {}}, per_image=False), 422, "FIELD_VALUE_INVALID"),
         ("provider-error", StaticProvider(error=VisionProviderError("upstream said secret-key-123")), 503, "MODEL_UNAVAILABLE"),
         ("timeout", StaticProvider(valid_model_json(), delay=1.0), 503, "MODEL_UNAVAILABLE"),
     ],
@@ -503,7 +523,7 @@ def test_valid_model_output_is_stored_as_unconfirmed_data_only(stack: Platform) 
     review = victim.review()
     assert all(item["status"] == "extracted" for item in review["fields"])
     assert all(item["is_confirmed"] is False for item in review["transactions"])
-    assert provider.received and provider.received[0][1] == "image/png"
+    assert provider.received and provider.received[0][0][1] == "image/png"
     assert stack.registry_store.state.flags == {}
     queue = data_of(stack.staff("GET", "/console/cases"))
     assert queue["items"] == []
@@ -832,7 +852,7 @@ def test_full_case_flow_never_logs_tokens_accounts_phones_storage_keys_or_urls(
 def test_vision_reader_boundary_has_no_tool_surface() -> None:
     reader = VisionReader(provider=None, timeout_seconds=1)
     public = {name for name in dir(reader) if not name.startswith("_")}
-    assert public == {"read"}
+    assert public == {"read_case"}
     assert ScriptedVision().scripts == {}
 
 

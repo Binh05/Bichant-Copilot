@@ -14,6 +14,7 @@ from app.interfaces.mcp.checks import (
     run_message_check,
     run_recipient_check,
 )
+from app.platform.llm.runner import close_model_executor
 
 SERVER_NAME = "gio-vang-checks"
 RECIPIENT_TOOL = "check_recipient_account"
@@ -26,6 +27,7 @@ async def lifespan(_: MCPServer) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        close_model_executor()
         await close_database()
 
 

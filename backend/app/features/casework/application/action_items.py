@@ -1,4 +1,6 @@
+from collections.abc import Sequence
 from dataclasses import replace
+from datetime import datetime
 from uuid import UUID
 
 from app.core.exceptions import AppException, ErrorCode
@@ -11,7 +13,16 @@ from app.features.casework.application.mapping import action_item_view
 from app.features.casework.application.runtime import Runtime
 from app.features.casework.application.views import ActionItemView
 from app.features.casework.domain.case_policy import ACTION_STATES
+from app.features.casework.domain.records import ActionItem
 from app.features.casework.domain.states import ActionStatus
+
+
+def ordered_views(items: Sequence[ActionItem], now: datetime) -> tuple[ActionItemView, ...]:
+    ordered = sorted(
+        items,
+        key=lambda item: (-item.priority, item.due_at is None, item.due_at or now, str(item.id)),
+    )
+    return tuple(action_item_view(item) for item in ordered)
 
 
 async def list_action_items(
@@ -21,12 +32,7 @@ async def list_action_items(
 ) -> tuple[ActionItemView, ...]:
     async with runtime.transaction() as repos:
         case = await open_case(repos, case_id, token, runtime.now(), lock=False)
-        items = await repos.action_items.list(case.id)
-        ordered = sorted(
-            items,
-            key=lambda item: (-item.priority, item.due_at is None, item.due_at or runtime.now(), str(item.id)),
-        )
-        return tuple(action_item_view(item) for item in ordered)
+        return ordered_views(await repos.action_items.list(case.id), runtime.now())
 
 
 async def update_action_item(

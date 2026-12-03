@@ -56,11 +56,21 @@ Script đọc [alembic/schema.sql](alembic/schema.sql), kết nối PostgreSQL v
 
 Application runtime có thể dùng `DATABASE_URL` hoặc nhóm `DATABASE_*`. Không chạy schema init vào database có dữ liệu nếu chưa kiểm tra thay đổi và backup.
 
+Database đã có dữ liệu: backup rồi chạy lần lượt các file trong [alembic/upgrades/](alembic/upgrades/) chưa áp dụng, ví dụ:
+
+```powershell
+psql "<postgres-url>" -f alembic/upgrades/003_agent_integration.sql
+```
+
+Bản nối thư viện agent cần `003_agent_integration.sql` (thêm `action_items.sources` và `evidence.reader_notes`, đều có giá trị mặc định). Thiếu hai cột này thì mọi request đọc evidence hoặc action item đều lỗi. `003_agent_integration.down.sql` xóa lại hai cột.
+
 ## Chạy API
 
 ```powershell
-uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uv run --env-file .env uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+`--env-file` đưa `OPENAI_API_KEY` và các biến `GIOVANG_*` vào biến môi trường của process; thư viện `giovang_agent` đọc từ đó, không qua `Settings`.
 
 Các URL chính:
 
@@ -102,19 +112,33 @@ Evidence/PDF API trả signed URL hết hạn ngắn trong JSON envelope. Không
 
 ## Vision reader
 
-Mặc định vision bị tắt. Adapter hiện tại dùng API tương thích chat-completions:
+Mặc định vision bị tắt và xử lý ảnh trả `503 MODEL_UNAVAILABLE`. Bộ đọc dùng thư viện `giovang_agent` trong `../agent`, gọi trong cùng process:
 
 ```dotenv
-VISION_PROVIDER=openai_compatible
-VISION_BASE_URL=https://provider.example.test/v1
-VISION_API_KEY=<provider-secret>
-VISION_MODEL=<vision-model-with-image-and-json-schema-support>
-VISION_TIMEOUT_SECONDS=30
+VISION_PROVIDER=giovang
+VISION_TIMEOUT_SECONDS=120
+OPENAI_API_KEY=<openai-secret>
+GIOVANG_MODEL_ID_GPT_6_1_TERRA=gpt-6.1-terra
+GIOVANG_DAILY_BUDGET_USD=5
+GIOVANG_MAX_CALLS_PER_CASE=40
+GIOVANG_USAGE_LOG=<durable-path>/giovang/usage.jsonl
 ```
 
-Adapter nối `VISION_BASE_URL` với `/chat/completions`, gửi ảnh bằng data URL và yêu cầu strict JSON Schema. Output model luôn được validate và phải được người dùng xác nhận trước khi dùng cho timeline, PDF, graph hoặc cảnh báo.
+Các biến `OPENAI_API_KEY` và `GIOVANG_*` do thư viện đọc từ biến môi trường của process, không qua `Settings`. Khi bật vision, chạy API bằng:
 
-Chi tiết boundary, test transport, prompt injection và handoff F-10: [docs/ai-integration.md](docs/ai-integration.md).
+```powershell
+uv run --env-file .env uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Mọi ảnh của vụ (tối đa 10, gồm ảnh đã xử lý làm bối cảnh) được đọc trong một lần gọi model. Model chỉ trả dữ liệu theo khuôn `VisionCaseReading`; output luôn được validate và phải được người dùng xác nhận trước khi dùng cho timeline, PDF, graph hoặc cảnh báo. Thiếu khóa, hết ngân sách, lỗi mạng hoặc quá `VISION_TIMEOUT_SECONDS` đều trả `503 MODEL_UNAVAILABLE`.
+
+Test của bộ đọc chạy offline bằng `FakeClient`:
+
+```powershell
+uv run pytest tests/test_platform_vision.py tests/test_platform_giovang_vision.py tests/test_integration_vision_provider.py
+```
+
+Chi tiết boundary, đổi dữ liệu, prompt injection và handoff F-10: [docs/ai-integration.md](docs/ai-integration.md).
 
 ## Auth local
 

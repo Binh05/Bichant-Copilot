@@ -1,41 +1,43 @@
 import asyncio
 import json
 import logging
-from collections.abc import Mapping
+import re
+from collections.abc import Sequence
 from functools import lru_cache
-from typing import Any, Final, Protocol
+from typing import Final, Protocol
 
 from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppException, ErrorCode
 from app.platform.llm.errors import VisionProviderError
-from app.platform.llm.openai_compatible import (
-    OpenAICompatibleConfig,
-    OpenAICompatibleVisionProvider,
+from app.platform.llm.giovang import GioVangVisionProvider
+from app.platform.llm.schemas import (
+    MAX_CASE_IMAGES,
+    VisionCaseReading,
+    VisionExtraction,
+    VisionImage,
 )
-from app.platform.llm.schemas import VisionExtraction
 
 MAX_IMAGE_BYTES: Final = 5 * 1024 * 1024
-MAX_RESPONSE_BYTES: Final = 256 * 1024
+MAX_RESPONSE_BYTES: Final = 1024 * 1024
 DISABLED_PROVIDER: Final = "disabled"
-OPENAI_COMPATIBLE_PROVIDER: Final = "openai_compatible"
+GIOVANG_PROVIDER: Final = "giovang"
 logger = logging.getLogger("app.platform.vision")
 
 _IMAGE_SIGNATURES: Final = {
     "image/png": b"\x89PNG\r\n\x1a\n",
     "image/jpeg": b"\xff\xd8\xff",
 }
-
-
+_ENTITY_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,40}")
 
 
 class VisionProvider(Protocol):
-    async def extract(
+    async def extract_case(
         self,
-        image: bytes,
-        mime_type: str,
-        response_schema: Mapping[str, Any],
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
     ) -> str: ...
 
 
@@ -44,12 +46,35 @@ class VisionReader:
         self._provider = provider
         self._timeout_seconds = timeout_seconds
 
-    async def read(self, image: bytes, mime_type: str) -> VisionExtraction:
-        self._validate_image(image, mime_type)
+    async def read_case(
+        self,
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
+    ) -> VisionCaseReading:
+        batch = tuple(images)
+        if len(batch) > MAX_CASE_IMAGES:
+            raise AppException(code=ErrorCode.IMAGE_LIMIT_REACHED)
+        self._validate_ids(case_id, batch, new_ids)
+        if not new_ids:
+            return VisionCaseReading(items={})
+        for image in batch:
+            self._validate_image(image.data, image.mime_type)
         if self._provider is None:
             raise AppException(code=ErrorCode.MODEL_UNAVAILABLE)
-        raw_output = await self._call_provider(self._provider, image, mime_type)
-        return self._parse(raw_output)
+        raw_output = await self._call_provider(self._provider, case_id, batch, frozenset(new_ids))
+        return self._restrict(self._parse(raw_output), batch, new_ids)
+
+    @staticmethod
+    def _validate_ids(case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str]) -> None:
+        image_ids = [image.evidence_id for image in images]
+        if (
+            not _ENTITY_ID.fullmatch(case_id)
+            or not all(_ENTITY_ID.fullmatch(evidence_id) for evidence_id in image_ids)
+            or len(set(image_ids)) != len(image_ids)
+            or not new_ids <= set(image_ids)
+        ):
+            raise AppException(code=ErrorCode.INVALID_REQUEST)
 
     @staticmethod
     def _validate_image(image: bytes, mime_type: str) -> None:
@@ -62,54 +87,59 @@ class VisionReader:
     async def _call_provider(
         self,
         provider: VisionProvider,
-        image: bytes,
-        mime_type: str,
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
     ) -> str:
         try:
             async with asyncio.timeout(self._timeout_seconds):
-                return await provider.extract(
-                    image,
-                    mime_type,
-                    VisionExtraction.model_json_schema(),
-                )
+                return await provider.extract_case(case_id, images, new_ids)
         except (TimeoutError, VisionProviderError) as exc:
             raise AppException(code=ErrorCode.MODEL_UNAVAILABLE) from exc
 
     @staticmethod
-    def _parse(raw_output: str) -> VisionExtraction:
+    def _parse(raw_output: str) -> VisionCaseReading:
         if not isinstance(raw_output, str) or len(raw_output.encode("utf-8")) > MAX_RESPONSE_BYTES:
             raise AppException(code=ErrorCode.FIELD_VALUE_INVALID)
         try:
-            return VisionExtraction.model_validate(json.loads(raw_output))
+            return VisionCaseReading.model_validate(json.loads(raw_output))
         except (ValueError, ValidationError) as exc:
             raise AppException(code=ErrorCode.FIELD_VALUE_INVALID) from exc
 
+    @staticmethod
+    def _restrict(
+        reading: VisionCaseReading,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
+    ) -> VisionCaseReading:
+        batch_ids = {image.evidence_id for image in images}
+        empty = VisionExtraction(fields=[], transactions=[])
+        return VisionCaseReading(
+            items={
+                image.evidence_id: reading.items.get(image.evidence_id, empty)
+                for image in images
+                if image.evidence_id in new_ids
+            },
+            notes=[note for note in reading.notes if note.evidence_id in batch_ids],
+            unreadable=list(dict.fromkeys(item for item in reading.unreadable if item in new_ids)),
+        )
+
 
 def build_vision_provider(settings: Settings) -> VisionProvider | None:
-    if settings.vision_provider == DISABLED_PROVIDER:
-        return None
-    if settings.vision_provider != OPENAI_COMPATIBLE_PROVIDER:
+    if settings.vision_provider == GIOVANG_PROVIDER:
+        return GioVangVisionProvider()
+    if settings.vision_provider != DISABLED_PROVIDER:
         logger.warning("Vision provider disabled because the provider name is not supported")
-        return None
-    try:
-        config = OpenAICompatibleConfig(
-            base_url=settings.vision_base_url,
-            api_key=settings.vision_api_key,
-            model=settings.vision_model,
-        )
-    except ValidationError as exc:
-        invalid = sorted({str(error["loc"][0]) for error in exc.errors() if error["loc"]})
-        logger.warning(
-            "Vision provider disabled because its configuration is incomplete or invalid",
-            extra={"invalid_settings": ",".join(invalid)},
-        )
-        return None
-    return OpenAICompatibleVisionProvider(config, settings.vision_timeout_seconds)
+    return None
+
+
 def build_vision_reader(settings: Settings) -> VisionReader:
     return VisionReader(
         provider=build_vision_provider(settings),
         timeout_seconds=settings.vision_timeout_seconds,
     )
+
+
 @lru_cache
 def get_vision_reader() -> VisionReader:
     return build_vision_reader(get_settings())

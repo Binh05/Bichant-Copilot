@@ -5,16 +5,18 @@ from uuid import UUID
 
 from app.features.casework.application.ports import Repositories
 from app.features.casework.application.runtime import Runtime
-from app.features.casework.domain.action_plan import build_action_plan
+from app.features.casework.domain.action_plan import ActionDraft
 from app.features.casework.domain.field_schemas import normalize_instant
 from app.features.casework.domain.normalization import (
     bank_account_identity,
     mask_phone,
     mask_url,
 )
+from app.features.casework.domain.reader_notes import mentions_claimed_receipt
 from app.features.casework.domain.records import (
     ActionItem,
     CaseEntityLink,
+    Evidence,
     ExtractedField,
     Transaction,
 )
@@ -26,7 +28,6 @@ from app.features.casework.domain.states import (
     FieldStatus,
     LinkSource,
 )
-from app.features.casework.domain.timeline import Totals
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,10 @@ def confirmed_fields(fields: Sequence[ExtractedField]) -> list[ExtractedField]:
 
 def confirmed_transactions(transactions: Sequence[Transaction]) -> list[Transaction]:
     return [transaction for transaction in transactions if transaction.is_confirmed]
+
+
+def has_claimed_receipt(evidence: Sequence[Evidence]) -> bool:
+    return mentions_claimed_receipt(note for item in evidence for note in item.reader_notes)
 
 
 def incident_facts(
@@ -105,18 +110,25 @@ async def sync_action_plan(
     runtime: Runtime,
     repos: Repositories,
     case_id: UUID,
-    totals: Totals,
     transactions: Sequence[Transaction],
-    links: Sequence[CaseEntityLink],
+    *,
+    claimed_receipt: bool,
+) -> list[ActionItem]:
+    drafts = runtime.planner.default_plan(
+        confirmed_transactions(transactions),
+        claimed_receipt=claimed_receipt,
+        now=runtime.now(),
+    )
+    return await sync_action_drafts(runtime, repos, case_id, drafts)
+
+
+async def sync_action_drafts(
+    runtime: Runtime,
+    repos: Repositories,
+    case_id: UUID,
+    drafts: Sequence[ActionDraft],
 ) -> list[ActionItem]:
     now = runtime.now()
-    drafts = build_action_plan(
-        loss_vnd=totals.loss_vnd,
-        outgoing_count=sum(
-            1 for item in confirmed_transactions(transactions) if item.direction is Direction.OUTGOING
-        ),
-        has_contact_entities=any(link.role is EntityRole.CONTACT for link in links),
-    )
     existing = await repos.action_items.list(case_id)
     wanted = {draft.rule_code for draft in drafts}
     known = {item.rule_code for item in existing}
@@ -136,12 +148,13 @@ async def sync_action_plan(
                 title=draft.title,
                 instructions=draft.instructions,
                 priority=draft.priority,
-                due_at=None,
+                due_at=draft.due_at,
                 status=ActionStatus.PENDING,
                 completed_at=None,
                 created_at=now,
                 updated_at=now,
                 version=1,
+                sources=draft.sources,
             )
             for draft in drafts
             if draft.rule_code not in known

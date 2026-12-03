@@ -1,8 +1,13 @@
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.features.safety.rules import ChecklistScenario, RiskLevel, ScamPattern
+from app.features.safety.rules import (
+    CheckedBy,
+    ChecklistScenario,
+    RiskLevel,
+    ScamPattern,
+)
 
 MAX_MESSAGE_LENGTH = 10_000
 
@@ -13,11 +18,20 @@ MessageContent = Annotated[
 ContextCode = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,49}$")]
 
 
+class SourceRefData(BaseModel):
+    org: str
+    label: str
+    title: str
+    url: str
+    published: str
+
+
 class ChecklistItem(BaseModel):
     code: str
     priority: int
     title: str
     instructions: str
+    sources: list[SourceRefData] = Field(default_factory=list)
 
 
 class ChecklistData(BaseModel):
@@ -38,6 +52,11 @@ class ScamCheckResult(BaseModel):
     recommended_actions: list[str]
     wrong_transfer_guidance: str | None
     disclaimer: str
+    advice: str = ""
+    categories: list[str] = Field(default_factory=list)
+    guidance: list[str] = Field(default_factory=list)
+    sources: list[SourceRefData] = Field(default_factory=list)
+    checked_by: CheckedBy
 
 
 __all__ = [
@@ -46,4 +65,5 @@ __all__ = [
     "ChecklistScenario",
     "ScamCheckRequest",
     "ScamCheckResult",
+    "SourceRefData",
 ]

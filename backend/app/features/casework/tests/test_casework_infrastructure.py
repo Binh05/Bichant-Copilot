@@ -19,7 +19,10 @@ from app.core.security import (
     verify_case_token,
 )
 from app.features.casework.application.composition import build_sql_runtime
+from app.features.casework.domain.action_plan import SourceRefValue
+from app.features.casework.domain.reader_notes import CLAIMED_RECEIPT, ReaderNote
 from app.features.casework.domain.records import (
+    ActionItem,
     Case,
     CaseEntityLink,
     Entity,
@@ -27,6 +30,7 @@ from app.features.casework.domain.records import (
     ExtractedField,
 )
 from app.features.casework.domain.states import (
+    ActionStatus,
     CaseStatus,
     EntityRole,
     EntityType,
@@ -36,9 +40,14 @@ from app.features.casework.domain.states import (
     ProcessingStatus,
     ReporterRole,
 )
+from app.features.casework.infrastructure.agent_plan import LibraryActionPlanner
+from app.features.casework.infrastructure.models.action_items import ActionItemModel
 from app.features.casework.infrastructure.models.entities import EntityModel
+from app.features.casework.infrastructure.models.evidence import EvidenceModel
 from app.features.casework.infrastructure.repositories.action_items import (
     SqlActionItemRepository,
+    source_payload,
+    to_action_item,
 )
 from app.features.casework.infrastructure.repositories.cases import SqlCaseRepository
 from app.features.casework.infrastructure.repositories.documents import (
@@ -49,6 +58,8 @@ from app.features.casework.infrastructure.repositories.entities import (
 )
 from app.features.casework.infrastructure.repositories.evidence import (
     SqlEvidenceRepository,
+    note_payload,
+    to_evidence,
 )
 from app.features.casework.infrastructure.repositories.fields import SqlFieldRepository
 from app.features.casework.infrastructure.repositories.follow_ups import (
@@ -355,10 +366,56 @@ def test_upload_ownership_is_checked_before_the_body_is_read(monkeypatch: pytest
     assert world.store.state.evidence == {}
 
 
+def test_sql_runtime_wires_the_library_planner() -> None:
+    runtime = build_sql_runtime(object())  # type: ignore[arg-type]
+    assert isinstance(runtime.planner, LibraryActionPlanner)
+
+
+def test_action_item_sources_round_trip_through_the_json_column() -> None:
+    reference = SourceRefValue("Công an TP Hà Nội (theo Báo Văn hóa)", "Công an TP Hà Nội", "Tiêu đề", "https://example.test/a", "30/11/2026")
+    item = ActionItem(
+        uuid4(), uuid4(), "call_bank_hotline:VCB", "Gọi tổng đài Vietcombank", "Gọi ngay", 89, NOW,
+        ActionStatus.PENDING, None, NOW, NOW, 1, (reference,),
+    )
+    session = RecordingSession()
+    asyncio.run(SqlActionItemRepository(session).add_many([item]))  # type: ignore[arg-type]
+    assert "sources" in session.statements[0]
+    model = ActionItemModel(
+        id=item.id, case_id=item.case_id, rule_code=item.rule_code, title=item.title, instructions=item.instructions,
+        priority=item.priority, due_at=item.due_at, status=item.status.value, completed_at=None,
+        created_at=NOW, updated_at=NOW, version=1, sources=[source_payload(reference)],
+    )
+    assert to_action_item(model) == item
+    model.sources = []
+    assert to_action_item(model).sources == ()
+
+
+def test_evidence_reader_notes_round_trip_through_the_json_column() -> None:
+    notes = (ReaderNote(CLAIMED_RECEIPT, 12_000_000), ReaderNote(CLAIMED_RECEIPT, None))
+    evidence = Evidence(
+        uuid4(), uuid4(), EvidenceType.IMAGE, "a.png", "image/png", 3, b"x" * 32, "evidence/" + "b" * 32 + ".png",
+        None, ProcessingStatus.PROCESSED, None, NOW, notes,
+    )
+    session = RecordingSession()
+    asyncio.run(SqlEvidenceRepository(session).add(evidence))  # type: ignore[arg-type]
+    assert "reader_notes" in session.statements[0]
+    model = EvidenceModel(
+        id=evidence.id, case_id=evidence.case_id, evidence_type="image", original_filename="a.png",
+        mime_type="image/png", size_bytes=3, sha256=evidence.sha256, storage_key=evidence.storage_key,
+        content_text=None, processing_status="processed", error_code=None, created_at=NOW,
+        reader_notes=[note_payload(note) for note in notes],
+    )
+    assert to_evidence(model) == evidence
+    assert [note_payload(note) for note in notes] == [
+        {"kind": "claimed_receipt", "amount_vnd": 12_000_000},
+        {"kind": "claimed_receipt", "amount_vnd": None},
+    ]
+
+
 def test_sql_runtime_wires_the_platform_adapters() -> None:
     runtime = build_sql_runtime(object())  # type: ignore[arg-type]
     assert isinstance(runtime.transaction, SqlTransactionScope)
     assert isinstance(runtime.tokens, HmacTokenIssuer)
-    assert hasattr(runtime.storage, "signed_access") and hasattr(runtime.vision, "read") and hasattr(runtime.pdf, "render")
+    assert hasattr(runtime.storage, "signed_access") and hasattr(runtime.vision, "read_case") and hasattr(runtime.pdf, "render")
     assert runtime.now().tzinfo is not None
 

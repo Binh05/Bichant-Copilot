@@ -1,0 +1,4 @@
+BEGIN;
+ALTER TABLE evidence DROP COLUMN IF EXISTS reader_notes;
+ALTER TABLE action_items DROP COLUMN IF EXISTS sources;
+COMMIT;

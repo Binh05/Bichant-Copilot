@@ -23,7 +23,7 @@ Nạn nhân tạo vụ việc
 - Backend: FastAPI modular monolith.
 - Database: PostgreSQL.
 - File: local storage hoặc S3-compatible storage.
-- AI: vision reader cách ly và một runtime agent điều phối nghiệp vụ.
+- AI: thư viện `agent/` (`giovang_agent`), backend gọi trong cùng tiến trình: bộ đọc ảnh cách ly, kiểm tra tin nhắn, một agent chọn việc theo lời kể. Tiền, hạn và trạng thái do code tính.
 - Development: một commander agent điều phối các worker chuyên trách.
 
 Runtime xử lý đồng bộ trong cùng process. Dự án không dùng Kafka, broker, queue, event bus, outbox, pub/sub, SSE hoặc WebSocket.

@@ -5,6 +5,7 @@ from app.features.safety.schemas import (
     ChecklistScenario,
     ScamCheckRequest,
     ScamCheckResult,
+    SourceRefData,
 )
 
 
@@ -12,8 +13,8 @@ def get_emergency_checklist(scenario: ChecklistScenario | None = None) -> Checkl
     return service.build_checklist(scenario)
 
 
-def check_scam_message(request: ScamCheckRequest) -> ScamCheckResult:
-    return service.check_message(request)
+async def check_scam_message(request: ScamCheckRequest) -> ScamCheckResult:
+    return await service.check_message(request)
 
 
 __all__ = [
@@ -22,6 +23,7 @@ __all__ = [
     "ChecklistScenario",
     "ScamCheckRequest",
     "ScamCheckResult",
+    "SourceRefData",
     "check_scam_message",
     "get_emergency_checklist",
 ]

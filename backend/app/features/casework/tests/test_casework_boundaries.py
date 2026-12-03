@@ -31,6 +31,7 @@ CONTRACT_ROUTES = {
     ("PATCH", "/cases/{case_id}/transactions/{transaction_id}"),
     ("GET", "/cases/{case_id}/action-items"),
     ("PATCH", "/cases/{case_id}/action-items/{item_id}"),
+    ("PUT", "/cases/{case_id}/narrative"),
     ("POST", "/cases/{case_id}/documents"),
     ("GET", "/cases/{case_id}/documents"),
     ("GET", "/cases/{case_id}/documents/{document_id}/content"),

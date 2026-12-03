@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, UploadFile
 
 from app.core.rate_limit import limit_public
 from app.core.responses import ApiResponse, success_response
@@ -34,4 +34,16 @@ async def check_scam_message(
     request: Request,
     payload: ScamCheckRequest,
 ) -> ApiResponse[ScamCheckResult]:
-    return success_response(request, service.check_message(payload))
+    return success_response(request, await service.check_message(payload))
+
+
+@router.post(
+    "/scam-checks/image",
+    response_model=ApiResponse[ScamCheckResult],
+    dependencies=[Depends(limit_public("safety:scam-check-image"))],
+)
+async def check_scam_image(
+    request: Request,
+    file: UploadFile,
+) -> ApiResponse[ScamCheckResult]:
+    return success_response(request, await service.check_image(file))

@@ -44,6 +44,7 @@ Handoff F-10 của worktree hiện tại nằm trong [AI integration](../ai-inte
 
 - `GET /emergency-checklist`
 - `POST /scam-checks/message`
+- `POST /scam-checks/image`
 
 ### `casework`
 
@@ -58,6 +59,7 @@ Handoff F-10 của worktree hiện tại nằm trong [AI integration](../ai-inte
 - `/cases/{case_id}/timeline`
 - `/cases/{case_id}/transactions/*`
 - `/cases/{case_id}/action-items/*`
+- `PUT /cases/{case_id}/narrative`
 - `/cases/{case_id}/documents/*`
 
 ### `investigation`

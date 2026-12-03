@@ -21,6 +21,7 @@ from app.core.idempotency import (
 from app.core.security import CASE_TOKEN_PREFIX
 from app.features.casework.application.ports import Repositories
 from app.features.casework.application.runtime import Runtime
+from app.features.casework.domain.reader_notes import ReaderNote
 from app.features.casework.domain.records import (
     ActionItem,
     Case,
@@ -36,7 +37,14 @@ from app.features.casework.domain.records import (
 )
 from app.features.casework.domain.states import CaseStatus, EntityType, ProcessingStatus
 from app.features.casework.domain.support import SupportCriteria, SupportLink
-from app.platform.llm.schemas import VisionExtraction
+from app.features.casework.infrastructure.agent_documents import LibraryDocumentWriter
+from app.features.casework.infrastructure.agent_plan import LibraryActionPlanner
+from app.platform.llm.schemas import (
+    VisionCaseReading,
+    VisionExtraction,
+    VisionImage,
+    VisionNote,
+)
 from app.platform.pdf.renderer import PdfDocument
 from app.platform.storage.base import (
     MAX_SIGNED_TTL_SECONDS,
@@ -156,6 +164,11 @@ class MemoryEvidence:
         item = self.store.state.evidence.get(evidence_id)
         if item is not None:
             self.store.state.evidence[evidence_id] = replace(item, processing_status=status, error_code=error_code)
+
+    async def set_reader_notes(self, evidence_id: UUID, notes: Sequence[ReaderNote]) -> None:
+        item = self.store.state.evidence.get(evidence_id)
+        if item is not None:
+            self.store.state.evidence[evidence_id] = replace(item, reader_notes=tuple(notes))
 
     async def delete(self, evidence_id: UUID) -> None:
         state = self.store.state
@@ -493,16 +506,41 @@ class MemoryStorage:
         )
 
 
+@dataclass(frozen=True)
+class VisionCall:
+    case_id: str
+    images: tuple[tuple[str, int, str], ...]
+    new_ids: frozenset[str]
+
+    @property
+    def mime_types(self) -> list[str]:
+        return [mime_type for _, _, mime_type in self.images]
+
+
 class FakeVision:
     def __init__(self, output: VisionExtraction | AppException | None = None) -> None:
         self.output = output
-        self.calls: list[tuple[int, str]] = []
+        self.scripts: dict[bytes, VisionExtraction] = {}
+        self.unreadable: set[bytes] = set()
+        self.claimed_receipts: dict[bytes, int | None] = {}
+        self.calls: list[VisionCall] = []
         self.store: MemoryStore | None = None
         self.open_transactions_during_read: list[int] = []
         self.during_read: Callable[[], Awaitable[None]] | None = None
 
-    async def read(self, image: bytes, mime_type: str) -> VisionExtraction:
-        self.calls.append((len(image), mime_type))
+    async def read_case(
+        self,
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
+    ) -> VisionCaseReading:
+        self.calls.append(
+            VisionCall(
+                case_id=case_id,
+                images=tuple((image.evidence_id, len(image.data), image.mime_type) for image in images),
+                new_ids=frozenset(new_ids),
+            )
+        )
         if self.store is not None:
             self.open_transactions_during_read.append(self.store.open_transactions)
         if self.during_read is not None:
@@ -512,7 +550,24 @@ class FakeVision:
             raise AppException(ErrorCode.MODEL_UNAVAILABLE)
         if isinstance(self.output, AppException):
             raise self.output
-        return self.output
+        fresh = [image for image in images if image.evidence_id in new_ids]
+        return VisionCaseReading(
+            items={
+                image.evidence_id: self.scripts.get(image.data, self.output)
+                for image in fresh
+                if image.data not in self.unreadable
+            },
+            notes=[
+                VisionNote(
+                    evidence_id=image.evidence_id,
+                    kind="claimed_receipt",
+                    amount_vnd=self.claimed_receipts[image.data],
+                )
+                for image in images
+                if image.data in self.claimed_receipts
+            ],
+            unreadable=[image.evidence_id for image in fresh if image.data in self.unreadable],
+        )
 
 
 class FakePdf:
@@ -561,6 +616,8 @@ def build_world(vision_output: VisionExtraction | AppException | None = None) ->
         pdf=pdf,
         tokens=FakeTokens(),
         fingerprint=fake_fingerprint,
+        planner=LibraryActionPlanner(),
+        writer=LibraryDocumentWriter(),
         now=clock,
     )
     return World(store=store, storage=storage, vision=vision, pdf=pdf, clock=clock, runtime=runtime)

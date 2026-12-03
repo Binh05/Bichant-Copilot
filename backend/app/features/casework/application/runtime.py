@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from app.features.casework.application.ports import (
+    ActionPlanner,
+    DocumentWriter,
     TokenIssuer,
     TransactionScope,
     VisionPort,
@@ -31,6 +33,8 @@ class Runtime:
     pdf: PdfRenderer
     tokens: TokenIssuer
     fingerprint: Callable[[str], bytes]
+    planner: ActionPlanner
+    writer: DocumentWriter
     now: Callable[[], datetime] = utc_now
     new_id: Callable[[], UUID] = uuid4
     new_nonce: Callable[[], bytes] = field(default=new_nonce)

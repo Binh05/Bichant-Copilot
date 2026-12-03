@@ -151,7 +151,8 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Màn hình/flow | Endpoint | Auth | Request tối thiểu | `data` thành công |
 |---|---|---:|---|---|
 | Checklist khẩn cấp | `GET /emergency-checklist?scenario=scam_transfer` | P | `scenario` tùy chọn: `scam_transfer` hoặc `wrong_transfer` | `{items: ChecklistItem[]}` |
-| Kiểm tra tin nhắn | `POST /scam-checks/message` | P | `{content, context?}`; `content` 1..10.000 ký tự | risk level, pattern, lý do, hành động, disclaimer |
+| Kiểm tra tin nhắn | `POST /scam-checks/message` | P | `{content, context?}`; `content` 1..10.000 ký tự | risk level, pattern, lý do, hành động, disclaimer, `advice`, `categories`, `guidance`, `sources`, `checked_by` |
+| Kiểm tra ảnh chụp tin nhắn | `POST /scam-checks/image` | P | multipart, một field `file` (PNG/JPEG, tối đa 5 MiB) | cùng khuôn với kiểm tra tin nhắn |
 | Tạo case | `POST /cases` | P | `Idempotency-Key` và `{reporter_role, helper_info?, consent}` | `{case, access_token}`; `201` |
 | Tổng quan case | `GET /cases/{case_id}` | C | Không body | status, progress, `urgent_score`, expiry, allowed actions |
 | Xóa case | `DELETE /cases/{case_id}` | C | Không body | `{deleted: true}` |
@@ -166,13 +167,13 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Xem nguồn | `GET /cases/{case_id}/evidence/{evidence_id}/content` | C | Không body | text trực tiếp hoặc metadata signed URL |
 | Xóa chứng cứ | `DELETE /cases/{case_id}/evidence/{evidence_id}` | C | Không body | `{deleted: true}` |
 | Thử lại chứng cứ lỗi | `POST /cases/{case_id}/evidence/{evidence_id}/retry` | C | Không body | `Evidence` sau khi xử lý xong |
-| Chạy xử lý | `POST /cases/{case_id}/processing` | C | `Idempotency-Key`, không body | summary xử lý cuối cùng; `200` |
+| Chạy xử lý | `POST /cases/{case_id}/processing` | C | `Idempotency-Key`, không body | summary xử lý cuối cùng, gồm `failed_evidence_count`; `200`. Mất 15-60 giây, tối đa 120 giây |
 
 ### 7.3 Review, xác nhận và kết quả
 
 | Màn hình/flow | Endpoint | Auth | Request tối thiểu | `data` thành công |
 |---|---|---:|---|---|
-| Review | `GET /cases/{case_id}/review` | C | Không body | fields, transactions, conflicts, required keys, source images |
+| Review | `GET /cases/{case_id}/review` | C | Không body | fields, transactions, conflicts, required keys, source images, `notes` (cảnh báo bill giả) |
 | Xác nhận/từ chối field | `PATCH /cases/{case_id}/fields/{field_id}` | C | `If-Match`; `{action, confirmed_value?}` | field và version mới |
 | Câu hỏi bổ sung | `GET /cases/{case_id}/follow-up-questions` | C | Không body | `{items: Question[]}` |
 | Trả lời câu hỏi | `PUT /cases/{case_id}/follow-up-questions/{question_id}/answer` | C | `{answer: {value}}` | question đã cập nhật |
@@ -180,8 +181,9 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Chốt hồ sơ | `POST /cases/{case_id}/confirm` | C | Không body | case `ready`, totals, số action item |
 | Timeline | `GET /cases/{case_id}/timeline` | C | Không body | transactions và totals VND |
 | Sửa/xác nhận giao dịch | `PATCH /cases/{case_id}/transactions/{transaction_id}` | C | `If-Match`; các field thay đổi | transaction và totals mới |
-| Kế hoạch hành động | `GET /cases/{case_id}/action-items` | C | Không body | `{items: ActionItem[]}` |
+| Kế hoạch hành động | `GET /cases/{case_id}/action-items` | C | Không body | `{items: ActionItem[]}`, mỗi việc có `sources` và `due_at` |
 | Hoàn tất/bỏ qua hành động | `PATCH /cases/{case_id}/action-items/{item_id}` | C | `If-Match`; `{status: "done" | "skipped"}` | action item mới |
+| Kể thêm để AI gợi ý việc | `PUT /cases/{case_id}/narrative` | C | `{content}` 1..5.000 ký tự | `{items: ActionItem[], activity: string[], planned_by}`. Mất 10-40 giây, tối đa 90 giây |
 | Tạo tài liệu | `POST /cases/{case_id}/documents` | C | `Idempotency-Key`; `{document_types}` | `{items: Document[]}`; `201` |
 | Danh sách tài liệu | `GET /cases/{case_id}/documents` | C | Không body | `{items: Document[]}` |
 | Mở PDF | `GET /cases/{case_id}/documents/{document_id}/content` | C | Không body | signed URL, expiry, MIME, disclaimer |
@@ -345,14 +347,18 @@ Không gửi body. Request chờ đọc toàn bộ evidence pending và chỉ tr
     "status": "needs_review",
     "processed_evidence_count": 2,
     "field_count": 8,
-    "pending_question_count": 1
+    "pending_question_count": 1,
+    "failed_evidence_count": 0
   },
   "error": null,
   "meta": {"request_id": "req_..."}
 }
 ```
 
-Backend không có event, queue, SSE, WebSocket hoặc progress polling. Frontend hiển thị loading cho chính request này. Sau `200`, gọi `GET /review` và `GET /follow-up-questions`. Khi timeout mạng, retry cùng `Idempotency-Key`.
+Backend không có event, queue, SSE, WebSocket hoặc progress polling. Frontend hiển thị loading cho chính request này; AI đọc mọi ảnh trong một lần gọi nên request thường mất 15-60 giây, tối đa 120 giây. Đặt timeout phía client trên 130 giây. Sau `200`, gọi `GET /review` và `GET /follow-up-questions`. Khi timeout mạng, retry cùng `Idempotency-Key`.
+
+- `failed_evidence_count > 0`: một số ảnh hỏng hoặc không đọc được, có `processing_status = "failed"` trong `GET /evidence`. Nhắc người dùng chụp lại; các ảnh khác vẫn được đọc.
+- `503 MODEL_UNAVAILABLE`: AI tạm thời không dùng được, không có gì được ghi. Cho người dùng thử lại sau với `Idempotency-Key` mới.
 
 ### 8.4 Review
 
@@ -392,10 +398,17 @@ type ReviewData = {
     expires_at: string;
     expires_in_seconds: number;
   }>;
+  notes: Array<{
+    evidence_id: string;
+    kind: "claimed_receipt";
+    message: string;
+  }>;
 };
 ```
 
 `raw_value` và `confidence` là gợi ý chưa tin cậy. UI phải yêu cầu người dùng xác nhận hoặc sửa.
+
+`notes` là cảnh báo do code viết, ví dụ "Ảnh biên lai 12.000.000 đ trong tin nhắn có thể là bill giả, chưa tính vào thiệt hại." Hiện khung vàng phía trên danh sách giao dịch, kèm ảnh `source_images` cùng `evidence_id`. Khoản trong bill giả không thành giao dịch.
 
 Xác nhận giữ nguyên giá trị trích xuất:
 
@@ -488,6 +501,56 @@ type ConfirmData = {
 ```
 
 Nếu còn field/question/conflict, response là `422 CASE_NOT_CONFIRMABLE`; dùng `error.details` để đưa người dùng về đúng mục.
+
+### 8.5a Việc cần làm, lời kể và kiểm tra tin nhắn
+
+```ts
+type SourceRef = {
+  org: string;
+  label: string;
+  title: string;
+  url: string;
+  published: string;
+};
+
+type ActionItem = {
+  id: string;
+  rule_code: string;
+  title: string;
+  instructions: string;
+  priority: number;
+  due_at: string | null;
+  status: "pending" | "done" | "skipped";
+  completed_at: string | null;
+  version: number;
+  sources: SourceRef[];
+};
+
+type NarrativeResult = {
+  items: ActionItem[];
+  activity: string[];
+  planned_by: "ai" | "rules" | null;
+};
+
+type ScamCheckResult = {
+  risk_level: "low" | "medium" | "high";
+  matched_patterns: string[];
+  reasons: string[];
+  recommended_actions: string[];
+  wrong_transfer_guidance: string | null;
+  disclaimer: string;
+  advice: string;
+  categories: string[];
+  guidance: string[];
+  sources: SourceRef[];
+  checked_by: "ai" | "rules";
+};
+```
+
+- **Việc cần làm:** nhóm theo `priority`: từ 80 "Làm ngay", 50-79 "Trong hôm nay", dưới 50 "Khi có thời gian". Đếm ngược trên đầu nhóm "Làm ngay" từ `due_at` sớm nhất. Dưới mỗi việc hiện "Nguồn: <label>" có link `url`. `GET /emergency-checklist` cũng trả `sources` cho từng việc.
+- **Lời kể:** sau khi case `ready`, gửi `PUT /cases/{case_id}/narrative` với `{"content": "..."}` rồi thay danh sách việc bằng `items`. Hiện `activity` thu gọn dưới tiêu đề "AI đã làm gì". `planned_by = "rules"` nghĩa là AI chưa trả lời được và kế hoạch chỉ có các việc bắt buộc; cho người dùng gửi lại sau. Đặt timeout phía client trên 100 giây.
+- **Kiểm tra tin nhắn:** hiện `advice`, `reasons`, `guidance` (4 bước khi là tin "chuyển nhầm") và `sources`. `checked_by = "rules"` nghĩa là không gọi được AI, kết quả chỉ dựa trên vài mẫu lừa đảo phổ biến; hiện câu "Chưa kiểm tra được bằng AI" và luôn hiện `disclaimer`. Ảnh chụp tin nhắn gửi `POST /scam-checks/image` (multipart, field `file`). Đặt timeout phía client trên 50 giây.
+- Mọi chữ trong `advice`, `activity`, `notes`, `title`, `instructions` hiển thị dạng văn bản thường, không render HTML.
 
 ### 8.6 Tài liệu và signed URL
 

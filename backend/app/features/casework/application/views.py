@@ -78,6 +78,7 @@ class ProcessingResult:
     processed_evidence_count: int
     field_count: int
     pending_question_count: int
+    failed_evidence_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,12 +124,20 @@ class SourceImageView:
 
 
 @dataclass(frozen=True, slots=True)
+class ReaderNoteView:
+    evidence_id: UUID
+    kind: str
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
 class ReviewView:
     fields: tuple[FieldView, ...]
     transactions: tuple[TransactionView, ...]
     conflicts: tuple[ConflictView, ...]
     required_field_keys: tuple[str, ...]
     source_images: tuple[SourceImageView, ...] = ()
+    notes: tuple[ReaderNoteView, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,6 +179,15 @@ class ConfirmResult:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceRefView:
+    org: str
+    label: str
+    title: str
+    url: str
+    published: str
+
+
+@dataclass(frozen=True, slots=True)
 class ActionItemView:
     id: UUID
     rule_code: str
@@ -180,6 +198,14 @@ class ActionItemView:
     status: str
     completed_at: datetime | None
     version: int
+    sources: tuple[SourceRefView, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class NarrativeResult:
+    items: tuple[ActionItemView, ...]
+    activity: tuple[str, ...]
+    planned_by: str | None
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,9 +7,11 @@ from app.features.casework.application.views import (
     EvidenceView,
     FieldView,
     QuestionView,
+    SourceRefView,
     TotalsView,
     TransactionView,
 )
+from app.features.casework.domain.action_plan import SourceRefValue
 from app.features.casework.domain.records import (
     ActionItem,
     Entity,
@@ -95,6 +97,16 @@ def question_view(question: FollowUpQuestion) -> QuestionView:
     )
 
 
+def source_ref_view(source: SourceRefValue) -> SourceRefView:
+    return SourceRefView(
+        org=source.org,
+        label=source.label,
+        title=source.title,
+        url=source.url,
+        published=source.published,
+    )
+
+
 def action_item_view(item: ActionItem) -> ActionItemView:
     return ActionItemView(
         id=item.id,
@@ -106,4 +118,5 @@ def action_item_view(item: ActionItem) -> ActionItemView:
         status=item.status.value,
         completed_at=item.completed_at,
         version=item.version,
+        sources=tuple(source_ref_view(source) for source in item.sources),
     )

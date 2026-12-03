@@ -82,3 +82,22 @@ def test_init_db_script_applies_the_schema_file_and_uses_configured_credentials(
     assert "settings.database_password" in source
     assert SCHEMA_PATH.is_file()
     assert (PROJECT_ROOT / "alembic" / "upgrades" / "002_idempotency_and_versioning.sql").is_file()
+
+
+def test_agent_integration_migration_adds_and_removes_exactly_the_two_json_columns() -> None:
+    upgrades = PROJECT_ROOT / "alembic" / "upgrades"
+    upgrade = " ".join((upgrades / "003_agent_integration.sql").read_text(encoding="utf-8").split())
+    downgrade = " ".join((upgrades / "003_agent_integration.down.sql").read_text(encoding="utf-8").split())
+    for script in (upgrade, downgrade):
+        assert script.startswith("BEGIN;") and script.endswith("COMMIT;")
+    assert re.findall(r"ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+) JSONB NOT NULL DEFAULT '\[\]'::jsonb;", upgrade) == [
+        ("action_items", "sources"),
+        ("evidence", "reader_notes"),
+    ]
+    assert re.findall(r"ALTER TABLE (\w+) DROP COLUMN IF EXISTS (\w+);", downgrade) == [
+        ("evidence", "reader_notes"),
+        ("action_items", "sources"),
+    ]
+    schema = parse_schema()
+    assert schema["action_items"]["sources"] is False
+    assert schema["evidence"]["reader_notes"] is False

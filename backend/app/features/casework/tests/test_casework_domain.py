@@ -1,15 +1,17 @@
 import random
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 import pytest
 
-from app.features.casework.domain.action_plan import build_action_plan
 from app.features.casework.domain.case_policy import (
     status_after_change,
     status_after_edit,
     validate_helper_info,
 )
+from app.features.casework.domain.duplicates import DUPLICATE_WINDOW, same_transaction
 from app.features.casework.domain.errors import InvalidImage, InvalidValue
 from app.features.casework.domain.etag import etag_matches, format_etag
 from app.features.casework.domain.field_schemas import (
@@ -328,12 +330,50 @@ def test_text_candidates_are_structured_and_bounded() -> None:
     assert extract_text_candidates("khong co gi") == []
 
 
-def test_action_plan_is_rule_based() -> None:
-    quiet = {item.rule_code for item in build_action_plan(loss_vnd=0, outgoing_count=0, has_contact_entities=False)}
-    full = {item.rule_code for item in build_action_plan(loss_vnd=10, outgoing_count=2, has_contact_entities=True)}
-    assert quiet == {"STOP_FURTHER_PAYMENT", "PRESERVE_EVIDENCE"}
-    assert full > quiet
-    assert {"CONTACT_PROVIDER_TRACE", "REPORT_TO_AUTHORITIES", "BLOCK_SCAM_CONTACTS"} <= full
+RECEIPT_EVIDENCE = uuid4()
+STATEMENT_EVIDENCE = uuid4()
+RECEIPT_AT = NOW + timedelta(minutes=48)
+
+
+def receipt_row(**changes: Any) -> Transaction:
+    base = make_transaction(Direction.OUTGOING, 5_000_000, minute=48)
+    return replace(base, **{"evidence_id": RECEIPT_EVIDENCE, "transaction_code": "FT0004", **changes})
+
+
+def statement_line(**changes: Any) -> Transaction:
+    base = make_transaction(Direction.OUTGOING, 5_000_000, minute=49)
+    return replace(base, **{"evidence_id": STATEMENT_EVIDENCE, **changes})
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({}, True),
+        ({"transaction_code": "FT0004"}, True),
+        ({"transaction_code": ""}, True),
+        ({"transaction_code": "FT9999"}, False),
+        ({"direction": Direction.INCOMING}, False),
+        ({"amount_vnd": 5_000_001}, False),
+        ({"occurred_at": RECEIPT_AT + DUPLICATE_WINDOW}, True),
+        ({"occurred_at": RECEIPT_AT - DUPLICATE_WINDOW}, True),
+        ({"occurred_at": RECEIPT_AT + DUPLICATE_WINDOW + timedelta(seconds=1)}, False),
+        ({"occurred_at": RECEIPT_AT + timedelta(minutes=3)}, False),
+        ({"evidence_id": RECEIPT_EVIDENCE}, False),
+        ({"evidence_id": None}, True),
+    ],
+)
+def test_same_transaction_matches_one_transfer_seen_on_two_pieces_of_evidence(
+    changes: dict[str, Any],
+    expected: bool,
+) -> None:
+    receipt = receipt_row()
+    candidate = statement_line(**changes)
+    assert same_transaction(receipt, candidate) is expected
+    assert same_transaction(candidate, receipt) is expected
+
+
+def test_same_transaction_treats_rows_without_evidence_as_separate_sources() -> None:
+    assert same_transaction(receipt_row(evidence_id=None), statement_line(evidence_id=None)) is True
 
 
 def test_snapshot_digest_is_stable_and_changes_with_confirmed_data() -> None:

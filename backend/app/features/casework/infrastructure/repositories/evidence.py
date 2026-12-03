@@ -1,13 +1,24 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.features.casework.domain.reader_notes import ReaderNote
 from app.features.casework.domain.records import Evidence
 from app.features.casework.domain.states import EvidenceType, ProcessingStatus
 from app.features.casework.infrastructure.models.evidence import EvidenceModel
+
+
+def note_payload(note: ReaderNote) -> dict[str, Any]:
+    return {"kind": note.kind, "amount_vnd": note.amount_vnd}
+
+
+def note_value(payload: dict[str, Any]) -> ReaderNote:
+    return ReaderNote(kind=str(payload["kind"]), amount_vnd=payload.get("amount_vnd"))
 
 
 def to_evidence(model: EvidenceModel) -> Evidence:
@@ -24,6 +35,7 @@ def to_evidence(model: EvidenceModel) -> Evidence:
         processing_status=ProcessingStatus(model.processing_status),
         error_code=model.error_code,
         created_at=model.created_at,
+        reader_notes=tuple(note_value(payload) for payload in model.reader_notes),
     )
 
 
@@ -46,6 +58,7 @@ class SqlEvidenceRepository:
                 processing_status=evidence.processing_status.value,
                 error_code=evidence.error_code,
                 created_at=evidence.created_at,
+                reader_notes=[note_payload(note) for note in evidence.reader_notes],
             )
         )
 
@@ -77,6 +90,14 @@ class SqlEvidenceRepository:
             update(EvidenceModel)
             .where(EvidenceModel.id == evidence_id)
             .values(processing_status=status.value, error_code=error_code)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def set_reader_notes(self, evidence_id: UUID, notes: Sequence[ReaderNote]) -> None:
+        await self._session.execute(
+            update(EvidenceModel)
+            .where(EvidenceModel.id == evidence_id)
+            .values(reader_notes=[note_payload(note) for note in notes])
             .execution_options(synchronize_session=False)
         )
 

@@ -12,6 +12,7 @@ from app.main import (
     API_PREFIX,
     DEFAULT_BODY_LIMIT_BYTES,
     IMAGE_UPLOAD_BODY_LIMIT_BYTES,
+    SCAM_CHECK_IMAGE_BODY_LIMIT_BYTES,
     TEXT_EVIDENCE_BODY_LIMIT_BYTES,
     create_app,
     install_edge_middleware,
@@ -21,6 +22,7 @@ ALLOWED_ORIGIN = "https://app.example.test"
 CASE_ID = "0b7f4b5c-5d89-4d26-87bb-7df33c0633df"
 TEXT_PATH = f"{API_PREFIX}/cases/{CASE_ID}/evidence/text"
 IMAGE_PATH = f"{API_PREFIX}/cases/{CASE_ID}/evidence/images"
+SCAM_IMAGE_PATH = f"{API_PREFIX}/scam-checks/image"
 JSON_PATH = f"{API_PREFIX}/cases"
 MEBIBYTE = 1024 * 1024
 
@@ -361,6 +363,7 @@ def test_production_app_has_no_http_base_middleware_left() -> None:
     ("path", "size"),
     [
         (f"{API_PREFIX}/scam-checks/message", DEFAULT_BODY_LIMIT_BYTES + 1),
+        (SCAM_IMAGE_PATH, SCAM_CHECK_IMAGE_BODY_LIMIT_BYTES + 1),
         (TEXT_PATH, TEXT_EVIDENCE_BODY_LIMIT_BYTES + 1),
         (f"{API_PREFIX}/appeals", DEFAULT_BODY_LIMIT_BYTES + 1),
     ],
@@ -394,3 +397,33 @@ def test_production_image_route_authenticates_before_consuming_the_stream() -> N
     assert result.status == 401
     assert result.body["error"]["code"] == "AUTHENTICATION_REQUIRED"
     assert result.chunks_requested == 0
+
+
+def test_production_scam_image_route_rejects_declared_oversize_before_reading() -> None:
+    declared = str(SCAM_CHECK_IMAGE_BODY_LIMIT_BYTES + 1).encode()
+
+    result = run_asgi(create_app(), SCAM_IMAGE_PATH, [b"x"], headers=[(b"content-length", declared)])
+
+    assert result.status == 413
+    assert_shared_413(result.headers, result.body)
+    assert result.chunks_requested == 0
+
+
+def test_production_scam_image_route_lets_uploads_over_the_default_limit_reach_the_check() -> None:
+    production = TestClient(create_app(), raise_server_exceptions=False)
+    payload = b"not an image" + b"\x00" * DEFAULT_BODY_LIMIT_BYTES
+
+    response = production.post(SCAM_IMAGE_PATH, files={"file": ("shot.png", payload, "image/png")})
+
+    assert response.status_code == 415
+    assert response.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+
+
+def test_production_scam_image_route_caps_the_file_itself_at_five_mebibytes() -> None:
+    production = TestClient(create_app(), raise_server_exceptions=False)
+    payload = b"\x89PNG\r\n\x1a\n" + b"\x00" * (5 * MEBIBYTE)
+
+    response = production.post(SCAM_IMAGE_PATH, files={"file": ("shot.png", payload, "image/png")})
+
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "FILE_TOO_LARGE"

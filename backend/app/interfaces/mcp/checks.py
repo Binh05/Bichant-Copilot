@@ -80,4 +80,10 @@ async def run_message_check(content: str) -> ScamCheckResult:
         request = ScamCheckRequest(content=content)
     except ValidationError as exc:
         raise AppException(ErrorCode.VALIDATION_ERROR) from exc
-    return check_scam_message(request)
+    try:
+        return await asyncio.wait_for(
+            check_scam_message(request),
+            timeout=get_settings().mcp_message_check_timeout_seconds,
+        )
+    except TimeoutError as exc:
+        raise AppException(ErrorCode.SERVICE_UNAVAILABLE) from exc

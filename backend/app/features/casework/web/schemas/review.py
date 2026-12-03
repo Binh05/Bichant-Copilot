@@ -64,12 +64,19 @@ class SourceImageSchema(ResponseSchema):
     expires_in_seconds: int
 
 
+class ReaderNoteSchema(ResponseSchema):
+    evidence_id: UUID
+    kind: str
+    message: str
+
+
 class ReviewSchema(ResponseSchema):
     fields: list[FieldSchema]
     transactions: list[TransactionSchema]
     conflicts: list[ConflictSchema]
     required_field_keys: list[str]
     source_images: list[SourceImageSchema]
+    notes: list[ReaderNoteSchema]
 
 
 class QuestionSchema(ResponseSchema):

@@ -132,9 +132,12 @@ Mọi endpoint `/cases/{case_id}/...` yêu cầu case token, trừ `POST /cases`
 
 #### `GET /emergency-checklist`
 
-Không gọi AI hoặc database. Mục tiêu phản hồi p95 dưới 100 ms tại backend.
+Không gọi AI hoặc database. Mục tiêu phản hồi p95 dưới 100 ms tại backend. Câu chữ và nguồn lấy từ tập kiến thức của thư viện `giovang_agent` (Ngân hàng Nhà nước, công an, ngân hàng).
 
 Query tùy chọn: `scenario=scam_transfer|wrong_transfer`.
+
+- Không có `scenario` hoặc `scam_transfer`: 4 việc bắt buộc `stop_transfers`, `call_bank_hotline`, `keep_evidence`, `report_police`.
+- `wrong_transfer`: 4 bước `WRONG_TRANSFER_1` đến `WRONG_TRANSFER_4` cho người nhận tiền "chuyển nhầm", nguồn Công an TP Hà Nội và Cục Cảnh sát hình sự.
 
 Response `200`:
 
@@ -144,22 +147,19 @@ Response `200`:
   "data": {
     "items": [
       {
-        "code": "STOP_FURTHER_PAYMENT",
+        "code": "stop_transfers",
         "priority": 100,
-        "title": "Không chuyển thêm tiền",
-        "instructions": "Không trả phí rút tiền, xác minh hoặc thu hồi."
-      },
-      {
-        "code": "CONTACT_PROVIDER_NOW",
-        "priority": 90,
-        "title": "Liên hệ ngân hàng hoặc ví ngay",
-        "instructions": "Yêu cầu tiếp nhận tra soát giao dịch."
-      },
-      {
-        "code": "PRESERVE_EVIDENCE",
-        "priority": 80,
-        "title": "Giữ nguyên chứng cứ",
-        "instructions": "Không xóa tin nhắn, ảnh hoặc mã giao dịch."
+        "title": "Không chuyển thêm bất kỳ khoản nào",
+        "instructions": "Dù đã chuyển bao nhiêu, thấy dấu hiệu lừa đảo thì dừng lại ngay. ...",
+        "sources": [
+          {
+            "org": "Công an TP.HCM (theo Tuổi Trẻ)",
+            "label": "Công an TP.HCM",
+            "title": "Khi nghi ngờ bị lừa đảo, trong 30 phút đầu người dân cần làm gì?",
+            "url": "https://tuoitre.vn/...",
+            "published": "09/10/2026"
+          }
+        ]
       }
     ]
   },
@@ -169,6 +169,8 @@ Response `200`:
   }
 }
 ```
+
+Mỗi việc có ít nhất một `sources`. `label` là tên ngắn để hiện, `org` là tên đầy đủ kèm báo đăng, `published` dạng `dd/mm/yyyy` hoặc rỗng.
 
 ### 2. Tạo và đọc case
 
@@ -325,6 +327,8 @@ Chỉ cho evidence `failed`. Request xử lý lại evidence trong cùng request
 
 Yêu cầu có ít nhất một evidence. Backend đọc evidence, validate output, tạo dữ liệu review và trả kết quả hoàn chỉnh trong cùng request. Không tạo background job, event hoặc endpoint polling.
 
+Mọi ảnh `pending` được đọc trong một lần gọi model. Ảnh đã `processed` của vụ được gửi kèm làm bối cảnh (tối đa 10 ảnh cả vụ) để model nhận ra một giao dịch xuất hiện trên nhiều ảnh, khoản "lãi mồi" và biên lai giả; giao dịch chỉ nằm trên ảnh cũ không được tạo lại. Text evidence vẫn chỉ lấy số điện thoại và link bằng code. Request thường mất 15-60 giây, tối đa `VISION_TIMEOUT_SECONDS` (mặc định 120).
+
 Response `200`:
 
 ```json
@@ -335,7 +339,8 @@ Response `200`:
     "status": "needs_review",
     "processed_evidence_count": 6,
     "field_count": 12,
-    "pending_question_count": 1
+    "pending_question_count": 1,
+    "failed_evidence_count": 0
   },
   "error": null,
   "meta": {
@@ -344,13 +349,31 @@ Response `200`:
 }
 ```
 
-Gọi lặp chỉ xử lý evidence còn `pending` hoặc `failed` được yêu cầu retry. Service khóa case trong transaction để không có hai request xử lý cùng case đồng thời.
+| Kết quả | Ý nghĩa |
+|---|---|
+| `200`, `failed_evidence_count > 0` | Model đọc được lô nhưng một số ảnh hỏng hoặc không đọc được. Các ảnh đó chuyển `failed` với `error_code = UNSUPPORTED_MEDIA_TYPE`; các ảnh khác vẫn được ghi. |
+| `503 MODEL_UNAVAILABLE` | Thiếu khóa, hết ngân sách ngày hoặc 40 lần gọi mỗi vụ, lỗi mạng, model quá tải hoặc quá thời gian. Không ghi gì, evidence vẫn `pending`, gọi lại với `Idempotency-Key` mới. |
+| `422 FIELD_VALUE_INVALID` | Output model sai khuôn. Mọi ảnh của lô chuyển `failed`, dùng `/retry` cho từng ảnh. |
+
+Gọi lặp chỉ xử lý evidence còn `pending` hoặc `failed` được yêu cầu retry. Lời gọi model nằm ngoài transaction; trước khi ghi, service khóa case và kiểm tra evidence không đổi trong lúc chờ model, đổi thì trả `409 INVALID_CASE_STATE` và không ghi gì.
 
 ### 5. Review và follow-up
 
 #### `GET /cases/{case_id}/review`
 
-Trả `fields`, `transactions`, `conflicts`, `required_field_keys` và URL ảnh nguồn. `raw_value` ở đây là JSON trích xuất có cấu trúc, không phải OCR toàn ảnh.
+Trả `fields`, `transactions`, `conflicts`, `required_field_keys`, URL ảnh nguồn (`source_images`) và ghi chú của bộ đọc (`notes`). `raw_value` ở đây là JSON trích xuất có cấu trúc, không phải OCR toàn ảnh.
+
+`notes` là cảnh báo do code viết, hiện tại chỉ có `kind = "claimed_receipt"`: ảnh biên lai người kia gửi trong tin nhắn có thể là bill giả, nên không thành giao dịch và không tính vào thiệt hại. Ảnh có ghi chú luôn có trong `source_images`.
+
+```json
+"notes": [
+  {
+    "evidence_id": "5c1e...",
+    "kind": "claimed_receipt",
+    "message": "Ảnh biên lai 12.000.000 đ trong tin nhắn có thể là bill giả, chưa tính vào thiệt hại."
+  }
+]
+```
 
 #### `PATCH /cases/{case_id}/fields/{field_id}`
 
@@ -440,9 +463,56 @@ Backend tính lại totals, urgent score, action plan và entity links. Client k
 
 ### 7. Action plan
 
+Mỗi lần `POST /confirm`, backend lập kế hoạch bằng thư viện `giovang_agent` (code thuần, không gọi model), chỉ từ giao dịch đã xác nhận. Kế hoạch luôn có bốn việc bắt buộc: `stop_transfers`, `call_bank_hotline:<BANK>` cho từng ngân hàng đã dùng để chuyển đi, `keep_evidence`, `report_police`. Chứng cứ có ghi chú bill giả (`claimed_receipt`) thì thêm `check_real_balance`. Câu chữ và nguồn lấy từ tập kiến thức của thư viện.
+
+Đồng bộ theo `rule_code`: việc đã có được giữ nguyên, kể cả nội dung và hạn; việc `done` hoặc `skipped` luôn được giữ; việc `pending` không còn trong kế hoạch mới bị xóa; việc mới được thêm.
+
 #### `GET /cases/{case_id}/action-items`
 
 Sắp theo `priority DESC, due_at ASC NULLS LAST`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "0d6f8a52-6f7e-4c39-9d4e-2a1b0c3d4e5f",
+        "rule_code": "call_bank_hotline:VCB",
+        "title": "Gọi tổng đài Vietcombank",
+        "instructions": "Báo bị lừa đảo, đề nghị khóa thẻ, tra soát và tạm khóa các giao dịch đã chuyển. ... Tổng thiệt hại đã xác nhận: 6.440.000đ.",
+        "priority": 89,
+        "due_at": "2026-11-29T08:18:00Z",
+        "status": "pending",
+        "completed_at": null,
+        "version": 1,
+        "sources": [
+          {
+            "org": "Ngân hàng Nhà nước, Vụ Thanh toán (theo Báo Công đoàn Việt Nam)",
+            "label": "Ngân hàng Nhà nước",
+            "title": "Những việc cần làm ngay khi tài khoản ngân hàng có nguy cơ bị chiếm đoạt",
+            "url": "https://congdoanvietnam.vn/...",
+            "published": "01/12/2026"
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "meta": {
+    "request_id": "req_01J..."
+  }
+}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `rule_code` | Id ổn định giữa các lần lập lại kế hoạch, ví dụ `stop_transfers`, `call_bank_hotline:VCB`, `check_real_balance`. Chưa biết ngân hàng thì là `call_bank_hotline:unknown`, tiêu đề "Gọi tổng đài ngân hàng của bạn". |
+| `priority` | Từ 80 trở lên: "Làm ngay". 50 đến 79: "Trong hôm nay". Dưới 50: "Khi có thời gian". Trong một nhóm, số lớn hơn đứng trước. |
+| `due_at` | Hạn có múi giờ. "Làm ngay": lần chuyển đi cuối cộng 30 phút khi còn trong giờ vàng, quá giờ vàng thì lúc lập cộng 30 phút. "Trong hôm nay": lúc lập cộng 24 giờ. "Khi có thời gian": `null`. |
+| `sources` | Nguồn của lời khuyên, ít nhất một phần tử. `label` là tên ngắn để hiện, `org` là tên đầy đủ kèm báo đăng, `published` dạng `dd/mm/yyyy` hoặc rỗng. |
+
+Ngân hàng lấy từ `bank_name` của giao dịch đã xác nhận: mã như `VCB`, `TCB` (không phân biệt hoa thường) hoặc tên hiển thị như `Vietcombank`. Giao dịch đã xác nhận có số tiền trên 100.000.000.000 VND (giới hạn của thư viện) làm `POST /confirm` trả `422 FIELD_VALUE_INVALID` với `details[0].field = "transaction"`, không ghi gì.
 
 #### `PATCH /cases/{case_id}/action-items/{item_id}`
 
@@ -451,6 +521,42 @@ Sắp theo `priority DESC, due_at ASC NULLS LAST`.
 ```
 
 Chỉ nhận `done` hoặc `skipped`; backend đặt `completed_at`. Không cho client sửa title, instructions, priority hoặc due date.
+
+#### `PUT /cases/{case_id}/narrative`
+
+Case token. Giới hạn tần suất như endpoint công khai. Lời kể của người dùng giúp AI chọn thêm việc hợp với vụ.
+
+```json
+{"content": "Người tự xưng công an gọi qua Zalo, bảo tôi chuyển tiền vào tài khoản an toàn. Họ vẫn đang nhắn cho tôi."}
+```
+
+- `content`: 1 đến 5.000 ký tự. Lưu thành trường đã xác nhận `incident.summary`, thay giá trị cũ; mục "Diễn biến sự việc" của đơn trình báo dùng nội dung này.
+- Case `ready`: thư viện agent phân tích lời kể (chỉ giữ dữ kiện dạng enum) và chọn thêm việc từ tập kiến thức có nguồn. Kế hoạch được đồng bộ như khi xác nhận vụ. Lời gọi model nằm ngoài transaction, thường mất 10-40 giây, tối đa `AI_AGENT_TIMEOUT_SECONDS` (mặc định 90).
+- Case chưa `ready`: chỉ lưu lời kể, trả hai danh sách rỗng.
+- Case `closed`: `409 INVALID_CASE_STATE`. Giao dịch đã xác nhận đổi trong lúc AI đang lập kế hoạch: `409 STALE_RESOURCE`, kế hoạch cũ giữ nguyên.
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [],
+    "activity": ["Đang đọc lời kể của bạn", "Agent đang xem lại vụ việc"],
+    "planned_by": "ai"
+  },
+  "error": null,
+  "meta": {
+    "request_id": "req_01J..."
+  }
+}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `items` | Danh sách việc sau khi lập lại, cùng khuôn và thứ tự với `GET /action-items`. |
+| `activity` | Các dòng "AI đã làm gì", chỉ để hiển thị. |
+| `planned_by` | `ai`: model đã đọc lời kể và lập kế hoạch. `rules`: model không trả lời được (thiếu khóa, hết ngân sách, lỗi mạng, quá thời gian), kế hoạch là 4 việc bắt buộc do code lập. `null` khi case chưa `ready`. |
 
 ### 8. Documents
 
@@ -465,6 +571,13 @@ Header `Idempotency-Key`.
 ```
 
 Chỉ case `ready`. Tạo đồng bộ trong MVP và trả `201`. Mỗi ngân hàng xuất hiện trong giao dịch confirmed có một `trace_request`. `statement` và `evidence_index` mỗi loại một file.
+
+Bố cục do thư viện `giovang_agent` dựng bằng code, không gọi model:
+
+- `statement`: đơn trình báo gửi công an (quốc hiệu, kính gửi, người trình báo, thông tin đối tượng, diễn biến, bảng giao dịch, số tiền bằng chữ, đề nghị, cam đoan, chỗ ký). Mục diễn biến là lời kể đã xác nhận (`incident.summary`); chưa có thì dùng câu mẫu viết từ giao dịch đã xác nhận.
+- `trace_request`: đơn đề nghị tra soát theo bố cục Mẫu 08/TKTC, chỉ gồm các lần chuyển đi qua ngân hàng đó. Ngân hàng không nhận ra được (không có trong danh sách mã của thư viện) dùng bố cục cũ của backend.
+- Có đúng một tài khoản nhận đã xác nhận thì tài khoản đó được ghi vào từng lần chuyển đi; nhiều tài khoản thì chỉ liệt kê trong mục thông tin đối tượng.
+- Thông tin chưa có (CCCD, ngày sinh, nơi nộp đơn, số tài khoản của nạn nhân) in dòng chấm để người dùng viết tay.
 
 Response trả metadata, `is_stale=false`, không trả storage key. Nếu cùng snapshot và loại tài liệu đã tồn tại, trả lại resource cũ.
 
@@ -489,6 +602,8 @@ Không lưu request/response.
 }
 ```
 
+Kết quả do thư viện `giovang_agent` tính: model phân loại tin nhắn, kết quả không thấp hơn 4 luật sàn của thư viện. Khi không gọi được model (thiếu khóa, hết ngân sách kiểm tra tin `SCAM_CHECK_DAILY_BUDGET_USD`, lỗi mạng, quá tải, quá `AI_CHECKER_TIMEOUT_SECONDS`), thư viện chỉ dùng luật sàn, response có `checked_by = "rules"` và backend ghi một dòng log cảnh báo (không có nội dung tin). Endpoint vẫn trả `200`. Thường mất 5-10 giây khi có model.
+
 Response:
 
 ```json
@@ -497,10 +612,23 @@ Response:
   "data": {
     "risk_level": "high",
     "matched_patterns": ["WITHDRAWAL_FEE"],
-    "reasons": ["Nội dung yêu cầu chuyển thêm tiền trước khi nhận lại tiền."],
-    "recommended_actions": ["Không chuyển thêm tiền.", "Không cung cấp OTP hoặc mật khẩu."],
+    "reasons": ["Đòi nộp phí để rút tiền"],
+    "recommended_actions": ["Tin này có dấu hiệu lừa đảo. Bạn đừng nộp thêm bất kỳ khoản phí nào. ..."],
     "wrong_transfer_guidance": null,
-    "disclaimer": "Đây là cảnh báo rủi ro, không phải kết luận pháp lý."
+    "disclaimer": "Đây là cảnh báo rủi ro, không phải kết luận pháp lý.",
+    "advice": "Tin này có dấu hiệu lừa đảo. Bạn đừng nộp thêm bất kỳ khoản phí nào. ...",
+    "categories": ["withdrawal_fee"],
+    "guidance": [],
+    "sources": [
+      {
+        "org": "Công an TP.HCM (theo Tuổi Trẻ)",
+        "label": "Công an TP.HCM",
+        "title": "...",
+        "url": "https://tuoitre.vn/...",
+        "published": "09/10/2026"
+      }
+    ],
+    "checked_by": "ai"
   },
   "error": null,
   "meta": {
@@ -509,7 +637,27 @@ Response:
 }
 ```
 
-Nếu phát hiện yêu cầu hoàn tiền sang tài khoản khác, `wrong_transfer_guidance` phải hướng dẫn liên hệ ngân hàng/ví và không tự chuyển sang tài khoản thứ hai.
+| Trường | Ý nghĩa |
+|---|---|
+| `risk_level` | `low`, `medium`, `high`. `low` không có nghĩa là an toàn; luôn hiện `disclaimer`. |
+| `matched_patterns` | Mã cũ cho client cũ: `WITHDRAWAL_FEE`, `RECOVERY_SERVICE_FEE`, `WRONG_TRANSFER_REDIRECT`, `OTP_OR_PASSWORD_REQUEST`, `IMPERSONATION`, `URGENCY_PRESSURE`. |
+| `categories` | `withdrawal_fee`, `recovery_service`, `refund_other_account`, `impersonation`, `otp_or_credentials`, `phishing_link`, `fake_loan`, `prize`, `task_or_job`, `investment`, `shopping`, `other` (không hiện nhãn cho `other`). `reasons` là nhãn tiếng Việt của các mục này. |
+| `advice` | Lời khuyên ngắn, chỉ dựa trên tập kiến thức có nguồn. Chữ thường, không render HTML. `recommended_actions` chứa cùng câu này. |
+| `guidance` | 4 bước cố định cho tin "chuyển nhầm, hoàn sang tài khoản khác" (US-08), rỗng nếu không phải. `wrong_transfer_guidance` là các bước này nối bằng xuống dòng. |
+| `sources` | Nguồn của lời khuyên và hướng dẫn. |
+| `checked_by` | `ai`: model đã phân loại. `rules`: không gọi được model, chỉ có luật sàn của thư viện, độ phủ thấp hơn nhiều. Client nên hiện "Chưa kiểm tra được bằng AI, kết quả chỉ dựa trên các mẫu lừa đảo phổ biến". |
+
+#### `POST /scam-checks/image`
+
+Không lưu ảnh, không lưu request/response. Giới hạn tần suất riêng (`safety:scam-check-image`). Multipart, một trường `file`: PNG hoặc JPEG, tối đa 5 MiB, kiểm magic bytes. `data` cùng khuôn với `POST /scam-checks/message`.
+
+| Lỗi | Khi nào |
+|---|---|
+| `413 FILE_TOO_LARGE` | Ảnh trên 5 MiB. Thân request trên 5,5 MiB bị chặn trước với `413 REQUEST_TOO_LARGE`. |
+| `415 UNSUPPORTED_MEDIA_TYPE` | Không phải PNG hoặc JPEG, hoặc ảnh hỏng. |
+| `422 VALIDATION_ERROR` | Thiếu trường `file`. |
+
+Không gọi được model thì thư viện không đọc được chữ trong ảnh: kết quả `medium`, `checked_by = "rules"`, lời khuyên nhắc người dùng dán chữ của tin nhắn vào `POST /scam-checks/message`.
 
 ## Synchronous processing, storage, and privacy
 
@@ -519,16 +667,14 @@ Nếu phát hiện yêu cầu hoàn tiền sang tài khoản khác, `wrong_trans
 
 Luồng:
 
-1. Xác thực case token và consent.
-2. Khóa case trong transaction.
-3. Lấy evidence cần xử lý.
-4. Gọi vision reader cách ly.
-5. Validate và sanitize JSON output.
-6. Ghi extracted fields, transactions và tối đa ba follow-up question.
-7. Cập nhật case status.
-8. Commit transaction và trả shared response envelope.
+1. Transaction thứ nhất, không khóa: xác thực case token, kiểm tra trạng thái và `Idempotency-Key`, lấy evidence `pending` và ảnh đã `processed` làm bối cảnh.
+2. Ngoài transaction: đọc file từ storage, gọi vision reader cách ly một lần cho cả lô (thư viện chạy trên pool luồng riêng `AI_MAX_CONCURRENCY`).
+3. Validate và sanitize JSON output.
+4. Transaction thứ hai, khóa case: kiểm tra evidence không đổi, ghi extracted fields, transactions, ghi chú bill giả và tối đa ba follow-up question.
+5. Cập nhật case status, ghi kết quả idempotency.
+6. Commit transaction và trả shared response envelope.
 
-Hai request không được xử lý cùng case đồng thời. Retry chỉ xử lý evidence có trạng thái phù hợp và phải idempotent.
+Không giữ khóa DB trong lúc chờ model. Hai request đồng thời cho cùng case: request ghi sau thấy evidence đã đổi và trả `409 INVALID_CASE_STATE`, hoặc trả lại kết quả cũ nếu cùng `Idempotency-Key`. Retry chỉ xử lý evidence có trạng thái phù hợp và phải idempotent.
 
 ### 2. Upload an toàn
 

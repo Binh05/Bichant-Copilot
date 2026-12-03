@@ -11,3 +11,11 @@ class RequestSchema(BaseModel):
 
 class DeletedSchema(ResponseSchema):
     deleted: bool = True
+
+
+class SourceRefSchema(ResponseSchema):
+    org: str
+    label: str
+    title: str
+    url: str
+    published: str

@@ -24,6 +24,7 @@ from app.features.casework.web.router import router as casework_router
 from app.features.investigation.web.router import router as investigation_router
 from app.features.risk_registry.web.router import router as risk_registry_router
 from app.features.safety.router import router as safety_router
+from app.platform.llm.runner import close_model_executor
 from app.platform.storage.delivery import router as file_delivery_router
 from app.worker import reconcile_deleted_entity_support
 
@@ -34,6 +35,7 @@ CORS_EXPOSED_HEADERS = [REQUEST_ID_HEADER, "ETag", "Retry-After"]
 DEFAULT_BODY_LIMIT_BYTES = 256 * 1024
 TEXT_EVIDENCE_BODY_LIMIT_BYTES = 110 * 1024
 IMAGE_UPLOAD_BODY_LIMIT_BYTES = 52 * 1024 * 1024
+SCAM_CHECK_IMAGE_BODY_LIMIT_BYTES = 5 * 1024 * 1024 + 512 * 1024
 BODY_LIMIT_RULES = (
     BodyLimitRule(
         methods=frozenset({"POST"}),
@@ -45,6 +47,11 @@ BODY_LIMIT_RULES = (
         path=re.compile(rf"{API_PREFIX}/cases/[^/]+/evidence/images"),
         limit_bytes=IMAGE_UPLOAD_BODY_LIMIT_BYTES,
     ),
+    BodyLimitRule(
+        methods=frozenset({"POST"}),
+        path=re.compile(rf"{API_PREFIX}/scam-checks/image"),
+        limit_bytes=SCAM_CHECK_IMAGE_BODY_LIMIT_BYTES,
+    ),
 )
 
 
@@ -52,6 +59,7 @@ BODY_LIMIT_RULES = (
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     yield
+    close_model_executor()
     await close_database()
 
 

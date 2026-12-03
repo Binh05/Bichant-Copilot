@@ -194,12 +194,16 @@ def test_runtime_agent_package_is_empty_and_nothing_imports_it() -> None:
 
 def test_vision_boundary_is_a_single_read_method_with_no_tools() -> None:
     from app.features.casework.application.ports import VisionPort
+    from app.platform.llm.giovang import GioVangVisionProvider
 
     public = {name for name in vars(VisionPort) if not name.startswith("_")}
-    assert public == {"read"}
-    assert {name for name in dir(VisionReader) if not name.startswith("_")} == {"read"}
+    assert public == {"read_case"}
+    assert {name for name in dir(VisionReader) if not name.startswith("_")} == {"read_case"}
+    assert {name for name in dir(GioVangVisionProvider) if not name.startswith("_")} == {"extract_case"}
     source = (APP_ROOT / "platform" / "llm" / "client.py").read_text(encoding="utf-8")
     assert not re.search(r"\btools?\b|function_call|tool_choice|storage|session|get_session_maker", source)
+    adapter = (APP_ROOT / "platform" / "llm" / "giovang.py").read_text(encoding="utf-8")
+    assert not re.search(r"storage|session|get_session_maker|sqlalchemy|app\.features", adapter)
 
 
 def test_sources_and_acceptance_tests_have_no_comments_or_docstrings() -> None:
@@ -280,6 +284,8 @@ def test_mcp_message_tool_matches_the_http_scam_check(stack: Platform) -> None:
     http = data_of(stack.client.post(f"{API}/scam-checks/message", json={"content": content}))
     mcp = call_tool(MESSAGE_TOOL, {"content": content}).structured_content
     assert mcp == http
+    assert {"advice", "categories", "guidance", "sources", "checked_by"} <= set(mcp)
+    assert mcp["checked_by"] == "rules"
     assert call_tool(MESSAGE_TOOL, {"content": "Chiều nay đi ăn cơm"}).structured_content["matched_patterns"] == []
 
 

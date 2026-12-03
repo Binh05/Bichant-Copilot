@@ -50,3 +50,4 @@ class ProcessingSchema(ResponseSchema):
     processed_evidence_count: int
     field_count: int
     pending_question_count: int
+    failed_evidence_count: int

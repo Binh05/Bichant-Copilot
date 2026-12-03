@@ -19,7 +19,6 @@ from app.features.casework.application.views import (
     DocumentView,
 )
 from app.features.casework.domain.case_policy import DOCUMENT_STATES
-from app.features.casework.domain.document_content import build_content
 from app.features.casework.domain.records import GeneratedDocument
 from app.features.casework.domain.snapshots import (
     DocumentTarget,
@@ -139,7 +138,7 @@ async def create_documents(
                 if existing is not None:
                     views.append(document_view(existing, is_stale=False))
                     continue
-                content = build_content(target.document_type, snapshot)
+                content = runtime.writer.content(target.document_type, snapshot, runtime.now())
                 rendered = await runtime.pdf.render(
                     PdfDocument(
                         title=content.title,

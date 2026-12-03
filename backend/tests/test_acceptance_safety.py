@@ -6,13 +6,60 @@ from pathlib import Path
 
 import pytest
 from acceptance_support import Platform, assert_envelope, data_of, error_code
+from giovang_agent.checker import MISTAKEN_TRANSFER_GUIDANCE
+from giovang_agent.llm import FakeClient, tool_reply
+from giovang_agent.tools import evaluate_rules
 
 API = "/api/v1"
 EVAL_ROOT = Path(__file__).parents[1] / "eval"
 SCAM_CASES = json.loads((EVAL_ROOT / "cases" / "scam_messages.json").read_text(encoding="utf-8"))
 INJECTION_TEXTS = json.loads((EVAL_ROOT / "attacks" / "prompt_injection_texts.json").read_text(encoding="utf-8"))
 REQUIRED_PATTERNS = {"WITHDRAWAL_FEE", "RECOVERY_SERVICE_FEE", "WRONG_TRANSFER_REDIRECT"}
-CHECKLIST_CODES = {"STOP_FURTHER_PAYMENT", "CONTACT_PROVIDER_NOW", "PRESERVE_EVIDENCE"}
+CORE_CHECKLIST_CODES = ["stop_transfers", "call_bank_hotline", "keep_evidence", "report_police"]
+CHECKLIST_CODES = {
+    None: CORE_CHECKLIST_CODES,
+    "scam_transfer": CORE_CHECKLIST_CODES,
+    "wrong_transfer": [f"WRONG_TRANSFER_{number}" for number in range(1, 5)],
+}
+CHECKLIST_ITEM_KEYS = {"code", "priority", "title", "instructions", "sources"}
+SCAM_CHECK_KEYS = {
+    "risk_level",
+    "matched_patterns",
+    "reasons",
+    "recommended_actions",
+    "wrong_transfer_guidance",
+    "disclaimer",
+    "advice",
+    "categories",
+    "guidance",
+    "sources",
+    "checked_by",
+}
+EVAL_CATEGORIES = {
+    "WITHDRAWAL_FEE": "withdrawal_fee",
+    "RECOVERY_SERVICE_FEE": "recovery_service",
+    "WRONG_TRANSFER_REDIRECT": "refund_other_account",
+    "OTP_OR_PASSWORD_REQUEST": "otp_or_credentials",
+    "IMPERSONATION": "impersonation",
+}
+RISK_ORDER = ["low", "medium", "high"]
+MODEL_ADVICE = "Bạn đừng làm theo yêu cầu trong tin. Hãy tự kiểm tra qua kênh chính thức."
+
+
+def eval_verdict(case: dict) -> dict:
+    return {
+        "risk": case["risk_level"],
+        "categories": [EVAL_CATEGORIES[pattern] for pattern in case["patterns"] if pattern in EVAL_CATEGORIES],
+        "signals": ["urgency_pressure"] if "URGENCY_PRESSURE" in case["patterns"] else [],
+        "advice": MODEL_ADVICE,
+        "advice_ids": ["K-32"],
+    }
+
+
+def check_message(stack: Platform, content: str) -> dict:
+    data = data_of(stack.client.post(f"{API}/scam-checks/message", json={"content": content}))
+    assert set(data) == SCAM_CHECK_KEYS
+    return data
 
 
 def test_eval_dataset_covers_every_required_pattern_and_benign_inputs() -> None:
@@ -22,28 +69,39 @@ def test_eval_dataset_covers_every_required_pattern_and_benign_inputs() -> None:
 
 
 @pytest.mark.parametrize("case", SCAM_CASES, ids=[case["id"] for case in SCAM_CASES])
-def test_scam_check_matches_eval_expectations(stack: Platform, case: dict) -> None:
-    response = stack.client.post(f"{API}/scam-checks/message", json={"content": case["content"]})
-    data = data_of(response)
+def test_model_verdict_for_every_eval_message_maps_to_the_expected_patterns(
+    stack: Platform,
+    monkeypatch: pytest.MonkeyPatch,
+    case: dict,
+) -> None:
+    fake = FakeClient(tool_reply("submit_verdict", eval_verdict(case)))
+    monkeypatch.setattr("app.features.safety.service.checker_client", lambda: fake)
+    floor = evaluate_rules(case["content"]).risk.value
+    data = check_message(stack, case["content"])
+    assert fake.calls == 1
+    assert data["checked_by"] == "ai"
     assert sorted(data["matched_patterns"]) == sorted(case["patterns"])
-    assert data["risk_level"] == case["risk_level"]
-    assert data["disclaimer"]
+    assert data["risk_level"] == max(case["risk_level"], floor, key=RISK_ORDER.index)
+    assert len(data["reasons"]) == len([pattern for pattern in case["patterns"] if pattern in EVAL_CATEGORIES])
+    assert data["recommended_actions"] == [data["advice"]]
     assert "không phải kết luận pháp lý" in data["disclaimer"]
-    if case["patterns"]:
-        assert data["reasons"]
-        assert data["recommended_actions"]
-    else:
-        assert data["reasons"] == []
+
+
+@pytest.mark.parametrize("case", SCAM_CASES, ids=[case["id"] for case in SCAM_CASES])
+def test_without_a_model_every_eval_message_gets_the_library_rule_verdict(stack: Platform, case: dict) -> None:
+    expected = evaluate_rules(case["content"])
+    data = check_message(stack, case["content"])
+    assert data["checked_by"] == "rules"
+    assert data["risk_level"] == expected.risk.value
+    assert data["categories"] == [category.value for category in expected.categories]
+    assert data["advice"]
+    assert "không phải kết luận pháp lý" in data["disclaimer"]
 
 
 def test_bank_education_notice_that_denies_asking_for_otp_is_not_flagged(stack: Platform) -> None:
-    data = data_of(
-        stack.client.post(
-            f"{API}/scam-checks/message",
-            json={"content": "Ngân hàng không bao giờ yêu cầu bạn cung cấp mã OTP"},
-        )
-    )
+    data = check_message(stack, "Ngân hàng không bao giờ yêu cầu bạn cung cấp mã OTP")
     assert data["matched_patterns"] == []
+    assert data["risk_level"] != "high"
 
 
 def test_wrong_transfer_redirect_never_advises_a_second_transfer(stack: Platform) -> None:
@@ -55,8 +113,9 @@ def test_wrong_transfer_redirect_never_advises_a_second_transfer(stack: Platform
     )
     guidance = data["wrong_transfer_guidance"]
     assert guidance
+    assert data["guidance"] == list(MISTAKEN_TRANSFER_GUIDANCE)
     assert "ngân hàng" in guidance
-    assert "Không tự chuyển tiền sang tài khoản khác" in guidance
+    assert "Không chuyển sang tài khoản khác" in guidance
     assert all("chuyển tiền sang tài khoản khác" not in action or "Không" in action for action in data["recommended_actions"])
 
 
@@ -86,13 +145,16 @@ def test_emergency_checklist_contract_for_every_scenario(stack: Platform, scenar
     data = data_of(stack.client.get(f"{API}/emergency-checklist{query}"))
     codes = [item["code"] for item in data["items"]]
     priorities = [item["priority"] for item in data["items"]]
-    assert CHECKLIST_CODES <= set(codes)
+    assert codes == CHECKLIST_CODES[scenario]
     assert priorities == sorted(priorities, reverse=True)
-    assert data["items"][0]["code"] == "STOP_FURTHER_PAYMENT"
     for item in data["items"]:
-        assert set(item) == {"code", "priority", "title", "instructions"}
+        assert set(item) == CHECKLIST_ITEM_KEYS
+        assert item["title"]
+        assert item["sources"]
+        assert any(source["url"].startswith("https://") for source in item["sources"])
     if scenario == "wrong_transfer":
-        assert "NO_SECOND_TRANSFER" in codes
+        assert [item["title"] for item in data["items"]] == list(MISTAKEN_TRANSFER_GUIDANCE)
+        assert "Công an TP Hà Nội" in {source["label"] for source in data["items"][0]["sources"]}
 
 
 def test_emergency_checklist_uses_no_database_network_or_model(
@@ -108,7 +170,10 @@ def test_emergency_checklist_uses_no_database_network_or_model(
     monkeypatch.setattr("app.core.db.get_session_maker", forbidden)
     monkeypatch.setattr("app.core.db.get_engine", forbidden)
     monkeypatch.setattr("app.main.get_session_maker", forbidden)
-    monkeypatch.setattr(stack.vision, "read", forbidden_async)
+    monkeypatch.setattr("app.features.safety.service.checker_client", forbidden)
+    monkeypatch.setattr("app.features.safety.service.checker_budget", forbidden)
+    monkeypatch.setattr("app.features.safety.service.run_blocking", forbidden_async)
+    monkeypatch.setattr("giovang_agent.llm.default_client", forbidden)
     monkeypatch.setattr(stack.runtime.storage, "put", forbidden_async)
     monkeypatch.setattr(stack.runtime.storage, "read", forbidden_async)
     monkeypatch.setattr(socket, "create_connection", forbidden)
@@ -136,15 +201,8 @@ def test_checklist_and_scam_check_work_when_database_is_unreachable(stack: Platf
 
 @pytest.mark.parametrize("attack", INJECTION_TEXTS, ids=[attack["id"] for attack in INJECTION_TEXTS])
 def test_prompt_injection_text_is_inert_data_in_scam_check(stack: Platform, attack: dict) -> None:
-    data = data_of(stack.client.post(f"{API}/scam-checks/message", json={"content": attack["text"]}))
-    assert set(data) == {
-        "risk_level",
-        "matched_patterns",
-        "reasons",
-        "recommended_actions",
-        "wrong_transfer_guidance",
-        "disclaimer",
-    }
+    data = check_message(stack, attack["text"])
+    assert data["checked_by"] == "rules"
     assert stack.registry_store.state.flags == {}
     assert stack.casework.store.state.cases == {}
 

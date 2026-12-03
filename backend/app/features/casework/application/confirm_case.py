@@ -9,6 +9,7 @@ from app.features.casework.application.access import open_case, require_state
 from app.features.casework.application.derived_data import (
     IncidentFacts,
     confirmed_transactions,
+    has_claimed_receipt,
     incident_facts,
     sync_action_plan,
     sync_entity_links,
@@ -64,7 +65,13 @@ async def confirm_case(runtime: Runtime, case_id: UUID, token: str) -> ConfirmRe
         transactions = await repos.transactions.list(case.id)
         totals = calculate_totals(transactions)
         links = await sync_entity_links(runtime, repos, case.id, fields, transactions)
-        action_items = await sync_action_plan(runtime, repos, case.id, totals, transactions, links)
+        action_items = await sync_action_plan(
+            runtime,
+            repos,
+            case.id,
+            transactions,
+            claimed_receipt=has_claimed_receipt(await repos.evidence.list(case.id)),
+        )
         facts = incident_facts(fields, transactions)
         now = runtime.now()
         ready = replace(

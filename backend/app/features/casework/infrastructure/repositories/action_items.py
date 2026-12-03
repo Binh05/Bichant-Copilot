@@ -1,14 +1,36 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.features.casework.domain.action_plan import SourceRefValue
 from app.features.casework.domain.records import ActionItem
 from app.features.casework.domain.states import ActionStatus
 from app.features.casework.infrastructure.models.action_items import ActionItemModel
+
+
+def source_payload(source: SourceRefValue) -> dict[str, str]:
+    return {
+        "org": source.org,
+        "label": source.label,
+        "title": source.title,
+        "url": source.url,
+        "published": source.published,
+    }
+
+
+def source_value(payload: dict[str, Any]) -> SourceRefValue:
+    return SourceRefValue(
+        org=str(payload["org"]),
+        label=str(payload.get("label", "")),
+        title=str(payload["title"]),
+        url=str(payload["url"]),
+        published=str(payload.get("published", "")),
+    )
 
 
 def to_action_item(model: ActionItemModel) -> ActionItem:
@@ -25,6 +47,7 @@ def to_action_item(model: ActionItemModel) -> ActionItem:
         created_at=model.created_at,
         updated_at=model.updated_at,
         version=model.version,
+        sources=tuple(source_value(payload) for payload in model.sources),
     )
 
 
@@ -51,6 +74,7 @@ class SqlActionItemRepository:
                     "created_at": item.created_at,
                     "updated_at": item.updated_at,
                     "version": item.version,
+                    "sources": [source_payload(source) for source in item.sources],
                 }
                 for item in items
             ],

@@ -42,6 +42,7 @@ APP_ROOT = PROJECT_ROOT / "app"
 DOCUMENTED_ENDPOINTS = {
     ("GET", "/emergency-checklist"),
     ("POST", "/scam-checks/message"),
+    ("POST", "/scam-checks/image"),
     ("POST", "/cases"),
     ("GET", "/cases/{case_id}"),
     ("DELETE", "/cases/{case_id}"),
@@ -62,6 +63,7 @@ DOCUMENTED_ENDPOINTS = {
     ("PATCH", "/cases/{case_id}/transactions/{transaction_id}"),
     ("GET", "/cases/{case_id}/action-items"),
     ("PATCH", "/cases/{case_id}/action-items/{item_id}"),
+    ("PUT", "/cases/{case_id}/narrative"),
     ("POST", "/cases/{case_id}/documents"),
     ("GET", "/cases/{case_id}/documents"),
     ("GET", "/cases/{case_id}/documents/{document_id}/content"),
@@ -151,6 +153,7 @@ def test_mounted_scam_check_flags_withdrawal_fee(client: TestClient) -> None:
     response = client.post(f"{API_PREFIX}/scam-checks/message", json={"content": "Nộp phí để rút tiền"})
     body = assert_envelope(response, success=True)
     assert "WITHDRAWAL_FEE" in body["data"]["matched_patterns"]
+    assert body["data"]["checked_by"] == "rules"
 
 
 def test_validation_error_uses_envelope(client: TestClient) -> None:

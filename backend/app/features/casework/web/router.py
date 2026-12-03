@@ -16,6 +16,7 @@ from app.features.casework.application import (
     evidence_read,
     evidence_upload,
     follow_ups,
+    narrative,
     processing,
     read_case,
     review,
@@ -55,6 +56,10 @@ from app.features.casework.web.schemas.evidence import (
     ImageUploadSchema,
     ProcessingSchema,
     TextEvidenceRequest,
+)
+from app.features.casework.web.schemas.narrative import (
+    NarrativeRequest,
+    NarrativeSchema,
 )
 from app.features.casework.web.schemas.review import (
     AnswerRequest,
@@ -393,6 +398,22 @@ async def update_action_item_endpoint(
     )
     response.headers["ETag"] = format_etag(item.version)
     return success_response(request, ActionItemSchema.model_validate(item))
+
+
+@router.put(
+    "/cases/{case_id}/narrative",
+    response_model=ApiResponse[NarrativeSchema],
+    dependencies=[Depends(limit_public("casework:narrative"))],
+)
+async def submit_narrative_endpoint(
+    request: Request,
+    case_id: CaseId,
+    payload: NarrativeRequest,
+    token: Token,
+    runtime: RuntimeDep,
+) -> ApiResponse[NarrativeSchema]:
+    result = await narrative.submit_narrative(runtime, case_id, token, payload.content)
+    return success_response(request, NarrativeSchema.model_validate(result))
 
 
 @router.post(

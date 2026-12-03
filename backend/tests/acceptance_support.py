@@ -1,7 +1,7 @@
 import json
 import struct
 import zlib
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -39,7 +39,7 @@ from app.features.risk_registry.web.dependencies import (
     get_runtime as registry_runtime_dependency,
 )
 from app.main import API_PREFIX, create_app
-from app.platform.llm.schemas import VisionExtraction
+from app.platform.llm.schemas import VisionCaseReading, VisionExtraction, VisionImage
 
 ENVELOPE_KEYS = {"success", "data", "error", "meta"}
 CONSENT = {"accepted": True, "version": "2026-11-29"}
@@ -140,23 +140,33 @@ def vision_payload(
 class ScriptedVision:
     def __init__(self) -> None:
         self.scripts: dict[bytes, VisionExtraction | AppException] = {}
-        self.calls: list[tuple[int, str]] = []
+        self.calls: list[tuple[tuple[int, str], ...]] = []
         self.unscripted: VisionExtraction | AppException | None = None
         self.delegate: Any = None
 
     def script(self, image: bytes, output: VisionExtraction | AppException) -> None:
         self.scripts[image] = output
 
-    async def read(self, image: bytes, mime_type: str) -> VisionExtraction:
-        self.calls.append((len(image), mime_type))
+    async def read_case(
+        self,
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
+    ) -> VisionCaseReading:
+        self.calls.append(tuple((len(image.data), image.mime_type) for image in images))
         if self.delegate is not None:
-            return await self.delegate.read(image, mime_type)
-        output = self.scripts.get(image, self.unscripted)
-        if output is None:
-            raise AppException(ErrorCode.MODEL_UNAVAILABLE)
-        if isinstance(output, AppException):
-            raise output
-        return output
+            return await self.delegate.read_case(case_id, images, new_ids)
+        items: dict[str, VisionExtraction] = {}
+        for image in images:
+            if image.evidence_id not in new_ids:
+                continue
+            output = self.scripts.get(image.data, self.unscripted)
+            if output is None:
+                raise AppException(ErrorCode.MODEL_UNAVAILABLE)
+            if isinstance(output, AppException):
+                raise output
+            items[image.evidence_id] = output
+        return VisionCaseReading(items=items)
 
 
 def assert_envelope(response: Response) -> dict[str, Any]:

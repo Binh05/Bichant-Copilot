@@ -21,6 +21,7 @@ from app.features.casework.application.runtime import Runtime
 from app.features.casework.application.views import (
     ConflictView,
     FieldView,
+    ReaderNoteView,
     ReviewView,
     SourceImageView,
 )
@@ -32,6 +33,7 @@ from app.features.casework.domain.case_policy import (
 from app.features.casework.domain.errors import InvalidValue
 from app.features.casework.domain.field_schemas import validate_confirmed_value
 from app.features.casework.domain.gaps import REQUIRED_FIELD_KEYS
+from app.features.casework.domain.reader_notes import note_message
 from app.features.casework.domain.records import Evidence, ExtractedField, Transaction
 from app.features.casework.domain.states import (
     SIGNED_URL_TTL_SECONDS,
@@ -47,6 +49,7 @@ def _source_images(
     transactions: Sequence[Transaction],
 ) -> tuple[SourceImageView, ...]:
     referenced = {item.evidence_id for item in fields} | {item.evidence_id for item in transactions}
+    referenced |= {item.id for item in evidence if item.reader_notes}
     images: list[SourceImageView] = []
     for item in evidence:
         if item.evidence_type is not EvidenceType.IMAGE or item.storage_key is None or item.id not in referenced:
@@ -72,7 +75,7 @@ async def read_review(runtime: Runtime, case_id: UUID, token: str) -> ReviewView
         for field in fields:
             if field.status is FieldStatus.CONFLICT:
                 grouped[field.field_key].append(field.id)
-        source_images = _source_images(runtime, await repos.evidence.list(case.id), fields, transactions)
+        evidence = await repos.evidence.list(case.id)
         return ReviewView(
             fields=tuple(field_view(field) for field in fields),
             transactions=await transaction_views(repos, transactions),
@@ -80,7 +83,12 @@ async def read_review(runtime: Runtime, case_id: UUID, token: str) -> ReviewView
                 ConflictView(field_key=key, field_ids=tuple(ids)) for key, ids in sorted(grouped.items())
             ),
             required_field_keys=REQUIRED_FIELD_KEYS,
-            source_images=source_images,
+            source_images=_source_images(runtime, evidence, fields, transactions),
+            notes=tuple(
+                ReaderNoteView(evidence_id=item.id, kind=note.kind, message=note_message(note))
+                for item in evidence
+                for note in item.reader_notes
+            ),
         )
 
 

@@ -47,6 +47,7 @@ CREATE TABLE evidence (
         CHECK (processing_status IN ('pending', 'processing', 'processed', 'failed')),
     error_code TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reader_notes JSONB NOT NULL DEFAULT '[]'::jsonb,
     CHECK (
         (evidence_type = 'image' AND storage_key IS NOT NULL AND content_text IS NULL)
         OR
@@ -142,6 +143,7 @@ CREATE TABLE action_items (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
+    sources JSONB NOT NULL DEFAULT '[]'::jsonb,
     UNIQUE (case_id, rule_code)
 );
 

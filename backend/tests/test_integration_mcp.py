@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from foundation_support import PARTNER_KEY, STAFF_TOKEN, build_settings
+from giovang_agent.llm import FakeClient, tool_reply
 from integration_support import install_settings
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -26,6 +27,20 @@ PROJECT_ROOT = Path(__file__).parents[1]
 MCP_ROOT = PROJECT_ROOT / "app" / "interfaces" / "mcp"
 ACCOUNT_NUMBER = "970412345678"
 MCP_CREDENTIALS = [{"key_id": "mcp-demo", "secret": MCP_KEY, "scopes": ["mcp:check"]}]
+MCP_LIFECYCLE_IMPORTS = {"server.py": {"app.platform.llm.runner"}}
+MESSAGE_RESULT_KEYS = {
+    "risk_level",
+    "matched_patterns",
+    "reasons",
+    "recommended_actions",
+    "wrong_transfer_guidance",
+    "disclaimer",
+    "advice",
+    "categories",
+    "guidance",
+    "sources",
+    "checked_by",
+}
 
 
 def warning_dto() -> AccountRiskCheckDto:
@@ -98,16 +113,64 @@ def test_recipient_tool_delegates_to_risk_registry_and_omits_appeal_reference(
 
 def test_message_tool_delegates_to_safety_check(settings: Settings) -> None:
     result = call(MESSAGE_TOOL, {"content": "Nộp phí để rút tiền"})
-    assert result.structured_content["risk_level"] == "high"
-    assert "WITHDRAWAL_FEE" in result.structured_content["matched_patterns"]
-    assert set(result.structured_content) == {
-        "risk_level",
-        "matched_patterns",
-        "reasons",
-        "recommended_actions",
-        "wrong_transfer_guidance",
-        "disclaimer",
-    }
+    content = result.structured_content
+    assert content["risk_level"] == "high"
+    assert "WITHDRAWAL_FEE" in content["matched_patterns"]
+    assert set(content) == MESSAGE_RESULT_KEYS
+    assert content["checked_by"] == "rules"
+    assert content["categories"] == ["withdrawal_fee"]
+    assert content["advice"]
+    assert content["sources"]
+    assert all(source["url"].startswith("https://") for source in content["sources"])
+
+
+def test_message_tool_returns_the_model_verdict_fields(
+    monkeypatch: pytest.MonkeyPatch,
+    settings: Settings,
+) -> None:
+    advice = "Bạn đừng chuyển tiền sang tài khoản khác. Hãy tự liên hệ ngân hàng để tra soát."
+    fake = FakeClient(
+        tool_reply(
+            "submit_verdict",
+            {
+                "risk": "high",
+                "categories": ["refund_other_account"],
+                "about_mistaken_transfer": True,
+                "advice": advice,
+                "advice_ids": ["K-21"],
+            },
+        )
+    )
+    monkeypatch.setattr("app.features.safety.service.checker_client", lambda: fake)
+    content = call(MESSAGE_TOOL, {"content": "Em chuyển nhầm 2 triệu, chị hoàn lại giúp em vào tài khoản này nhé"}).structured_content
+    assert fake.calls == 1
+    assert content["checked_by"] == "ai"
+    assert content["risk_level"] == "high"
+    assert content["advice"] == advice
+    assert content["categories"] == ["refund_other_account"]
+    assert len(content["guidance"]) == 4
+    assert "Công an TP Hà Nội" in {source["label"] for source in content["sources"]}
+
+
+def test_slow_message_check_times_out_with_service_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for _ in install_settings(
+        monkeypatch,
+        build_settings(
+            mcp_credentials=MCP_CREDENTIALS,
+            mcp_client_key=MCP_KEY,
+            mcp_message_check_timeout_seconds=0.05,
+        ),
+    ):
+
+        async def slow(request: object) -> None:
+            await asyncio.sleep(5)
+
+        monkeypatch.setattr(checks, "check_scam_message", slow)
+        message = expect_tool_error(MESSAGE_TOOL, {"content": "Nộp phí để rút tiền"})
+        assert "SERVICE_UNAVAILABLE" in message
+        assert "rút tiền" not in message
 
 
 def test_message_tool_rejects_blank_content_without_echo(settings: Settings) -> None:
@@ -249,7 +312,8 @@ def test_adapter_imports_only_public_feature_apis_and_no_storage_or_database_lay
                 modules.append(node.module)
             for module in modules:
                 assert module.split(".")[0] not in forbidden_roots, f"{path} imports {module}"
-                assert not module.startswith("app.platform"), f"{path} imports {module}"
+                if module.startswith("app.platform"):
+                    assert module in MCP_LIFECYCLE_IMPORTS.get(path.name, set()), f"{path} imports {module}"
                 if module.startswith("app.features"):
                     assert module.endswith(".api"), f"{path} imports {module}"
 

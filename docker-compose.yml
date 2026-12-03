@@ -1,0 +1,41 @@
+x-backend-runtime: &backend-runtime
+  image: giovang-backend
+  env_file: backend/.env
+  environment:
+    PDF_FONT_PATH: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+    STORAGE_LOCAL_ROOT: /data/storage
+    GIOVANG_USAGE_LOG: /data/giovang/usage.jsonl
+  volumes:
+    - giovang-data:/data
+  restart: unless-stopped
+
+services:
+  backend:
+    <<: *backend-runtime
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *backend-runtime
+    command: ["python", "-m", "app.worker"]
+    stop_signal: SIGINT
+    healthcheck:
+      disable: true
+
+  frontend:
+    profiles: ["frontend"]
+    build:
+      context: frontend
+      args:
+        NEXT_PUBLIC_API_ORIGIN: ${NEXT_PUBLIC_API_ORIGIN:-http://localhost:8000}
+    environment:
+      NEXT_PUBLIC_API_ORIGIN: ${NEXT_PUBLIC_API_ORIGIN:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+volumes:
+  giovang-data: {}

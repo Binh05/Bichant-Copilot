@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     mcp_credentials: list[McpCredentialConfig] = Field(default_factory=list)
     mcp_client_key: SecretStr | None = Field(default=None, max_length=512)
     mcp_tool_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    mcp_message_check_timeout_seconds: float = Field(default=45.0, gt=0, le=120)
     signing_secret: ServerSecret | None = None
     entity_fingerprint_secret: ServerSecret | None = None
 
@@ -93,10 +94,11 @@ class Settings(BaseSettings):
     storage_public_base_url: str | None = None
 
     vision_provider: str = "disabled"
-    vision_base_url: str | None = None
-    vision_api_key: SecretStr | None = None
-    vision_model: str | None = None
-    vision_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    vision_timeout_seconds: float = Field(default=120.0, gt=0, le=120)
+    ai_max_concurrency: int = Field(default=8, ge=1, le=64)
+    ai_checker_timeout_seconds: float = Field(default=40.0, gt=0, le=120)
+    ai_agent_timeout_seconds: float = Field(default=90.0, gt=0, le=120)
+    scam_check_daily_budget_usd: float = Field(default=1.0, ge=0)
 
     pdf_font_path: Path | None = None
 

@@ -1,47 +1,69 @@
 import socket
 
 import pytest
+from giovang_agent.checker import MISTAKEN_TRANSFER_GUIDANCE
 
-from app.features.safety.tests.support import API_PREFIX, assert_envelope
+from app.features.safety.tests.support import API_PREFIX, SOURCE_KEYS, assert_envelope
 
 CHECKLIST_URL = f"{API_PREFIX}/emergency-checklist"
-BASE_CODES = ["STOP_FURTHER_PAYMENT", "CONTACT_PROVIDER_NOW", "PRESERVE_EVIDENCE"]
+BASE_CODES = ["stop_transfers", "call_bank_hotline", "keep_evidence", "report_police"]
+WRONG_TRANSFER_CODES = [f"WRONG_TRANSFER_{number}" for number in range(1, 5)]
+ITEM_KEYS = {"code", "priority", "title", "instructions", "sources"}
 
 
-def item_codes(body: dict) -> list[str]:
-    return [item["code"] for item in body["data"]["items"]]
-
-
-def test_checklist_without_scenario_returns_base_items_by_priority(client):
-    response = client.get(CHECKLIST_URL)
-
+def checklist_items(client, scenario: str | None = None) -> list[dict]:
+    params = {"scenario": scenario} if scenario else None
+    response = client.get(CHECKLIST_URL, params=params)
     body = assert_envelope(response)
     assert response.status_code == 200
     assert body["success"] is True
-    assert item_codes(body) == BASE_CODES
-    priorities = [item["priority"] for item in body["data"]["items"]]
-    assert priorities == sorted(priorities, reverse=True)
-    assert set(body["data"]["items"][0]) == {"code", "priority", "title", "instructions"}
+    return body["data"]["items"]
 
 
-def test_scam_transfer_scenario_adds_credential_and_recovery_guidance(client):
-    body = assert_envelope(client.get(CHECKLIST_URL, params={"scenario": "scam_transfer"}))
-
-    codes = item_codes(body)
-    assert set(BASE_CODES) <= set(codes)
-    assert "PROTECT_ACCOUNT_ACCESS" in codes
-    assert "REJECT_RECOVERY_OFFERS" in codes
-    assert codes[0] == "STOP_FURTHER_PAYMENT"
+def assert_every_item_has_a_web_source(items: list[dict]) -> None:
+    for item in items:
+        assert item["sources"], item["code"]
+        assert all(set(source) == SOURCE_KEYS for source in item["sources"])
+        assert any(source["url"].startswith("https://") for source in item["sources"]), item["code"]
 
 
-def test_wrong_transfer_scenario_forbids_second_transfer(client):
-    body = assert_envelope(client.get(CHECKLIST_URL, params={"scenario": "wrong_transfer"}))
+@pytest.mark.parametrize("scenario", [None, "scam_transfer"])
+def test_checklist_returns_the_four_required_steps_with_sources(client, scenario):
+    items = checklist_items(client, scenario)
 
-    codes = item_codes(body)
-    assert set(BASE_CODES) <= set(codes)
-    assert codes[1] == "NO_SECOND_TRANSFER"
-    entry = next(item for item in body["data"]["items"] if item["code"] == "NO_SECOND_TRANSFER")
-    assert "tài khoản khác" in entry["title"]
+    assert [item["code"] for item in items] == BASE_CODES
+    assert [item["priority"] for item in items] == [100, 99, 98, 97]
+    assert all(set(item) == ITEM_KEYS for item in items)
+    assert all(item["title"] and item["instructions"] for item in items)
+    assert_every_item_has_a_web_source(items)
+
+
+def test_checklist_titles_name_the_steps_in_vietnamese(client):
+    titles = [item["title"] for item in checklist_items(client)]
+
+    assert titles[0] == "Không chuyển thêm bất kỳ khoản nào"
+    assert titles[1] == "Gọi tổng đài ngân hàng của bạn"
+    assert "công an" in titles[3]
+
+
+def test_wrong_transfer_scenario_returns_the_four_fixed_steps(client):
+    items = checklist_items(client, "wrong_transfer")
+
+    assert [item["code"] for item in items] == WRONG_TRANSFER_CODES
+    assert [item["priority"] for item in items] == [99, 98, 97, 96]
+    assert [item["title"] for item in items] == list(MISTAKEN_TRANSFER_GUIDANCE)
+    assert all(item["instructions"] == "" for item in items)
+    assert_every_item_has_a_web_source(items)
+    labels = {source["label"] for source in items[0]["sources"]}
+    assert "Công an TP Hà Nội" in labels
+    assert "Cục Cảnh sát hình sự" in labels
+
+
+def test_wrong_transfer_steps_never_advise_a_second_transfer(client):
+    titles = [item["title"] for item in checklist_items(client, "wrong_transfer")]
+
+    assert any("Không chuyển sang tài khoản khác" in title for title in titles)
+    assert any("ngân hàng" in title for title in titles)
 
 
 @pytest.mark.parametrize("scenario", ["unknown", "", "SCAM_TRANSFER"])

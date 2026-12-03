@@ -3,6 +3,8 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+from app.features.casework.domain.action_plan import SourceRefValue
+from app.features.casework.domain.reader_notes import ReaderNote
 from app.features.casework.domain.states import (
     ActionStatus,
     CaseStatus,
@@ -55,6 +57,7 @@ class Evidence:
     processing_status: ProcessingStatus
     error_code: str | None
     created_at: datetime
+    reader_notes: tuple[ReaderNote, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +121,7 @@ class ActionItem:
     created_at: datetime
     updated_at: datetime
     version: int
+    sources: tuple[SourceRefValue, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

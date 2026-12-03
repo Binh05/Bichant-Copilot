@@ -10,6 +10,8 @@ from app.features.casework.domain.records import Evidence, ExtractedField
 from app.features.casework.domain.states import Direction, DocumentType, FieldStatus
 from app.features.casework.domain.timeline import totals_of
 
+DOCUMENT_LAYOUT = "giovang-v1"
+
 
 @dataclass(frozen=True, slots=True)
 class SnapshotTransaction:
@@ -101,6 +103,7 @@ def build_snapshot(target: DocumentTarget, inputs: SnapshotInputs) -> dict[str, 
             _evidence_entry(item) for item in sorted(inputs.evidence, key=lambda item: str(item.id))
         ]
         return snapshot
+    snapshot["layout"] = DOCUMENT_LAYOUT
     snapshot["incident"] = {
         "summary": _first(inputs, "incident.summary"),
         "started_at": _first(inputs, "incident.started_at"),

@@ -41,16 +41,26 @@ def test_documents_use_only_confirmed_data_and_include_disclaimer() -> None:
     ]
     assert all(item["is_stale"] is False for item in data)
     assert "storage_key" not in response.text
-    rendered = {document.title: document for document in case.world.pdf.rendered}
-    statement = rendered["BẢN TƯỜNG TRÌNH SỰ VIỆC"]
+    rendered = {document.sections[1].heading: document for document in case.world.pdf.rendered}
+    statement = rendered["ĐƠN TRÌNH BÁO"]
+    assert statement.title == "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM"
+    assert statement.sections[0].heading == "Độc lập - Tự do - Hạnh phúc"
     text = "\n".join(line for section in statement.sections for line in section.lines)
     assert "5.000.000" not in text
-    assert "1.700.000 đ" in text
-    assert "Thiệt hại ước tính: 1.440.000 đ" in text
-    assert "Nguyen Thi Lan" in text and "+84912345678" in text and "VCB 970412345678" in text
+    assert "Tổng đã chuyển 1.700.000đ, đã nhận lại 260.000đ, thiệt hại 1.440.000đ" in text
+    assert "Một triệu bốn trăm bốn mươi nghìn đồng" in text
+    assert "Nguyen Thi Lan" in text and "+84912345678" in text
+    assert "Tài khoản 970412345678 tại Vietcombank" in text
+    assert "Bi yeu cau nop phi rut tien" in text
+    trace = rendered["ĐƠN ĐỀ NGHỊ TRA SOÁT"]
+    trace_text = "\n".join(line for section in trace.sections for line in section.lines)
+    assert "Kính gửi: Ngân hàng Vietcombank" in trace_text
+    assert "Số tiền: 1.500.000đ (Một triệu năm trăm nghìn đồng)" in trace_text
+    assert "Tổng số tiền: 1.700.000đ (Một triệu bảy trăm nghìn đồng)" in trace_text
+    assert "5.000.000" not in trace_text
     for document in case.world.pdf.rendered:
         assert document.footer == "Tài liệu do Giờ Vàng hỗ trợ soạn, chưa phải đơn đã được gửi hoặc tiếp nhận chính thức."
-    index = "\n".join(line for section in rendered["DANH MỤC CHỨNG CỨ"].sections for line in section.lines)
+    index = "\n".join(line for section in rendered["Chứng cứ đã lưu"].sections for line in section.lines)
     assert "SHA-256" in index
     assert len(case.world.storage.objects) == 1 + 3
 

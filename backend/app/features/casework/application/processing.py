@@ -4,12 +4,14 @@ from uuid import UUID
 
 from app.core.exceptions import AppException, ErrorCode
 from app.features.casework.application.access import open_case, require_state
-from app.features.casework.application.commands import IdempotencyContext
-from app.features.casework.application.extraction_mapping import (
-    ExtractionDrafts,
-    from_text,
-    from_vision,
+from app.features.casework.application.batch_reading import (
+    BatchReading,
+    ReadingFailed,
+    context_images,
+    read_batch,
 )
+from app.features.casework.application.commands import IdempotencyContext
+from app.features.casework.application.extraction_mapping import ExtractionDrafts
 from app.features.casework.application.idempotent import (
     claim_key,
     replayed,
@@ -21,7 +23,9 @@ from app.features.casework.application.review_state import refresh_review_state
 from app.features.casework.application.runtime import Runtime
 from app.features.casework.application.views import EvidenceView, ProcessingResult
 from app.features.casework.domain.case_policy import PROCESS_STATES
+from app.features.casework.domain.duplicates import same_transaction
 from app.features.casework.domain.gaps import value_signature
+from app.features.casework.domain.reader_notes import ReaderNote, merge_notes
 from app.features.casework.domain.records import (
     Case,
     Evidence,
@@ -30,7 +34,6 @@ from app.features.casework.domain.records import (
 )
 from app.features.casework.domain.states import (
     CaseStatus,
-    EvidenceType,
     FieldStatus,
     ProcessingStatus,
     QuestionStatus,
@@ -39,20 +42,15 @@ from app.features.casework.domain.states import (
 PERMANENT_FAILURES = frozenset(
     {ErrorCode.FIELD_VALUE_INVALID, ErrorCode.UNSUPPORTED_MEDIA_TYPE, ErrorCode.FILE_TOO_LARGE}
 )
+UNREADABLE_IMAGE = ErrorCode.UNSUPPORTED_MEDIA_TYPE
 
 EvidenceSnapshot = tuple[UUID, bytes, str | None, ProcessingStatus]
-
-
-class EvidenceFailed(Exception):
-    def __init__(self, evidence_id: UUID, error: AppException) -> None:
-        super().__init__(error.code.value)
-        self.evidence_id = evidence_id
-        self.error = error
 
 
 @dataclass(frozen=True, slots=True)
 class ProcessingPlan:
     targets: tuple[Evidence, ...]
+    context: tuple[Evidence, ...] = ()
     replay: ProcessingResult | None = None
 
 
@@ -81,24 +79,28 @@ def _transaction_identity(transaction: Transaction) -> tuple[object, ...]:
     )
 
 
-async def _extract(runtime: Runtime, evidence: Evidence) -> ExtractionDrafts:
-    if evidence.evidence_type is EvidenceType.TEXT:
-        return from_text(evidence.content_text or "")
-    if evidence.storage_key is None:
-        raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
-    data = await runtime.storage.read(evidence.storage_key)
-    extraction = await runtime.vision.read(data, evidence.mime_type)
-    return from_vision(extraction)
+def _is_duplicate(
+    candidate: Transaction,
+    seen: set[tuple[object, ...]],
+    known: Sequence[Transaction],
+) -> bool:
+    return _transaction_identity(candidate) in seen or any(
+        same_transaction(candidate, item) for item in known
+    )
 
 
-async def _extract_all(runtime: Runtime, targets: Sequence[Evidence]) -> dict[UUID, ExtractionDrafts]:
-    drafts: dict[UUID, ExtractionDrafts] = {}
-    for evidence in targets:
-        try:
-            drafts[evidence.id] = await _extract(runtime, evidence)
-        except AppException as exc:
-            raise EvidenceFailed(evidence.id, exc) from exc
-    return drafts
+async def _store_notes(
+    repos: Repositories,
+    case_id: UUID,
+    notes: Mapping[UUID, tuple[ReaderNote, ...]],
+) -> None:
+    for evidence_id, found in notes.items():
+        current = await repos.evidence.get(case_id, evidence_id)
+        if current is None:
+            continue
+        merged = merge_notes(current.reader_notes, found)
+        if merged != current.reader_notes:
+            await repos.evidence.set_reader_notes(evidence_id, merged)
 
 
 async def _run_extraction(
@@ -106,17 +108,19 @@ async def _run_extraction(
     repos: Repositories,
     case: Case,
     targets: Sequence[Evidence],
-    drafts_by_evidence: Mapping[UUID, ExtractionDrafts],
+    reading: BatchReading,
 ) -> Case:
     now = runtime.now()
     seen_fields = {
         _field_identity(item.field_key, item.raw_value) for item in await repos.fields.list(case.id)
     }
-    seen_transactions = {
-        _transaction_identity(item) for item in await repos.transactions.list(case.id)
-    }
+    known_transactions = list(await repos.transactions.list(case.id))
+    seen_transactions = {_transaction_identity(item) for item in known_transactions}
     for evidence in targets:
-        drafts = drafts_by_evidence[evidence.id]
+        if evidence.id in reading.unreadable:
+            await repos.evidence.set_processing(evidence.id, ProcessingStatus.FAILED, UNREADABLE_IMAGE.value)
+            continue
+        drafts = reading.drafts.get(evidence.id, ExtractionDrafts())
         new_fields: list[ExtractedField] = []
         for draft in drafts.fields:
             identity = _field_identity(draft.field_key, draft.raw_value)
@@ -157,14 +161,20 @@ async def _run_extraction(
                 updated_at=now,
                 version=1,
             )
-            identity = _transaction_identity(candidate)
-            if identity not in seen_transactions:
-                seen_transactions.add(identity)
-                new_transactions.append(candidate)
+            if _is_duplicate(candidate, seen_transactions, known_transactions):
+                continue
+            seen_transactions.add(_transaction_identity(candidate))
+            known_transactions.append(candidate)
+            new_transactions.append(candidate)
         await repos.fields.add_many(new_fields)
         await repos.transactions.add_many(new_transactions)
         await repos.evidence.set_processing(evidence.id, ProcessingStatus.PROCESSED, None)
+    await _store_notes(repos, case.id, reading.notes)
     return await refresh_review_state(runtime, repos, case)
+
+
+def _count(evidence: Sequence[Evidence], status: ProcessingStatus) -> int:
+    return sum(1 for item in evidence if item.processing_status is status)
 
 
 async def _result(repos: Repositories, case: Case) -> ProcessingResult:
@@ -174,13 +184,12 @@ async def _result(repos: Repositories, case: Case) -> ProcessingResult:
     return ProcessingResult(
         case_id=case.id,
         status=case.status.value,
-        processed_evidence_count=sum(
-            1 for item in evidence if item.processing_status is ProcessingStatus.PROCESSED
-        ),
+        processed_evidence_count=_count(evidence, ProcessingStatus.PROCESSED),
         field_count=sum(1 for item in fields if item.status is not FieldStatus.REJECTED),
         pending_question_count=sum(
             1 for item in questions if item.status is QuestionStatus.PENDING
         ),
+        failed_evidence_count=_count(evidence, ProcessingStatus.FAILED),
     )
 
 
@@ -188,11 +197,12 @@ async def _record_failure(
     runtime: Runtime,
     case_id: UUID,
     token: str,
-    planned: Evidence,
-    failure: EvidenceFailed,
+    planned: Sequence[Evidence],
+    failure: ReadingFailed,
 ) -> None:
     if failure.error.code not in PERMANENT_FAILURES:
         return
+    failed = set(failure.evidence_ids)
     async with runtime.transaction() as repos:
         try:
             case = await open_case(repos, case_id, token, runtime.now())
@@ -200,13 +210,16 @@ async def _record_failure(
             if exc.code is ErrorCode.CASE_NOT_FOUND:
                 return
             raise
-        current = await repos.evidence.get(case.id, planned.id)
-        if current is not None and _snapshot(current) == _snapshot(planned):
-            await repos.evidence.set_processing(
-                planned.id,
-                ProcessingStatus.FAILED,
-                failure.error.code.value,
-            )
+        for item in planned:
+            if item.id not in failed:
+                continue
+            current = await repos.evidence.get(case.id, item.id)
+            if current is not None and _snapshot(current) == _snapshot(item):
+                await repos.evidence.set_processing(
+                    item.id,
+                    ProcessingStatus.FAILED,
+                    failure.error.code.value,
+                )
 
 
 async def _plan_process(
@@ -225,7 +238,7 @@ async def _plan_process(
         previous = replayed(claim, ProcessingResult)
         if previous is not None:
             return ProcessingPlan(targets=(), replay=previous)
-        return ProcessingPlan(targets=tuple(_pending(evidence)))
+        return ProcessingPlan(targets=tuple(_pending(evidence)), context=context_images(evidence))
 
 
 async def _commit_process(
@@ -234,7 +247,7 @@ async def _commit_process(
     token: str,
     idempotency: IdempotencyContext,
     plan: ProcessingPlan,
-    drafts: Mapping[UUID, ExtractionDrafts],
+    reading: BatchReading,
 ) -> ProcessingResult:
     async with runtime.transaction() as repos:
         case = await open_case(repos, case_id, token, runtime.now())
@@ -249,7 +262,7 @@ async def _commit_process(
                 raise AppException(ErrorCode.INVALID_CASE_STATE)
             if not pending and case.status is CaseStatus.READY:
                 return await _result(repos, case)
-            updated = await _run_extraction(runtime, repos, case, pending, drafts)
+            updated = await _run_extraction(runtime, repos, case, pending, reading)
             return await _result(repos, updated)
 
         return await run_idempotent(repos, idempotency, {}, ProcessingResult, 200, produce)
@@ -265,12 +278,11 @@ async def process_case(
     if plan.replay is not None:
         return plan.replay
     try:
-        drafts = await _extract_all(runtime, plan.targets)
-    except EvidenceFailed as failure:
-        planned = next(item for item in plan.targets if item.id == failure.evidence_id)
-        await _record_failure(runtime, case_id, token, planned, failure)
+        reading = await read_batch(runtime, case_id, plan.targets, plan.context)
+    except ReadingFailed as failure:
+        await _record_failure(runtime, case_id, token, plan.targets, failure)
         raise failure.error from failure
-    return await _commit_process(runtime, case_id, token, idempotency, plan, drafts)
+    return await _commit_process(runtime, case_id, token, idempotency, plan, reading)
 
 
 async def _plan_retry(
@@ -278,7 +290,7 @@ async def _plan_retry(
     case_id: UUID,
     token: str,
     evidence_id: UUID,
-) -> Evidence:
+) -> ProcessingPlan:
     async with runtime.transaction() as repos:
         case = await open_case(repos, case_id, token, runtime.now(), lock=False)
         require_state(case, PROCESS_STATES)
@@ -287,7 +299,8 @@ async def _plan_retry(
             raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
         if evidence.processing_status is not ProcessingStatus.FAILED:
             raise AppException(ErrorCode.INVALID_EVIDENCE_STATE)
-        return evidence
+        context = context_images(await repos.evidence.list(case.id), exclude={evidence.id})
+        return ProcessingPlan(targets=(evidence,), context=context)
 
 
 async def _commit_retry(
@@ -295,7 +308,7 @@ async def _commit_retry(
     case_id: UUID,
     token: str,
     planned: Evidence,
-    drafts: Mapping[UUID, ExtractionDrafts],
+    reading: BatchReading,
 ) -> EvidenceView:
     async with runtime.transaction() as repos:
         case = await open_case(repos, case_id, token, runtime.now())
@@ -305,7 +318,7 @@ async def _commit_retry(
             raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
         if _snapshot(current) != _snapshot(planned):
             raise AppException(ErrorCode.INVALID_EVIDENCE_STATE)
-        await _run_extraction(runtime, repos, case, [current], drafts)
+        await _run_extraction(runtime, repos, case, [current], reading)
         refreshed = await repos.evidence.get(case.id, planned.id)
         if refreshed is None:
             raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
@@ -318,10 +331,10 @@ async def retry_evidence(
     token: str,
     evidence_id: UUID,
 ) -> EvidenceView:
-    planned = await _plan_retry(runtime, case_id, token, evidence_id)
+    plan = await _plan_retry(runtime, case_id, token, evidence_id)
     try:
-        drafts = await _extract_all(runtime, [planned])
-    except EvidenceFailed as failure:
-        await _record_failure(runtime, case_id, token, planned, failure)
+        reading = await read_batch(runtime, case_id, plan.targets, plan.context)
+    except ReadingFailed as failure:
+        await _record_failure(runtime, case_id, token, plan.targets, failure)
         raise failure.error from failure
-    return await _commit_retry(runtime, case_id, token, planned, drafts)
+    return await _commit_retry(runtime, case_id, token, plan.targets[0], reading)

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -8,6 +8,9 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from app.core.idempotency import IdempotencyClaim
+from app.features.casework.domain.action_plan import ActionDraft, NarrativePlan
+from app.features.casework.domain.document_content import DocumentContent
+from app.features.casework.domain.reader_notes import ReaderNote
 from app.features.casework.domain.records import (
     ActionItem,
     Case,
@@ -21,9 +24,14 @@ from app.features.casework.domain.records import (
     StoredCase,
     Transaction,
 )
-from app.features.casework.domain.states import CaseStatus, EntityType, ProcessingStatus
+from app.features.casework.domain.states import (
+    CaseStatus,
+    DocumentType,
+    EntityType,
+    ProcessingStatus,
+)
 from app.features.casework.domain.support import SupportCriteria, SupportLink
-from app.platform.llm.schemas import VisionExtraction
+from app.platform.llm.schemas import VisionCaseReading, VisionImage
 
 
 class CaseRepository(Protocol):
@@ -63,6 +71,8 @@ class EvidenceRepository(Protocol):
         status: ProcessingStatus,
         error_code: str | None,
     ) -> None: ...
+
+    async def set_reader_notes(self, evidence_id: UUID, notes: Sequence[ReaderNote]) -> None: ...
 
     async def delete(self, evidence_id: UUID) -> None: ...
 
@@ -202,7 +212,41 @@ class TransactionScope(Protocol):
 
 
 class VisionPort(Protocol):
-    async def read(self, image: bytes, mime_type: str) -> VisionExtraction: ...
+    async def read_case(
+        self,
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
+    ) -> VisionCaseReading: ...
+
+
+class ActionPlanner(Protocol):
+    def default_plan(
+        self,
+        transactions: Sequence[Transaction],
+        *,
+        claimed_receipt: bool,
+        now: datetime,
+    ) -> list[ActionDraft]: ...
+
+    async def narrative_plan(
+        self,
+        case: Case,
+        transactions: Sequence[Transaction],
+        *,
+        claimed_receipt: bool,
+        story: str,
+        now: datetime,
+    ) -> NarrativePlan: ...
+
+
+class DocumentWriter(Protocol):
+    def content(
+        self,
+        document_type: DocumentType,
+        snapshot: Mapping[str, Any],
+        now: datetime,
+    ) -> DocumentContent: ...
 
 
 CaseDeletionObserver = Callable[[tuple[UUID, ...]], Awaitable[None]]

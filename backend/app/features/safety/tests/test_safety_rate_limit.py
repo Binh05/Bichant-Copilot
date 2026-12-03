@@ -6,10 +6,12 @@ from app.features.safety.tests.support import (
     API_PREFIX,
     assert_envelope,
     build_safety_app,
+    image_bytes,
 )
 
 CHECKLIST_URL = f"{API_PREFIX}/emergency-checklist"
 SCAM_CHECK_URL = f"{API_PREFIX}/scam-checks/message"
+SCAM_IMAGE_URL = f"{API_PREFIX}/scam-checks/image"
 BURST = 2
 
 
@@ -47,7 +49,15 @@ def post_scam_check(client):
     return client.post(SCAM_CHECK_URL, json={"content": "Xin chào"})
 
 
-@pytest.mark.parametrize("send", [get_checklist, post_scam_check], ids=["checklist", "scam_check"])
+def post_scam_image(client):
+    return client.post(SCAM_IMAGE_URL, files={"file": ("shot.png", image_bytes(), "image/png")})
+
+
+@pytest.mark.parametrize(
+    "send",
+    [get_checklist, post_scam_check, post_scam_image],
+    ids=["checklist", "scam_check", "scam_image"],
+)
 def test_route_returns_429_envelope_with_retry_after_when_limit_is_exceeded(limited_client, send):
     exhaust(limited_client, send)
     response = send(limited_client)
@@ -64,6 +74,20 @@ def test_checklist_and_scam_check_use_distinct_buckets(limited_client):
     assert get_checklist(limited_client).status_code == 200
     assert get_checklist(limited_client).status_code == 200
     assert get_checklist(limited_client).status_code == 429
+
+
+def test_image_check_has_its_own_bucket(limited_client):
+    exhaust(limited_client, post_scam_image)
+    assert post_scam_image(limited_client).status_code == 429
+    exhaust(limited_client, post_scam_check)
+    assert post_scam_check(limited_client).status_code == 429
+
+
+def test_image_limit_is_checked_before_file_validation(limited_client):
+    exhaust(limited_client, post_scam_image)
+    response = limited_client.post(SCAM_IMAGE_URL, files={"other": ("shot.png", b"x", "image/png")})
+    assert assert_envelope(response)["error"]["code"] == "RATE_LIMITED"
+    assert response.status_code == 429
 
 
 def test_limit_is_checked_before_request_validation(limited_client):

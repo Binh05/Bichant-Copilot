@@ -260,7 +260,8 @@ def test_action_items_can_only_be_completed_or_skipped() -> None:
     items = assert_envelope(case.call("GET", "/action-items"))["data"]["items"]
     priorities = [item["priority"] for item in items]
     assert priorities == sorted(priorities, reverse=True)
-    assert {"STOP_FURTHER_PAYMENT", "CONTACT_PROVIDER_TRACE", "REPORT_TO_AUTHORITIES"} <= {item["rule_code"] for item in items}
+    assert {"stop_transfers", "call_bank_hotline:VCB", "keep_evidence", "report_police"} <= {item["rule_code"] for item in items}
+    assert all(item["sources"] for item in items)
     target = items[0]
     no_header = case.call("PATCH", f"/action-items/{target['id']}", json={"status": "done"})
     assert no_header.status_code == 400 and error_code(no_header) == "INVALID_REQUEST"
