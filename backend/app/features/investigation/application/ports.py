@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from app.features.casework.api import (
     ConfirmedGraphDto,
     EntitySupportReconciliation,
 )
+from app.features.investigation.domain.brief import BriefCluster, BriefDraft
 from app.features.risk_registry.api import (
     AppealCursor,
     AppealDecisionCommand,
@@ -62,3 +64,7 @@ class RiskRegistryPort(Protocol):
     async def resolve_appeal(self, command: AppealDecisionCommand) -> AppealResolutionDto: ...
 
     async def reject_appeal(self, command: AppealDecisionCommand) -> AppealDto: ...
+
+
+class BriefDrafter(Protocol):
+    async def draft(self, cluster: BriefCluster, now: datetime) -> BriefDraft: ...

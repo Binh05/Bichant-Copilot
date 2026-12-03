@@ -89,6 +89,10 @@ class QuestionSchema(ResponseSchema):
     status: str
     answer: dict[str, Any] | None
     answered_at: datetime | None
+    target_field: str | None
+    transaction_ids: list[UUID]
+    allow_upload: bool
+    written_by: str
 
 
 class QuestionListSchema(ResponseSchema):
@@ -101,3 +105,26 @@ class AnswerPayload(RequestSchema):
 
 class AnswerRequest(RequestSchema):
     answer: AnswerPayload
+
+
+class ReporterRequest(RequestSchema):
+    full_name: str
+    phone: str
+    address: str | None = None
+    date_of_birth: str | None = None
+    id_number: str | None = None
+    id_issued_on: str | None = None
+    id_issued_by: str | None = None
+
+    def to_details(self) -> dict[str, str | None]:
+        return self.model_dump()
+
+
+class ReporterSchema(ResponseSchema):
+    full_name: str
+    phone: str
+    address: str | None
+    date_of_birth: str | None
+    id_number: str | None
+    id_issued_on: str | None
+    id_issued_by: str | None

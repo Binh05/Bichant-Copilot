@@ -41,6 +41,9 @@ CONTRACT_ROUTES = {
     ("POST", "/console/appeals/{appeal_id}/resolve"),
     ("POST", "/console/appeals/{appeal_id}/reject"),
 }
+AGENT_LIBRARY = "giovang_agent"
+LIBRARY_IMPORTERS = {"infrastructure/agent_brief.py"}
+PLATFORM_IMPORTS = {"infrastructure/agent_brief.py": {"app.platform.llm.runner"}}
 FORBIDDEN_RUNTIME_WORDS = (("kaf" "ka"), ("out" "box"), ("cel" "ery"), ("rabbit" "mq"), ("web" "socket"), ("event" "_bus"), ("streaming" "response"))
 FORBIDDEN_STORAGE_WORDS = ("sqlalchemy", "asyncsession", "select(", "get_db_session")
 
@@ -112,11 +115,15 @@ def test_foreign_imports_are_limited_to_two_public_facades() -> None:
 
 def test_no_forbidden_modules_or_interfaces_are_imported() -> None:
     for path in runtime_files():
+        relative = path.relative_to(FEATURE_ROOT).as_posix()
         for module in imports_of(path):
             assert not module.startswith("app.interfaces"), path.name
             assert not module.startswith("app.agent"), path.name
-            assert not module.startswith("app.platform"), path.name
             assert not module.startswith("app.core.db"), path.name
+            if module.startswith("app.platform"):
+                assert module in PLATFORM_IMPORTS.get(relative, set()), f"{relative}: {module}"
+            if module.split(".")[0] == AGENT_LIBRARY:
+                assert relative in LIBRARY_IMPORTERS, f"{relative}: {module}"
 
 
 def test_domain_is_pure_python() -> None:

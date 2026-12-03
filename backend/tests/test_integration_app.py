@@ -58,6 +58,7 @@ DOCUMENTED_ENDPOINTS = {
     ("GET", "/cases/{case_id}/follow-up-questions"),
     ("PUT", "/cases/{case_id}/follow-up-questions/{question_id}/answer"),
     ("PUT", "/cases/{case_id}/follow-up-questions/{question_id}/skip"),
+    ("PUT", "/cases/{case_id}/reporter"),
     ("POST", "/cases/{case_id}/confirm"),
     ("GET", "/cases/{case_id}/timeline"),
     ("POST", "/cases/{case_id}/transactions"),

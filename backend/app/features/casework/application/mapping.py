@@ -96,6 +96,10 @@ def question_view(question: FollowUpQuestion) -> QuestionView:
         status=question.status.value,
         answer=question.answer,
         answered_at=question.answered_at,
+        target_field=question.target_field.value if question.target_field else None,
+        transaction_ids=question.target_transaction_ids,
+        allow_upload=question.allow_upload,
+        written_by=question.written_by.value,
     )
 
 

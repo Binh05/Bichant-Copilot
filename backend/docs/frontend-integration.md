@@ -167,7 +167,7 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Xem nguồn | `GET /cases/{case_id}/evidence/{evidence_id}/content` | C | Không body | text trực tiếp hoặc metadata signed URL |
 | Xóa chứng cứ | `DELETE /cases/{case_id}/evidence/{evidence_id}` | C | Không body | `{deleted: true}` |
 | Thử lại chứng cứ lỗi | `POST /cases/{case_id}/evidence/{evidence_id}/retry` | C | Không body | `Evidence` sau khi xử lý xong |
-| Chạy xử lý | `POST /cases/{case_id}/processing` | C | `Idempotency-Key`, không body | summary xử lý cuối cùng, gồm `failed_evidence_count`; `200`. Mất 15-60 giây, tối đa 120 giây |
+| Chạy xử lý | `POST /cases/{case_id}/processing` | C | `Idempotency-Key`, không body | summary xử lý cuối cùng, gồm `failed_evidence_count` và `pending_question_count`; `200`. Mất 20-90 giây, tối đa khoảng 165 giây |
 
 ### 7.3 Review, xác nhận và kết quả
 
@@ -175,9 +175,10 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 |---|---|---:|---|---|
 | Review | `GET /cases/{case_id}/review` | C | Không body | fields, transactions, conflicts, required keys, source images, `notes` (cảnh báo bill giả) |
 | Xác nhận/từ chối field | `PATCH /cases/{case_id}/fields/{field_id}` | C | `If-Match`; `{action, confirmed_value?}` | field và version mới |
-| Câu hỏi bổ sung | `GET /cases/{case_id}/follow-up-questions` | C | Không body | `{items: Question[]}` |
-| Trả lời câu hỏi | `PUT /cases/{case_id}/follow-up-questions/{question_id}/answer` | C | `{answer: {value}}` | question đã cập nhật |
+| Câu hỏi bổ sung | `GET /cases/{case_id}/follow-up-questions` | C | Không body | `{items: Question[]}`, tối đa 3 câu |
+| Trả lời câu hỏi | `PUT /cases/{case_id}/follow-up-questions/{question_id}/answer` | C | `{answer: {value}}`, kiểu `value` theo `target_field` | question đã cập nhật; giá trị được ghi vào giao dịch |
 | Bỏ qua câu hỏi | `PUT /cases/{case_id}/follow-up-questions/{question_id}/skip` | C | Không body | question đã cập nhật |
+| Thông tin người trình báo | `PUT /cases/{case_id}/reporter` | C | `{full_name, phone, address?, date_of_birth?, id_number?, id_issued_on?, id_issued_by?}` | giá trị đã chuẩn hóa; `200` |
 | Chốt hồ sơ | `POST /cases/{case_id}/confirm` | C | Không body | case `ready`, totals, số action item |
 | Timeline | `GET /cases/{case_id}/timeline` | C | Không body | transactions và totals VND |
 | Nhập giao dịch bằng tay | `POST /cases/{case_id}/transactions` | C | `Idempotency-Key`; chiều tiền, số tiền VND, thời điểm có múi giờ | `201`, bản nháp và totals hiện tại |
@@ -196,7 +197,7 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Queue | `GET /console/cases` | S:c | `status?`, `min_urgent_score?`, `cursor?`, `limit=1..100` | `{items, next_cursor}` |
 | Case masked | `GET /console/cases/{case_id}` | S:c | Không body | totals, timeline, entities masked, action progress, score/version |
 | Đồ thị component | `GET /console/cases/{case_id}/component` | S:c | Không body | cases, entities, edges, `component_version` |
-| Brief | `POST /console/cases/{case_id}/component/brief` | S:c | `{component_version}` | facts do code tính và draft cần staff review |
+| Brief | `POST /console/cases/{case_id}/component/brief` | S:c | `{component_version}` | `ComponentBrief` ở mục 9: facts do code tính, đoạn tóm tắt, đề nghị theo ngân hàng, `drafted_by`; có thể mất tới 45 giây |
 | Danh sách risk flag | `GET /console/risk-flags` | S:r | `status?`, `risk_level?`, `cursor?`, `limit?` | `{items, next_cursor}` |
 | Tạo risk flag | `POST /console/risk-flags` | S:r | `Idempotency-Key`; entity, risk, reasons, component version | risk flag `pending`; `201` |
 | Duyệt risk flag | `POST /console/risk-flags/{flag_id}/approve` | S:r | `If-Match`; `{review_note?}` | risk flag `approved` |
@@ -207,6 +208,15 @@ Ký hiệu auth: `P` public, `C` case token, `S:c` staff `console:read`, `S:r` s
 | Từ chối appeal | `POST /console/appeals/{appeal_id}/reject` | S:a | `If-Match`; `{resolution_note}` | appeal `rejected` |
 
 Queue mặc định loại case `closed`. Thứ tự cố định là `urgent_score DESC`, `incident_at ASC NULLS LAST`, `created_at ASC`, `case_id ASC`. Cursor là opaque, không tự giải mã hoặc sửa.
+
+Màn brief:
+
+- Gửi `component_version` vừa nhận từ `GET /component`. Đặt timeout phía client khoảng 60 giây; backend chờ model tối đa 45 giây.
+- Hiện `paragraphs` thành từng đoạn. Con số lấy từ `facts`, không tự tính lại.
+- Mỗi phần tử `requests` là một đề nghị gửi một ngân hàng: hiện `paragraphs` rồi danh sách `identifiers` (chỉ có giá trị đã che). `entity_id` khớp với `entities` của component, dùng để tô node trên đồ thị hoặc mở form tạo risk flag. `requests` rỗng khi component không có tài khoản nhận; khi đó chỉ hiện `coordination_draft`.
+- `drafted_by = "template"` nghĩa là AI không viết được và đây là câu mẫu. Nên hiện "AI chưa soạn được, đây là bản mẫu. Bạn có thể thử lại."
+- Luôn ghi rõ đây là bản nháp cần nhân viên duyệt (`requires_staff_review = true`). API không gửi gì ra ngoài.
+- `409 STALE_COMPONENT`: đồ thị đã đổi, có thể trong lúc AI đang soạn. Tải lại component rồi gửi lại.
 
 ### 7.5 Partner, ví mô phỏng và appeal công khai
 
@@ -356,7 +366,9 @@ Không gửi body. Request chờ đọc toàn bộ evidence pending và chỉ tr
 }
 ```
 
-Backend không có event, queue, SSE, WebSocket hoặc progress polling. Frontend hiển thị loading cho chính request này; AI đọc mọi ảnh trong một lần gọi nên request thường mất 15-60 giây, tối đa 120 giây. Đặt timeout phía client trên 130 giây. Sau `200`, gọi `GET /review` và `GET /follow-up-questions`. Khi timeout mạng, retry cùng `Idempotency-Key`.
+Backend không có event, queue, SSE, WebSocket hoặc progress polling. Frontend hiển thị loading cho chính request này. AI đọc mọi ảnh và văn bản dán trong một lần gọi (tối đa 120 giây), rồi agent chọn câu hỏi bổ sung (tối đa 45 giây), nên request thường mất 20-90 giây. Đặt timeout phía client 180 giây. Sau `200`, gọi `GET /review` và `GET /follow-up-questions`. Khi timeout mạng, retry cùng `Idempotency-Key`.
+
+- Văn bản dán (ví dụ tin nhắn SMS biến động số dư) giờ được AI đọc và có thể thành giao dịch trong `GET /review`, với `evidence_id` là id của văn bản. Số điện thoại và link trong văn bản vẫn được lọc thành trường như trước. Văn bản không có `source_images`; mở nội dung qua `GET /evidence/{id}/content`.
 
 - `failed_evidence_count > 0`: một số ảnh hỏng hoặc không đọc được, có `processing_status = "failed"` trong `GET /evidence`. Nhắc người dùng chụp lại; các ảnh khác vẫn được đọc.
 - `503 MODEL_UNAVAILABLE`: AI tạm thời không dùng được, không có gì được ghi. Cho người dùng thử lại sau với `Idempotency-Key` mới.
@@ -440,11 +452,91 @@ Từ chối:
 {"action": "reject"}
 ```
 
-Trả lời follow-up:
+`required_field_keys` giờ là `["victim.full_name", "victim.phone"]`. Hai trường này nhập bằng form người trình báo (mục 8.4b), không còn là câu hỏi.
+
+### 8.4a Câu hỏi bổ sung
+
+Sau `POST /processing`, agent chọn tối đa 3 câu cho cả vụ, mỗi câu hỏi về một trường của một giao dịch. AI lỗi thì backend dùng câu mẫu, nên luôn hiện được câu hỏi khi còn chỗ thiếu.
+
+```ts
+type Question = {
+  id: string;
+  sequence_no: 1 | 2 | 3;
+  question: string;
+  reason: string;
+  status: "pending" | "answered" | "skipped";
+  answer: {value: unknown} | null;
+  answered_at: string | null;
+  target_field:
+    | "amount_vnd"
+    | "occurred_at"
+    | "transaction_code"
+    | "bank_name"
+    | "counterparty_account"
+    | "direction"
+    | "role"
+    | null;
+  transaction_ids: string[];
+  allow_upload: boolean;
+  written_by: "ai" | "rules";
+};
+```
+
+Cách hiện:
+
+- Hiện `question` làm câu hỏi và `reason` bằng chữ nhỏ bên dưới. Không hiện `target_field` hay `written_by` cho người dùng.
+- Đặt ô nhập theo `target_field`, đánh dấu giao dịch có id trong `transaction_ids` ở danh sách giao dịch.
+- `allow_upload = true` thì có thêm nút "Gửi ảnh rõ hơn": tải ảnh lên rồi gọi `POST /processing` với key mới; câu cũ vẫn `pending` cho tới khi trả lời hoặc bỏ qua.
+- `target_field = "role"` thì chỉ hiện hai nút "Có" và "Không".
+- `target_field = null` là câu tạo trước bản này: chỉ hiện nút "Bỏ qua".
+
+Trả lời, `value` theo `target_field`:
+
+| `target_field` | Ô nhập | `value` gửi lên |
+|---|---|---|
+| `amount_vnd` | Số tiền | `1500000` (số nguyên) |
+| `occurred_at` | Ngày và giờ | `"2026-11-29T14:20:00+07:00"` |
+| `transaction_code` | Chữ | `"FT1234567890"` |
+| `bank_name` | Chọn ngân hàng | `"VCB"` |
+| `counterparty_account` | Số tài khoản và ngân hàng | `{"account_number": "970412345678", "bank_code": "VCB"}` |
+| `direction` | Chuyển đi hay nhận về | `"outgoing"` hoặc `"incoming"` |
+| `role` | Có hoặc Không | `true` hoặc `false` |
 
 ```json
 {"answer": {"value": "FT1234567890"}}
 ```
+
+Sau khi trả lời, tải lại `GET /review`: giao dịch có giá trị mới và `version` mới. Lỗi:
+
+- `422 FIELD_VALUE_INVALID` với `details[0].field = "answer.value"`: giá trị sai kiểu, hiện "Giá trị chưa đúng, bạn kiểm tra lại giúp mình nhé."
+- `409 INVALID_CASE_STATE`: câu đã trả lời bằng giá trị khác hoặc đã bỏ qua. Nếu `details[0].code = "TRANSACTION_NOT_FOUND"` thì giao dịch đã bị xóa; cho người dùng bỏ qua câu.
+
+### 8.4b Form người trình báo
+
+```http
+PUT /api/v1/cases/{case_id}/reporter
+Authorization: Bearer gv_case_...
+```
+
+```json
+{
+  "full_name": "Nguyễn Thị Lan",
+  "phone": "0912 345 678",
+  "address": "12 Lê Lợi, phường Bến Nghé, TP. Hồ Chí Minh",
+  "date_of_birth": "1990-01-31",
+  "id_number": "001190012345",
+  "id_issued_on": "2021-06-01",
+  "id_issued_by": "Cục Cảnh sát QLHC về TTXH"
+}
+```
+
+- `full_name` và `phone` bắt buộc; các trường khác có thể bỏ. Ngày dạng `YYYY-MM-DD`. Số CCCD 12 số hoặc CMND 9 số.
+- PUT thay toàn bộ: trường không gửi bị xóa, nên luôn gửi đủ form. Gửi lại cùng giá trị không sao.
+- `200` trả giá trị đã chuẩn hóa (số điện thoại dạng `+84...`). Lấy lại giá trị đã lưu từ `GET /review`, các trường `victim.*` có `status = "confirmed"`.
+- `422 FIELD_VALUE_INVALID`: mỗi dòng `details` có `field` là tên ô (`phone`, `date_of_birth`...) và `code` (`PHONE_INVALID`, `DATE_INVALID`, `DATE_IN_FUTURE`, `DATE_BEFORE_BIRTH`, `ID_NUMBER_INVALID`, `TEXT_LENGTH_INVALID`). Không có gì được lưu.
+- `422 VALIDATION_ERROR`: thiếu `full_name` hoặc `phone`, hoặc có trường lạ.
+- Gửi được trước hoặc sau `POST /processing`, kể cả khi vụ đã `ready`. Đơn đã tạo trước đó hiện `is_stale: true`.
+- Ngày sinh, CCCD, ngày cấp, nơi cấp và địa chỉ được in vào đơn trình báo và đơn tra soát.
 
 ### 8.5 Giao dịch, confirm và kết quả
 
@@ -501,7 +593,7 @@ type ConfirmData = {
 };
 ```
 
-Nếu còn field/question/conflict, response là `422 CASE_NOT_CONFIRMABLE`; dùng `error.details` để đưa người dùng về đúng mục.
+Nếu còn câu hỏi `pending`, vụ ở `needs_followup` và `POST /confirm` trả `409 INVALID_CASE_STATE`. Nếu thiếu họ tên, số điện thoại hoặc còn conflict, response là `422 CASE_NOT_CONFIRMABLE`; dùng `error.details` để đưa người dùng về đúng mục: `field = "reporter.full_name"` hoặc `"reporter.phone"` với `code = "FIELD_REQUIRED"` thì mở form người trình báo; `code = "FIELD_CONFLICT"` thì mở mục chọn giá trị. Tài khoản nhận không còn bắt buộc.
 
 ### 8.5a Việc cần làm, lời kể và kiểm tra tin nhắn
 
@@ -627,6 +719,29 @@ type StaffCaseDetail = {
     roles: string[];
   }>;
   action_progress: {total: number; pending: number; done: number; skipped: number};
+};
+
+type ComponentBrief = {
+  component_version: string;
+  facts: {
+    case_count: number;
+    total_confirmed_loss_vnd: number;
+    common_entity_count: number;
+  };
+  summary: string;
+  paragraphs: string[];
+  coordination_draft: string;
+  requests: Array<{
+    to_bank: string | null;
+    paragraphs: string[];
+    identifiers: Array<{
+      entity_id: string;
+      entity_type: "bank_account" | "phone" | "url";
+      masked_value: string;
+    }>;
+  }>;
+  drafted_by: "ai" | "template";
+  requires_staff_review: true;
 };
 
 type RiskFlag = {
@@ -838,12 +953,13 @@ Partner call phải nằm ở BFF/server-side. Server helper thêm `X-API-Key`; 
 5. Upload ảnh bằng multipart `files` và/hoặc thêm text evidence.
 6. Tạo key mới cho command processing, gọi `POST /cases/{id}/processing` và chờ response cuối. Không poll.
 7. Gọi `GET /review` và `GET /follow-up-questions`.
-8. Với mỗi field/transaction, gửi `If-Match` từ `version`; khi nhận `409 STALE_RESOURCE`, tải lại review.
-9. Trả lời hoặc skip mọi question pending; xử lý conflict và field bắt buộc.
-10. Gọi `POST /confirm`. Nếu `422 CASE_NOT_CONFIRMABLE`, ánh xạ `error.details` về UI review.
-11. Khi case `ready`, tải timeline, action items và tạo tài liệu nếu người dùng yêu cầu.
-12. Với source image/PDF, lấy signed URL mới khi hết hạn. Không lưu URL vào local storage.
-13. Cho phép người dùng `DELETE /cases/{id}`; backend cũng tự xóa khi hết 24 giờ.
+8. Cho người dùng điền form người trình báo, gọi `PUT /cases/{id}/reporter`.
+9. Với mỗi field/transaction, gửi `If-Match` từ `version`; khi nhận `409 STALE_RESOURCE`, tải lại review.
+10. Trả lời hoặc skip mọi question pending; xử lý conflict.
+11. Gọi `POST /confirm`. Nếu `422 CASE_NOT_CONFIRMABLE`, ánh xạ `error.details` về UI review.
+12. Khi case `ready`, tải timeline, action items và tạo tài liệu nếu người dùng yêu cầu.
+13. Với source image/PDF, lấy signed URL mới khi hết hạn. Không lưu URL vào local storage.
+14. Cho phép người dùng `DELETE /cases/{id}`; backend cũng tự xóa khi hết 24 giờ.
 
 Frontend nên dùng `allowed_actions` và status từ backend thay vì tự suy diễn state transition.
 

@@ -20,7 +20,13 @@ from app.platform.llm.client import (
     build_vision_reader,
     get_vision_reader,
 )
-from app.platform.llm.schemas import MAX_CASE_IMAGES, VisionCaseReading, VisionImage
+from app.platform.llm.schemas import (
+    MAX_CASE_IMAGES,
+    MAX_CASE_TEXTS,
+    VisionCaseReading,
+    VisionImage,
+    VisionText,
+)
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"image"
 JPEG = b"\xff\xd8\xff\xe0" + b"image"
@@ -66,9 +72,17 @@ class StaticProvider:
     def __init__(self, output: Any) -> None:
         self.output = output
         self.calls: list[tuple[str, Batch, frozenset[str]]] = []
+        self.texts: list[tuple[VisionText, ...]] = []
 
-    async def extract_case(self, case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str]) -> Any:
+    async def extract_case(
+        self,
+        case_id: str,
+        images: Sequence[VisionImage],
+        new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
+    ) -> Any:
         self.calls.append((case_id, tuple(images), new_ids))
+        self.texts.append(tuple(texts))
         return self.output
 
 
@@ -76,12 +90,12 @@ class RaisingProvider:
     def __init__(self, error: BaseException) -> None:
         self.error = error
 
-    async def extract_case(self, case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str]) -> str:
+    async def extract_case(self, case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str], texts: Sequence[VisionText] = ()) -> str:
         raise self.error
 
 
 class SlowProvider:
-    async def extract_case(self, case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str]) -> str:
+    async def extract_case(self, case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str], texts: Sequence[VisionText] = ()) -> str:
         await asyncio.sleep(5)
         return "{}"
 
@@ -191,7 +205,7 @@ def test_reading_is_limited_to_the_batch_and_has_an_entry_for_every_new_image() 
         lambda data: data.update(notes=data["notes"] * 31),
         lambda data: data.update(unreadable=["not an id!"]),
         lambda data: data["items"].update({"bad key!": EMPTY}),
-        lambda data: data.update(items={f"ev-{index}": EMPTY for index in range(MAX_CASE_IMAGES + 1)}),
+        lambda data: data.update(items={f"ev-{index}": EMPTY for index in range(MAX_CASE_IMAGES + MAX_CASE_TEXTS + 1)}),
         lambda data: data.pop("items"),
     ],
 )

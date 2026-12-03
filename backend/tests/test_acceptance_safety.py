@@ -215,7 +215,7 @@ def test_prompt_injection_in_case_evidence_changes_no_state_beyond_the_case(stac
     processed = data_of(victim.process())
     assert processed["status"] in {"needs_review", "needs_followup"}
     assert stack.registry_store.state.flags == {}
-    assert stack.vision.calls == []
+    assert stack.vision.calls == [()]
     queue = data_of(stack.staff("GET", "/console/cases"))
     assert queue["items"] == []
     assert attack["text"] not in stack.client.get(f"{API}/emergency-checklist").text

@@ -115,7 +115,19 @@ Chỉ link entity từ dữ liệu confirmed. Entity `mentioned` từ text chưa
 }
 ```
 
-Nếu graph đã đổi, trả `409 STALE_COMPONENT`. Backend tính mọi con số bằng code rồi mới cho LLM diễn đạt.
+Scope `console:read`, như trước.
+
+Cách làm:
+
+1. Dựng lại component. Nếu `component_version` khác bản hiện tại, trả `409 STALE_COMPONENT` và không gọi model.
+2. Chuyển component thành đầu vào `Cluster` của thư viện. Chỉ dùng dữ liệu đã xác nhận:
+   - mỗi vụ: thiệt hại đã xác nhận (`loss_vnd` của component), giờ tạo vụ, số lần chuyển đi đã xác nhận và giờ của lần chuyển đi cuối;
+   - mỗi định danh: loại, giá trị đã che và các vụ dùng nó. Tài khoản ngân hàng chỉ được đưa vào khi có vai trò `recipient`; tài khoản chỉ gửi tiền mồi (`sender`) không vào đề nghị gửi ngân hàng.
+   - Không có tên, số điện thoại của nạn nhân, lời kể hay số tài khoản đầy đủ. Mã ngân hàng lấy từ phần đầu giá trị đã che, ví dụ `VCB •••• 1234`.
+3. Gọi `cluster.summarize_cluster` của thư viện trên pool luồng riêng, ngoài mọi transaction DB, chờ tối đa 45 giây. Model chỉ thấy các con số và mã loại, không thấy định danh, id vụ hay giá trị đã che.
+4. Dựng lại component lần nữa. Nếu component đã đổi trong lúc chờ model, trả `409 STALE_COMPONENT`.
+
+Mọi con số do code tính. Thư viện so mọi con số lớn hơn 100 trong bài model viết với dữ liệu của cụm (số vụ, tổng và từng khoản thiệt hại, số lần chuyển, năm), và từ chối bài có số điện thoại, số tài khoản hay link. Model lỗi, hết giờ hoặc bài bị từ chối thì backend dùng câu mẫu của backend và trả `drafted_by = "template"`.
 
 Response `200`:
 
@@ -125,12 +137,31 @@ Response `200`:
   "data": {
     "component_version": "sha256:...",
     "facts": {
-      "case_count": 3,
-      "total_confirmed_loss_vnd": 12440000,
+      "case_count": 2,
+      "total_confirmed_loss_vnd": 8440000,
       "common_entity_count": 1
     },
-    "summary": "Ba vụ có chung một tài khoản nhận đã được người dùng xác nhận.",
-    "coordination_draft": "Đề nghị đơn vị liên quan kiểm tra tài khoản được nêu trong hồ sơ đính kèm.",
+    "summary": "Nhóm có 2 vụ dùng chung tài khoản nhận, tổng thiệt hại đã xác nhận 8.440.000 đồng.\n\nVụ lớn nhất thiệt hại 6.440.000 đồng, nên được xem xét trước các nhóm khác.",
+    "paragraphs": [
+      "Nhóm có 2 vụ dùng chung tài khoản nhận, tổng thiệt hại đã xác nhận 8.440.000 đồng.",
+      "Vụ lớn nhất thiệt hại 6.440.000 đồng, nên được xem xét trước các nhóm khác."
+    ],
+    "coordination_draft": "Tài khoản dưới đây đã nhận tiền trong 2 vụ được người dùng báo cáo. Đề nghị quý ngân hàng xem xét và cân nhắc tạm giữ số dư còn lại theo quy trình.",
+    "requests": [
+      {
+        "to_bank": "VCB",
+        "paragraphs": [
+          "Kính gửi: Ngân hàng VCB",
+          "Tài khoản dưới đây đã nhận tiền trong 2 vụ được người dùng báo cáo. Đề nghị quý ngân hàng xem xét và cân nhắc tạm giữ số dư còn lại theo quy trình.",
+          "Đề nghị này do nhân viên chống gian lận đã xem xét trước khi gửi."
+        ],
+        "identifiers": [
+          {"entity_id": "d813...", "entity_type": "bank_account", "masked_value": "VCB •••• 1234"},
+          {"entity_id": "5a2c...", "entity_type": "phone", "masked_value": "09••••5678"}
+        ]
+      }
+    ],
+    "drafted_by": "ai",
     "requires_staff_review": true
   },
   "error": null,
@@ -139,6 +170,18 @@ Response `200`:
   }
 }
 ```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `facts` | Code backend tính từ component: số vụ, tổng thiệt hại đã xác nhận (số nguyên VND), số định danh xuất hiện trong từ hai vụ trở lên |
+| `summary` | Các đoạn của `paragraphs` nối bằng một dòng trống. Giữ để màn hình cũ vẫn chạy |
+| `paragraphs` | Các đoạn tóm tắt cho nhân viên. `drafted_by = "template"` thì chỉ có một đoạn, bằng `summary` |
+| `coordination_draft` | Phần lời chung của đề nghị phối hợp, không có lời chào và danh sách định danh. `drafted_by = "template"` thì là câu mẫu của backend |
+| `requests` | Mỗi ngân hàng nhận tiền một đề nghị. `to_bank` là mã ngân hàng hoặc `null` khi không nhận ra mã. `paragraphs` gồm lời chào, phần lời, câu cuối. `identifiers` là định danh đã che mà đề nghị nói tới: các tài khoản nhận của ngân hàng đó, rồi mọi số điện thoại và link trong component. Rỗng khi component không có tài khoản nhận |
+| `drafted_by` | `ai`: model viết phần lời và đã qua lớp kiểm số. `template`: model lỗi, hết giờ hoặc bài bị từ chối, nên dùng câu mẫu. Khi `template`, `requests` vẫn có, với phần lời mẫu của thư viện |
+| `requires_staff_review` | Luôn `true` |
+
+Lỗi: `404 CASE_NOT_FOUND` khi vụ không có hoặc chưa xác nhận; `409 STALE_COMPONENT` khi component đổi trước hoặc trong lúc soạn; `422 VALIDATION_ERROR` khi body sai. Model lỗi không làm request lỗi.
 
 API không tự gửi đề nghị ra ngoài.
 

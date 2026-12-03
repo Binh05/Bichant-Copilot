@@ -10,6 +10,7 @@ from uuid import UUID
 from app.core.idempotency import IdempotencyClaim
 from app.features.casework.domain.action_plan import ActionDraft, NarrativePlan
 from app.features.casework.domain.document_content import DocumentContent
+from app.features.casework.domain.gaps import QuestionDraft, QuestionInputs
 from app.features.casework.domain.reader_notes import ReaderNote
 from app.features.casework.domain.records import (
     ActionItem,
@@ -31,7 +32,7 @@ from app.features.casework.domain.states import (
     ProcessingStatus,
 )
 from app.features.casework.domain.support import SupportCriteria, SupportLink
-from app.platform.llm.schemas import VisionCaseReading, VisionImage
+from app.platform.llm.schemas import VisionCaseReading, VisionImage, VisionText
 
 
 class CaseRepository(Protocol):
@@ -217,7 +218,12 @@ class VisionPort(Protocol):
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
     ) -> VisionCaseReading: ...
+
+
+class QuestionChooser(Protocol):
+    async def choose(self, inputs: QuestionInputs, *, now: datetime) -> tuple[QuestionDraft, ...]: ...
 
 
 class ActionPlanner(Protocol):

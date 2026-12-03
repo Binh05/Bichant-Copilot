@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import StringConstraints
@@ -50,9 +50,24 @@ class BriefFactsSchema(ResponseSchema):
     common_entity_count: int
 
 
+class BriefIdentifierSchema(ResponseSchema):
+    entity_id: UUID
+    entity_type: str
+    masked_value: str
+
+
+class CoordinationRequestSchema(ResponseSchema):
+    to_bank: str | None
+    paragraphs: list[str]
+    identifiers: list[BriefIdentifierSchema]
+
+
 class BriefSchema(ResponseSchema):
     component_version: str
     facts: BriefFactsSchema
     summary: str
     coordination_draft: str
     requires_staff_review: bool
+    paragraphs: list[str]
+    requests: list[CoordinationRequestSchema]
+    drafted_by: Literal["ai", "template"]

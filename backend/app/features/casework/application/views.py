@@ -151,6 +151,21 @@ class QuestionView:
     status: str
     answer: dict[str, Any] | None
     answered_at: datetime | None
+    target_field: str | None = None
+    transaction_ids: tuple[UUID, ...] = ()
+    allow_upload: bool = False
+    written_by: str = "rules"
+
+
+@dataclass(frozen=True, slots=True)
+class ReporterView:
+    full_name: str
+    phone: str
+    address: str | None
+    date_of_birth: str | None
+    id_number: str | None
+    id_issued_on: str | None
+    id_issued_by: str | None
 
 
 @dataclass(frozen=True, slots=True)

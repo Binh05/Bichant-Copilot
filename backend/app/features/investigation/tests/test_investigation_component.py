@@ -123,7 +123,17 @@ def test_brief_facts_come_from_code_and_match_the_component() -> None:
     }
     assert data["component_version"] == current["component_version"]
     assert data["requires_staff_review"] is True
-    assert set(data) == {"component_version", "facts", "summary", "coordination_draft", "requires_staff_review"}
+    assert set(data) == {
+        "component_version",
+        "facts",
+        "summary",
+        "coordination_draft",
+        "requires_staff_review",
+        "paragraphs",
+        "requests",
+        "drafted_by",
+    }
+    assert data["drafted_by"] == "template" and data["paragraphs"] == [data["summary"]]
     assert isinstance(data["facts"]["total_confirmed_loss_vnd"], int)
 
 

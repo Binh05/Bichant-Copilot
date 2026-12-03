@@ -51,7 +51,7 @@ def test_processing_runs_synchronously_and_returns_complete_result() -> None:
     assert len(review["transactions"]) == 4
     assert all(item["is_confirmed"] is False for item in review["transactions"])
     assert {item["status"] for item in review["fields"]} == {"extracted"}
-    assert review["required_field_keys"] == ["recipient.account_number", "victim.full_name", "victim.phone"]
+    assert review["required_field_keys"] == ["victim.full_name", "victim.phone"]
     assert "storage_key" not in str(review)
     state = assert_envelope(case.call("GET"))["data"]
     assert state["status"] == "needs_review"
@@ -160,9 +160,11 @@ def test_later_run_sends_processed_images_as_context_but_reads_only_new_ones() -
     assert case.process("process-key-0002").status_code == 200
     first, second = world.vision.calls
     new_id = next(str(item.id) for item in world.store.state.evidence.values() if item.storage_key and str(item.id) != old_id)
+    text_id = next(str(item.id) for item in world.store.state.evidence.values() if item.content_text)
     assert first.new_ids == {old_id}
     assert [image_id for image_id, _, _ in second.images] == [old_id, new_id]
-    assert second.new_ids == {new_id}
+    assert second.new_ids == {new_id, text_id}
+    assert second.texts == ((text_id, "Goi 0912345678"),)
     assert len(world.store.state.transactions) == 4
 
 
@@ -341,51 +343,15 @@ def test_text_evidence_yields_structured_candidates_only() -> None:
     case.call("POST", "/evidence/text", json={"content": "Goi 0912345678 hoac vao https://scam.example/pay de nhan tien"})
     response = case.process()
     assert response.status_code == 200
-    assert world.vision.calls == []
+    [call] = world.vision.calls
+    text_id = str(next(iter(world.store.state.evidence)))
+    assert call.images == () and call.new_ids == {text_id}
+    assert call.texts == ((text_id, "Goi 0912345678 hoac vao https://scam.example/pay de nhan tien"),)
     review = case.review()
     values = {(item["field_key"], str(item["raw_value"])) for item in review["fields"]}
     assert ("contact.phone", "+84912345678") in values
     assert ("contact.url", "https://scam.example/pay") in values
     assert all("nhan tien" not in str(item["raw_value"]) for item in review["fields"])
-
-
-def test_follow_up_questions_are_capped_and_resolve_state() -> None:
-    client, world = build_client(fields=False, transactions=())
-    case = create_case(client, world)
-    case.upload(png_bytes(b"gaps"))
-    data = assert_envelope(case.process())["data"]
-    assert data["status"] == "needs_followup"
-    assert data["pending_question_count"] == 3
-    questions = assert_envelope(case.call("GET", "/follow-up-questions"))["data"]["items"]
-    assert [item["sequence_no"] for item in questions] == [1, 2, 3]
-    assert all(item["reason"] and item["status"] == "pending" for item in questions)
-    blocked = case.call("POST", "/confirm")
-    assert blocked.status_code == 409
-    by_text = {item["question"]: item for item in questions}
-    account_question = next(item for text, item in by_text.items() if "tài khoản" in text)
-    bad = case.call("PUT", f"/follow-up-questions/{account_question['id']}/answer", json={"answer": {"value": "970412345678"}})
-    assert bad.status_code == 422
-    assert error_code(bad) == "FIELD_VALUE_INVALID"
-    ok = case.call("PUT", f"/follow-up-questions/{account_question['id']}/answer", json={"answer": {"value": ACCOUNT}})
-    assert assert_envelope(ok)["data"]["status"] == "answered"
-    repeat = case.call("PUT", f"/follow-up-questions/{account_question['id']}/answer", json={"answer": {"value": ACCOUNT}})
-    assert repeat.status_code == 200
-    changed = case.call("PUT", f"/follow-up-questions/{account_question['id']}/answer", json={"answer": {"value": {**ACCOUNT, "bank_code": "TCB"}}})
-    assert changed.status_code == 409
-    assert error_code(changed) == "INVALID_CASE_STATE"
-    others = [item for item in questions if item["id"] != account_question["id"]]
-    for item in others:
-        assert case.call("PUT", f"/follow-up-questions/{item['id']}/skip").status_code == 200
-    assert case.call("PUT", f"/follow-up-questions/{others[0]['id']}/skip").status_code == 200
-    assert case.call("PUT", f"/follow-up-questions/{others[0]['id']}/answer", json={"answer": {"value": "x"}}).status_code == 409
-    assert assert_envelope(case.call("GET"))["data"]["status"] == "needs_review"
-    assert len(case.world.store.state.questions) == 3
-    case.upload(png_bytes(b"more"))
-    case.process("process-key-0009")
-    assert len(case.world.store.state.questions) == 3
-    missing = case.call("PUT", "/follow-up-questions/00000000-0000-4000-8000-000000000000/skip")
-    assert missing.status_code == 404
-    assert error_code(missing) == "RESOURCE_NOT_FOUND"
 
 
 def test_logs_never_contain_tokens_accounts_or_storage_keys(caplog) -> None:

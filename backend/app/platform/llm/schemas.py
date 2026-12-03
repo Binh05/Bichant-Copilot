@@ -100,6 +100,7 @@ class VisionExtraction(_StrictModel):
 
 
 MAX_CASE_IMAGES = 10
+MAX_CASE_TEXTS = 5
 MAX_CASE_NOTES = 30
 
 EvidenceKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
@@ -113,6 +114,12 @@ class VisionImage:
     mime_type: str
 
 
+@dataclass(frozen=True, slots=True)
+class VisionText:
+    evidence_id: str
+    text: str
+
+
 class VisionNote(_StrictModel):
     evidence_id: EvidenceKey
     kind: VisionNoteKind
@@ -120,7 +127,7 @@ class VisionNote(_StrictModel):
 
 
 class VisionCaseReading(_StrictModel):
-    items: Annotated[dict[EvidenceKey, VisionExtraction], Field(max_length=MAX_CASE_IMAGES)]
+    items: Annotated[dict[EvidenceKey, VisionExtraction], Field(max_length=MAX_CASE_IMAGES + MAX_CASE_TEXTS)]
     notes: list[VisionNote] = Field(default_factory=list, max_length=MAX_CASE_NOTES)
     unreadable: list[EvidenceKey] = Field(default_factory=list, max_length=MAX_CASE_IMAGES)
-    incomplete: list[EvidenceKey] = Field(default_factory=list, max_length=MAX_CASE_IMAGES)
+    incomplete: list[EvidenceKey] = Field(default_factory=list, max_length=MAX_CASE_IMAGES + MAX_CASE_TEXTS)

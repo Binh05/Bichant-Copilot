@@ -14,9 +14,11 @@ from app.platform.llm.errors import VisionProviderError
 from app.platform.llm.giovang import GioVangVisionProvider
 from app.platform.llm.schemas import (
     MAX_CASE_IMAGES,
+    MAX_CASE_TEXTS,
     VisionCaseReading,
     VisionExtraction,
     VisionImage,
+    VisionText,
 )
 
 MAX_IMAGE_BYTES: Final = 5 * 1024 * 1024
@@ -38,6 +40,7 @@ class VisionProvider(Protocol):
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
     ) -> str: ...
 
 
@@ -51,22 +54,30 @@ class VisionReader:
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
     ) -> VisionCaseReading:
         batch = tuple(images)
+        notes = tuple(texts)
         if len(batch) > MAX_CASE_IMAGES:
             raise AppException(code=ErrorCode.IMAGE_LIMIT_REACHED)
-        self._validate_ids(case_id, batch, new_ids)
+        if len(notes) > MAX_CASE_TEXTS:
+            raise AppException(code=ErrorCode.INVALID_REQUEST)
+        self._validate_ids(case_id, [*batch, *notes], new_ids)
         if not new_ids:
             return VisionCaseReading(items={})
         for image in batch:
             self._validate_image(image.data, image.mime_type)
         if self._provider is None:
             raise AppException(code=ErrorCode.MODEL_UNAVAILABLE)
-        raw_output = await self._call_provider(self._provider, case_id, batch, frozenset(new_ids))
-        return self._restrict(self._parse(raw_output), batch, new_ids)
+        raw_output = await self._call_provider(self._provider, case_id, batch, frozenset(new_ids), notes)
+        return self._restrict(self._parse(raw_output), [*batch, *notes], new_ids)
 
     @staticmethod
-    def _validate_ids(case_id: str, images: Sequence[VisionImage], new_ids: frozenset[str]) -> None:
+    def _validate_ids(
+        case_id: str,
+        images: Sequence[VisionImage | VisionText],
+        new_ids: frozenset[str],
+    ) -> None:
         image_ids = [image.evidence_id for image in images]
         if (
             not _ENTITY_ID.fullmatch(case_id)
@@ -90,10 +101,11 @@ class VisionReader:
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText],
     ) -> str:
         try:
             async with asyncio.timeout(self._timeout_seconds):
-                return await provider.extract_case(case_id, images, new_ids)
+                return await provider.extract_case(case_id, images, new_ids, texts)
         except (TimeoutError, VisionProviderError) as exc:
             raise AppException(code=ErrorCode.MODEL_UNAVAILABLE) from exc
 
@@ -109,7 +121,7 @@ class VisionReader:
     @staticmethod
     def _restrict(
         reading: VisionCaseReading,
-        images: Sequence[VisionImage],
+        images: Sequence[VisionImage | VisionText],
         new_ids: frozenset[str],
     ) -> VisionCaseReading:
         batch_ids = {image.evidence_id for image in images}

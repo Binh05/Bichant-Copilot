@@ -11,6 +11,7 @@ from app.features.casework.domain.states import Direction, DocumentType, FieldSt
 from app.features.casework.domain.timeline import totals_of
 
 DOCUMENT_LAYOUT = "giovang-v1"
+OPTIONAL_VICTIM_FIELDS = ("date_of_birth", "id_number", "id_issued_on", "id_issued_by")
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +79,19 @@ def _evidence_entry(item: Evidence) -> dict[str, Any]:
     }
 
 
+def _victim(inputs: SnapshotInputs) -> dict[str, Any]:
+    victim = {
+        "full_name": _first(inputs, "victim.full_name"),
+        "phone": _first(inputs, "victim.phone"),
+        "address": _first(inputs, "victim.address"),
+    }
+    for name in OPTIONAL_VICTIM_FIELDS:
+        value = _first(inputs, f"victim.{name}")
+        if value is not None:
+            victim[name] = value
+    return victim
+
+
 def build_snapshot(target: DocumentTarget, inputs: SnapshotInputs) -> dict[str, Any]:
     selected = [
         item
@@ -92,11 +106,7 @@ def build_snapshot(target: DocumentTarget, inputs: SnapshotInputs) -> dict[str, 
     snapshot: dict[str, Any] = {
         "document_type": target.document_type.value,
         "bank_name": target.bank_name,
-        "victim": {
-            "full_name": _first(inputs, "victim.full_name"),
-            "phone": _first(inputs, "victim.phone"),
-            "address": _first(inputs, "victim.address"),
-        },
+        "victim": _victim(inputs),
     }
     if target.document_type is DocumentType.EVIDENCE_INDEX:
         snapshot["evidence"] = [

@@ -324,6 +324,7 @@ def summarize_cluster(
         facts=facts,
         summary=draft.summary,
         requests=_requests(cluster, draft, facts),
+        request_paragraphs=draft.request_paragraphs,
         source=source,
     )
     return summary, warnings

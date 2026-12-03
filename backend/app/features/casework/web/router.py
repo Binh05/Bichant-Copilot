@@ -19,6 +19,7 @@ from app.features.casework.application import (
     narrative,
     processing,
     read_case,
+    reporter,
     review,
     timeline,
 )
@@ -67,6 +68,8 @@ from app.features.casework.web.schemas.review import (
     FieldSchema,
     QuestionListSchema,
     QuestionSchema,
+    ReporterRequest,
+    ReporterSchema,
     ReviewSchema,
 )
 from app.features.casework.web.schemas.timeline import (
@@ -314,6 +317,18 @@ async def skip_question_endpoint(
 ) -> ApiResponse[QuestionSchema]:
     question = await follow_ups.skip_question(runtime, case_id, token, question_id)
     return success_response(request, QuestionSchema.model_validate(question))
+
+
+@router.put("/cases/{case_id}/reporter", response_model=ApiResponse[ReporterSchema])
+async def save_reporter_endpoint(
+    request: Request,
+    case_id: CaseId,
+    payload: ReporterRequest,
+    token: Token,
+    runtime: RuntimeDep,
+) -> ApiResponse[ReporterSchema]:
+    saved = await reporter.save_reporter(runtime, case_id, token, payload.to_details())
+    return success_response(request, ReporterSchema.model_validate(saved))
 
 
 @router.post("/cases/{case_id}/confirm", response_model=ApiResponse[ConfirmSchema])

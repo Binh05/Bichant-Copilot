@@ -7,7 +7,13 @@ from typing import Any, Final
 
 from giovang_agent.config import model_for
 from giovang_agent.llm import Budget, LLMClient, LLMError, default_budget
-from giovang_agent.reader import CaseImage, read_case
+from giovang_agent.reader import (
+    MAX_TEXT_CHARS,
+    MAX_TEXTS_PER_CASE,
+    CaseImage,
+    CaseText,
+    read_case,
+)
 from giovang_agent.schemas import (
     VN_TZ,
     Bank,
@@ -23,7 +29,7 @@ from giovang_agent.tools import to_case_records
 
 from app.platform.llm.errors import VisionProviderError
 from app.platform.llm.runner import reader_client, run_blocking
-from app.platform.llm.schemas import VisionImage
+from app.platform.llm.schemas import VisionImage, VisionText
 
 READER_PURPOSE: Final = "reader"
 CLAIMED_RECEIPT_KIND: Final = "claimed_receipt"
@@ -59,14 +65,25 @@ class GioVangVisionProvider:
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
     ) -> str:
-        return await run_blocking(self._read_case, case_id, tuple(images), frozenset(new_ids))
+        return await run_blocking(self._read_case, case_id, tuple(images), frozenset(new_ids), tuple(texts))
 
-    def _read_case(self, case_id: str, images: tuple[VisionImage, ...], new_ids: frozenset[str]) -> str:
+    def _read_case(
+        self,
+        case_id: str,
+        images: tuple[VisionImage, ...],
+        new_ids: frozenset[str],
+        texts: tuple[VisionText, ...] = (),
+    ) -> str:
         try:
             result = read_case(
                 self._client_factory(),
                 [CaseImage(image_id=image.evidence_id, data=image.data, mime=image.mime_type) for image in images],
+                texts=[
+                    CaseText(evidence_id=item.evidence_id, text=item.text[:MAX_TEXT_CHARS])
+                    for item in texts[:MAX_TEXTS_PER_CASE]
+                ],
                 model=model_for(READER_PURPOSE),
                 case_id=case_id,
                 now=self._clock(),
@@ -76,7 +93,7 @@ class GioVangVisionProvider:
         except (LLMError, ValueError) as exc:
             logger.warning("Vision reader call failed", extra={"error_type": type(exc).__name__})
             raise VisionProviderError(type(exc).__name__) from None
-        batch_ids = [image.evidence_id for image in images]
+        batch_ids = [image.evidence_id for image in images] + [item.evidence_id for item in texts]
         reading = _case_reading(
             transactions, contacts, result.warnings, batch_ids, new_ids - set(result.missing_evidence_ids)
         )

@@ -13,6 +13,7 @@ from acceptance_support import (
     vision_payload,
 )
 
+from app.features.casework.tests.fakes import template_chooser
 from app.interfaces.mcp.server import RECIPIENT_TOOL, build_server
 from app.platform.llm.schemas import VisionExtraction
 
@@ -31,6 +32,7 @@ def comparable(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def case_waiting_for_follow_up(stack: Platform, salt: bytes) -> Victim:
+    stack.casework.chooser.delegate = template_chooser()
     victim = stack.create_case()
     image = png_bytes(salt)
     payload = vision_payload().model_dump(mode="json")

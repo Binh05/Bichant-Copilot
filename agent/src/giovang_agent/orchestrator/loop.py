@@ -71,6 +71,8 @@ TRIGGER_TEXT = {
     "narrative_submitted": "The victim just told their story (see `narrative`). Update the plan accordingly.",
     "question_answered": "The victim answered or skipped a question. Ask a follow-up only if something important is "
     "still missing, then update the plan if the facts changed.",
+    "questions_needed": "The evidence was read and the transactions are listed. Only choose the questions in this "
+    "turn: call list_gaps, ask what matters most, then call finish. Do not call update_plan.",
 }
 
 

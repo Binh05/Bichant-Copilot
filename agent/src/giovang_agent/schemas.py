@@ -982,6 +982,8 @@ class ClusterLink(BaseModel):
     value: Annotated[str, StringConstraints(min_length=1, max_length=200)]  # chỉ hiển thị, không vào prompt
     bank: Bank | None = None  # ngân hàng của tài khoản nhận, khi kind là account
     case_ids: list[EntityId] = Field(min_length=1)
+    # Mã của B để nối định danh trong đề nghị về bản ghi của mình (ví dụ entity_id). Không vào prompt.
+    ref: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
 
 
 class Cluster(BaseModel):
@@ -1021,5 +1023,8 @@ class ClusterSummary(BaseModel):
     facts: ClusterFacts
     summary: list[Annotated[str, StringConstraints(max_length=1200)]]
     requests: list[CoordinationRequest]
+    # Phần lời chung của mọi đề nghị (không có lời chào, danh sách định danh, chữ ký). Có cả khi cụm không có
+    # tài khoản nhận, lúc `requests` rỗng.
+    request_paragraphs: list[Annotated[str, StringConstraints(max_length=1200)]] = Field(default_factory=list)
     source: Literal["model", "template"]
     approved: bool = False  # B đặt True khi nhân viên duyệt
