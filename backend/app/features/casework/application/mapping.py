@@ -68,6 +68,8 @@ def transaction_view(transaction: Transaction, entities: Mapping[UUID, Entity]) 
         amount_vnd=transaction.amount_vnd,
         occurred_at=transaction.occurred_at,
         transaction_code=transaction.transaction_code,
+        transaction_code_evidence_id=transaction.transaction_code_evidence_id,
+        suggested_transaction_code=transaction.suggested_transaction_code,
         bank_name=transaction.bank_name,
         counterparty_name=transaction.counterparty_name,
         counterparty_account_masked=entity.masked_value if entity else None,
@@ -94,6 +96,10 @@ def question_view(question: FollowUpQuestion) -> QuestionView:
         status=question.status.value,
         answer=question.answer,
         answered_at=question.answered_at,
+        target_field=question.target_field.value if question.target_field else None,
+        transaction_ids=question.target_transaction_ids,
+        allow_upload=question.allow_upload,
+        written_by=question.written_by.value,
     )
 
 

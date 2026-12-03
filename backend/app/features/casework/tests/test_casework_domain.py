@@ -2,7 +2,7 @@ import random
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -20,9 +20,12 @@ from app.features.casework.domain.field_schemas import (
 )
 from app.features.casework.domain.gaps import (
     REQUIRED_FIELD_KEYS,
+    QuestionDraft,
+    accepted_drafts,
     confirmation_blockers,
-    plan_questions,
+    next_sequence_numbers,
     resolve_conflicts,
+    template_question,
 )
 from app.features.casework.domain.images import inspect_image, sanitize_filename
 from app.features.casework.domain.normalization import (
@@ -50,7 +53,9 @@ from app.features.casework.domain.states import (
     Direction,
     DocumentType,
     FieldStatus,
+    QuestionAuthor,
     QuestionStatus,
+    QuestionTarget,
     ReporterRole,
 )
 from app.features.casework.domain.text_extraction import extract_text_candidates
@@ -101,7 +106,15 @@ def make_field(
     )
 
 
-def make_question(number: int, question: str, status: QuestionStatus) -> FollowUpQuestion:
+def make_question(
+    number: int,
+    question: str,
+    status: QuestionStatus,
+    *,
+    target: QuestionTarget | None = None,
+    transaction_ids: tuple[UUID, ...] = (),
+    gap_code: str | None = None,
+) -> FollowUpQuestion:
     return FollowUpQuestion(
         id=uuid4(),
         case_id=uuid4(),
@@ -112,6 +125,21 @@ def make_question(number: int, question: str, status: QuestionStatus) -> FollowU
         status=status,
         answered_at=None,
         created_at=NOW,
+        target_field=target,
+        target_transaction_ids=transaction_ids,
+        gap_code=gap_code,
+    )
+
+
+def make_draft(target: QuestionTarget, transaction_id: UUID, code: str) -> QuestionDraft:
+    return QuestionDraft(
+        target_field=target,
+        transaction_ids=(transaction_id,),
+        gap_code=code,
+        question="Câu hỏi",
+        reason="Lý do",
+        allow_upload=True,
+        written_by=QuestionAuthor.AI,
     )
 
 
@@ -200,6 +228,11 @@ def test_url_normalization_rejects_unsafe(raw: str) -> None:
         ("incident.started_at", "2026-11-29T14:05:00+07:00", "2026-11-29T07:05:00Z"),
         ("transaction.amount_vnd", 1_500_000, 1_500_000),
         ("transaction.direction", "outgoing", "outgoing"),
+        ("victim.date_of_birth", " 1990-01-31 ", "1990-01-31"),
+        ("victim.id_number", "001 190 012 345", "001190012345"),
+        ("victim.id_number", "123456789", "123456789"),
+        ("victim.id_issued_on", "2021-06-01", "2021-06-01"),
+        ("victim.id_issued_by", " Cục Cảnh sát QLHC về TTXH ", "Cục Cảnh sát QLHC về TTXH"),
         ("recipient.account_number", {"account_number": "9704 1234", "bank_code": "vcb"}, {"account_number": "97041234", "bank_code": "VCB"}),
         ("contact.url", "http://Scam.Example/", "http://scam.example/"),
     ],
@@ -226,6 +259,13 @@ def test_field_schemas_accept_and_normalize(key: str, value: object, expected: o
         ("recipient.account_number", {"account_number": "970412345678", "bank_code": "VCB", "extra": 1}),
         ("recipient.account_number", {"account_number": "12", "bank_code": "VCB"}),
         ("contact.phone", "not a phone"),
+        ("victim.date_of_birth", "31/01/1990"),
+        ("victim.date_of_birth", "1990-02-30"),
+        ("victim.date_of_birth", "1899-12-31"),
+        ("victim.date_of_birth", 19900131),
+        ("victim.id_number", "12345"),
+        ("victim.id_number", "0011900123456"),
+        ("victim.id_issued_by", "x" * 151),
         ("unknown.key", "value"),
     ],
 )
@@ -239,6 +279,10 @@ def test_every_extractable_key_has_a_schema() -> None:
         "victim.full_name",
         "victim.phone",
         "victim.address",
+        "victim.date_of_birth",
+        "victim.id_number",
+        "victim.id_issued_on",
+        "victim.id_issued_by",
         "incident.summary",
         "incident.started_at",
         "transaction.amount_vnd",
@@ -278,21 +322,52 @@ def test_filename_sanitizing_removes_paths_and_controls() -> None:
         sanitize_filename("a" * 256)
 
 
-def test_question_planning_respects_lifetime_cap() -> None:
-    questions = plan_questions([], [])
-    assert [item.sequence_no for item in questions] == [1, 2, 3]
+def test_accepted_drafts_respect_the_lifetime_cap() -> None:
+    first, second = uuid4(), uuid4()
+    known = frozenset({first, second})
+    drafts = [
+        make_draft(QuestionTarget.TRANSACTION_CODE, first, "missing:a:transaction_ref"),
+        make_draft(QuestionTarget.BANK_NAME, first, "missing:a:own_bank"),
+        make_draft(QuestionTarget.TRANSACTION_CODE, second, "missing:b:transaction_ref"),
+        make_draft(QuestionTarget.AMOUNT_VND, second, "missing:b:amount_vnd"),
+    ]
+    assert len(accepted_drafts(drafts, [], known)) == 3
     spent = [make_question(index + 1, f"q{index}", QuestionStatus.SKIPPED) for index in range(3)]
-    assert plan_questions([], spent) == []
-    asked = [make_question(1, questions[0].question, QuestionStatus.PENDING)]
-    remaining = plan_questions([], asked)
-    assert [item.sequence_no for item in remaining] == [2, 3]
-    assert all(item.question != questions[0].question for item in remaining)
+    assert accepted_drafts(drafts, spent, known) == []
+    assert next_sequence_numbers(spent, 2) == []
+    asked = [make_question(1, "q", QuestionStatus.PENDING)]
+    assert next_sequence_numbers(asked, 3) == [2, 3]
 
 
-def test_question_planning_skips_present_fields() -> None:
-    fields = [make_field("recipient.account_number", {"account_number": "123456", "bank_code": "VCB"})]
-    keys = {item.question for item in plan_questions(fields, [])}
-    assert len(keys) == len(REQUIRED_FIELD_KEYS) - 1
+def test_accepted_drafts_skip_repeats_and_unknown_transactions() -> None:
+    first = uuid4()
+    asked = [
+        make_question(
+            1,
+            "q",
+            QuestionStatus.ANSWERED,
+            target=QuestionTarget.TRANSACTION_CODE,
+            transaction_ids=(first,),
+            gap_code="missing:a:transaction_ref",
+        )
+    ]
+    drafts = [
+        make_draft(QuestionTarget.TRANSACTION_CODE, first, "uncertain:a:transaction_ref:cut_off"),
+        make_draft(QuestionTarget.BANK_NAME, first, "missing:a:transaction_ref"),
+        make_draft(QuestionTarget.BANK_NAME, uuid4(), "missing:z:own_bank"),
+        make_draft(QuestionTarget.BANK_NAME, first, "missing:a:own_bank"),
+        make_draft(QuestionTarget.BANK_NAME, first, "low_confidence:a:own_bank"),
+    ]
+    accepted = accepted_drafts(drafts, asked, frozenset({first}))
+    assert [item.gap_code for item in accepted] == ["missing:a:own_bank"]
+
+
+def test_template_questions_name_the_money_in_vietnam_time() -> None:
+    template = template_question(QuestionTarget.TRANSACTION_CODE, 1_450_000, datetime(2026, 11, 29, 10, 2, tzinfo=UTC))
+    assert template.question.startswith("Mã giao dịch của khoản 1.450.000đ lúc 17:02 là gì?")
+    timed = template_question(QuestionTarget.OCCURRED_AT, 200_000, NOW)
+    assert "200.000đ" in timed.question and ":" not in timed.question
+    assert all(template_question(target, 1, NOW).reason for target in QuestionTarget)
 
 
 def test_conflicts_are_detected_and_cleared() -> None:
@@ -312,7 +387,9 @@ def test_confirmation_blockers_cover_missing_pending_and_conflict() -> None:
     codes = {(item.field, item.code) for item in blockers}
     assert ("follow_up_questions", "QUESTION_PENDING") in codes
     assert ("victim.phone", "FIELD_CONFLICT") in codes
-    assert ("recipient.account_number", "FIELD_REQUIRED") in codes
+    assert ("reporter.full_name", "FIELD_REQUIRED") in codes
+    assert ("reporter.phone", "FIELD_REQUIRED") in codes
+    assert not any(field == "recipient.account_number" for field, _ in codes)
     confirmed = [
         make_field(key, "x", FieldStatus.CONFIRMED, confirmed="x") for key in REQUIRED_FIELD_KEYS
     ]

@@ -20,6 +20,7 @@ from app.features.casework.api import (
     GraphEntityDto,
 )
 from app.features.investigation.application.runtime import Runtime
+from app.features.investigation.infrastructure.agent_brief import LibraryBriefDrafter
 from app.features.risk_registry.api import (
     AppealCursor,
     AppealDecisionCommand,
@@ -41,6 +42,10 @@ SCORE_VERSION = "hackathon-v1"
 
 def uid(number: int) -> UUID:
     return UUID(int=number)
+
+
+def no_model() -> None:
+    return None
 
 
 @dataclass
@@ -516,5 +521,10 @@ def build_world() -> World:
         casework=casework,
         registry=registry,
         clock=clock,
-        runtime=Runtime(casework=casework, registry=registry, now=clock),
+        runtime=Runtime(
+            casework=casework,
+            registry=registry,
+            drafter=LibraryBriefDrafter(client_factory=no_model),
+            now=clock,
+        ),
     )

@@ -141,6 +141,67 @@ MOMO_VNEXPRESS = Source(
     "31/07/2026",
 )
 
+BIDV_PHISHING = Source(
+    "BIDV",
+    "Cảnh báo thủ đoạn lừa đảo mạo danh trực tuyến",
+    "https://bidv.com.vn/bidv/ca-nhan/thong-bao/thay-doi-mang-luoi/canh-bao-lua-dao-mao-danh-truc-tuyen",
+    "26/06/2025",
+)
+MPS_MISTAKEN = Source(
+    "Bộ Công an",
+    "Cảnh giác thủ đoạn lừa đảo và quy trình xử lý an toàn khi chuyển nhầm tiền qua tài khoản",
+    "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-lua-dao-va-quy-trinh-xu-ly-an-toan-khi-chuyen-nham-tien-qua-tai-khoan-1770361075",
+    "",
+)
+MPS_RECOVERY = Source(
+    "Công an TP Gia Nghĩa (theo Bộ Công an)",
+    "Bắt nhóm học sinh dùng thủ đoạn \"hỗ trợ lấy lại tiền bị lừa đảo\" để chiếm đoạt tài sản của nhiều người",
+    "https://www.bocongan.gov.vn/bai-viet/bat-nhom-hoc-sinh-dung-thu-doan-ho-tro-lay-lai-tien-bi-lua-dao-de-chiem-doat-tai-san-cua-nhieu-nguoi-d22-t40535",
+    "",
+)
+MPS_TASKS = Source(
+    "Công an xã Thạch Hà (theo Bộ Công an)",
+    "Kịp thời ngăn chặn người dân chuyển hơn 100 triệu đồng cho đối tượng lừa đảo",
+    "https://bocongan.gov.vn/bai-viet/kip-thoi-ngan-chan-nguoi-dan-chuyen-hon-100-trieu-dong-cho-doi-tuong-lua-dao-1792405693",
+    "",
+)
+MPS_IMPERSONATION = Source(
+    "Công an TP.HCM (theo Bộ Công an)",
+    "Cảnh giác trước thủ đoạn bắt cóc online",
+    "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-bat-coc-online-gia-danh-cong-an-co-lap-sinh-vien-de-chiem-doat-tien-1791168262",
+    "",
+)
+MPS_VNEID_REPORT = Source(
+    "Bộ Công an",
+    "Hiệu quả của việc tố giác tội phạm thông qua ứng dụng VNeID",
+    "https://www.bocongan.gov.vn/bai-viet/hieu-qua-cua-viec-to-giac-toi-pham-thong-qua-ung-dung-vneid-d22-t36752",
+    "",
+)
+MPS_REFUND = Source(
+    "Bộ Công an",
+    "Cảnh báo thủ đoạn lừa đảo mới khi mua hàng online",
+    "https://www.bocongan.gov.vn/bai-viet/xuat-hien-thu-doan-lua-dao-moi-khi-mua-hang-online-1790562304",
+    "",
+)
+MOMO_EMERGENCY = Source(
+    "MoMo",
+    "Hướng dẫn kiểm tra khi phát hiện giao dịch bất thường",
+    "https://www.momo.vn/hoi-dap/toi-bi-mat-tien-trong-tai-khoan-momo",
+    "",
+)
+MOMO_LOCK = Source(
+    "MoMo",
+    "Các bước tạm khóa tài khoản tự động qua tổng đài",
+    "https://www.momo.vn/hoi-dap/cac-buoc-tam-khoa-tai-khoan-tu-dong-qua-tong-dai",
+    "",
+)
+MOMO_HISTORY = Source(
+    "MoMo",
+    "Làm thế nào để biết giao dịch đã thành công?",
+    "https://www.momo.vn/hoi-dap/lam-the-nao-de-biet-giao-dich-da-thanh-cong",
+    "",
+)
+
 
 @dataclass(frozen=True)
 class Card:
@@ -185,7 +246,7 @@ CARDS: tuple[Card, ...] = (
         "K-04",
         "Giữ tin nhắn, số tài khoản đã nhận tiền, biên lai giao dịch và số điện thoại liên quan. Không xóa cuộc trò "
         "chuyện.",
-        (BANK_UNION, HANOI_POLICE),
+        (BANK_UNION, HANOI_POLICE, MPS_IMPERSONATION),
     ),
     Card(
         "K-05",
@@ -196,16 +257,14 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-06",
-        "Mất điện thoại, nghi lộ mật khẩu hay mã OTP, hoặc tài khoản VNeID có dấu hiệu bị người khác chiếm quyền thì "
-        "nhanh chóng đề nghị khóa tài khoản VNeID, đồng thời liên hệ ngân hàng để bảo vệ tài sản. Không cài ứng dụng "
-        "theo hướng dẫn của người lạ, kể cả khi họ tự xưng công an và bảo cập nhật VNeID.",
+        "Nếu tài khoản VNeID của bạn có dấu hiệu bị chiếm quyền, hãy đề nghị khóa tài khoản. "
+        "Nếu thông tin ngân hàng cũng có nguy cơ bị lộ, hãy liên hệ ngân hàng qua kênh chính thức.",
         (THAI_NGUYEN_POLICE,),
         code="lock_vneid",
         title="Khóa tài khoản định danh VNeID",
-        when="installed_unknown_app is yes",
+        when="vneid_access_at_risk is yes",
         urgency=Urgency.NOW,
         for_plan=True,
-        for_checker=True,
     ),
     Card(
         "K-07",
@@ -227,10 +286,10 @@ CARDS: tuple[Card, ...] = (
         "đài, ứng dụng chính thức hoặc tại quầy để yêu cầu tra soát, và để ngân hàng xác minh khoản tiền trước khi "
         "làm bước tiếp theo. Không chuyển sang tài khoản khác theo yêu cầu của người lạ, kể cả khi họ tự xưng nhân "
         "viên ngân hàng hay nói tài khoản gốc bị khóa vì chưa liên kết VNeID.",
-        (HANOI_POLICE,),
+        (MPS_MISTAKEN, HANOI_POLICE),
         code="keep_unknown_money",
         title="Giữ nguyên khoản tiền lạ đã nhận",
-        when="scam_type is mistaken_transfer",
+        when="received_unexpected_money is yes",
         urgency=Urgency.TODAY,
         for_plan=True,
         for_checker=True,
@@ -243,7 +302,7 @@ CARDS: tuple[Card, ...] = (
         (MPS_NINE_SCHEMES, HANOI_POLICE),
         code="ignore_fake_debt",
         title="Bị ép trả \"lãi\" thì báo công an",
-        when="scam_type is mistaken_transfer",
+        when="received_unexpected_money is yes and scam_type is mistaken_transfer",
         urgency=Urgency.LATER,
         for_plan=True,
         for_checker=True,
@@ -251,9 +310,9 @@ CARDS: tuple[Card, ...] = (
     # --- Lừa lần hai, dừng lại và xác minh ------------------------------------
     Card(
         "K-30",
-        "Chỉ ngân hàng và công an mới có quyền phong tỏa, điều tra giao dịch lừa đảo. Quảng cáo \"dịch vụ thu hồi "
-        "tiền\", \"mở khóa tài khoản\" là bẫy lừa lần hai: không trả tiền cho người lạ hứa lấy lại tiền giúp.",
-        (BANK_PROCEDURE, BANK_UNION),
+        "Đừng gửi phí hoặc hồ sơ cho người lạ quảng cáo lấy lại tiền bị lừa qua mạng. Nếu đã mất tiền, "
+        "hãy trình báo qua kênh chính thức của cơ quan công an.",
+        (MPS_RECOVERY,),
         code="beware_recovery_scam",
         title="Cảnh giác \"dịch vụ lấy lại tiền\"",
         when="scam_type is task, investment, romance or recovery_service",
@@ -265,7 +324,7 @@ CARDS: tuple[Card, ...] = (
         "K-31",
         "Bị yêu cầu chuyển tiền trước để nhận nhiệm vụ, nhận việc hay làm thủ tục thì dừng lại ngay và thoát khỏi cuộc "
         "trò chuyện. Rút được tiền vài lần đầu không có nghĩa là nơi đó uy tín.",
-        (ANTI_FRAUD_EXPERT, MPS_NINE_SCHEMES),
+        (ANTI_FRAUD_EXPERT, MPS_TASKS),
         for_checker=True,
     ),
     Card(
@@ -298,10 +357,9 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-42",
-        "Công an không làm việc qua điện thoại hay mạng xã hội: khi cần sẽ có cán bộ đến trực tiếp hoặc gửi giấy triệu "
-        "tập. Không chuyển tiền để \"xác minh\", \"chứng minh vô tội\". Nghi ngờ thì dừng cuộc gọi, tự đến trụ sở công "
-        "an gần nhất để hỏi.",
-        (MPS_NO_PHONE, BMT_POLICE),
+        "Không chuyển tiền theo lời người tự xưng công an để xác minh hoặc chứng minh vô tội. "
+        "Nếu nghi ngờ, hãy dừng cuộc gọi và tự liên hệ cơ quan công an gần nhất để kiểm chứng.",
+        (MPS_IMPERSONATION,),
         code="ignore_fake_police",
         title="Dừng liên lạc với người tự xưng công an",
         when="scam_type is impersonation_authority",
@@ -311,8 +369,8 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-50",
-        "Kẻ lừa có thể dùng phần mềm làm biên lai chuyển khoản giả. Chỉ tin khi ngân hàng báo tiền đã vào tài khoản "
-        "của bạn, không tin ảnh chụp màn hình chuyển tiền.",
+        "Biên lai chuyển khoản có thể bị làm giả. Chỉ tin khi ngân hàng báo tiền đã vào tài khoản của bạn, "
+        "không tin ảnh chụp chuyển khoản thành công.",
         (VOV_FAKE_BILL,),
         for_checker=True,
     ),
@@ -321,7 +379,7 @@ CARDS: tuple[Card, ...] = (
         "K-51",
         "Bị lừa thì liên hệ công an xã, phường hoặc cơ quan công an gần nhất, hoặc gửi tố giác qua mục Kiến nghị phản "
         "ánh về an ninh trật tự trên ứng dụng VNeID.",
-        (VOV_FAKE_BILL, MPS_NO_PHONE),
+        (VOV_FAKE_BILL, MPS_IMPERSONATION, MPS_VNEID_REPORT),
     ),
     Card(
         "K-52",
@@ -344,8 +402,8 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-61",
-        "Đổi mật khẩu các tài khoản ngay, kể cả tài khoản VNeID. Không đưa mật khẩu hay mã OTP cho bất kỳ ai.",
-        (HCMC_POLICE_30MIN, THAI_NGUYEN_POLICE),
+        "Đổi mật khẩu của tài khoản có nguy cơ bị lộ. Không đưa mật khẩu hay mã OTP cho bất kỳ ai.",
+        (HCMC_POLICE_30MIN, BIDV_PHISHING),
         code="change_passwords",
         title="Đổi mật khẩu các tài khoản",
         when="shared_otp_or_password is yes or installed_unknown_app is yes",
@@ -374,21 +432,54 @@ CARDS: tuple[Card, ...] = (
         for_plan=True,
         for_checker=True,
     ),
+    Card(
+        "K-64",
+        "Nếu ví MoMo có giao dịch lạ hoặc thông tin đăng nhập có nguy cơ bị lộ, hãy liên hệ MoMo để được "
+        "hỗ trợ tạm khóa ví.",
+        (MOMO_EMERGENCY, MOMO_LOCK),
+        code="contact_momo_emergency",
+        title="Liên hệ MoMo để bảo vệ ví",
+        when="momo_access_at_risk is yes",
+        urgency=Urgency.NOW,
+        for_plan=False,
+    ),
+    Card(
+        "K-65",
+        "Nếu bạn chỉ mở link lạ, hãy dừng thao tác trên trang đó. Đừng nhập thông tin bảo mật "
+        "hoặc tải ứng dụng từ trang này.",
+        (BIDV_PHISHING,),
+        code="stop_using_suspicious_link",
+        title="Dừng thao tác trên trang lạ",
+        when="opened_suspicious_link is yes and installed_unknown_app is not yes",
+        urgency=Urgency.NOW,
+        for_plan=True,
+    ),
+    Card(
+        "K-66",
+        "Nếu có yêu cầu hoàn tiền hoặc trả hàng, hãy tự mở ứng dụng nơi bạn mua hàng để xác minh. "
+        "Đừng dùng link, quét mã QR hay chuyển tiền theo yêu cầu của người liên hệ để nhận hoàn tiền.",
+        (MPS_REFUND,),
+        for_checker=True,
+    ),
+    Card(
+        "K-67",
+        "Nếu bạn là người gửi nhầm, hãy giữ thông tin giao dịch và tự liên hệ ngân hàng của bạn "
+        "qua kênh chính thức để yêu cầu tra soát.",
+        (MPS_MISTAKEN,),
+    ),
 )
 
 # Câu chữ riêng cho kế hoạch: một việc trên màn hình chỉ vài câu (tối đa 35 chữ), cùng ý và cùng nguồn với mục. K-32
 # trong kế hoạch là thoát khỏi cuộc trò chuyện (K-31) mà vẫn giữ tin nhắn (K-04), nên dùng nguồn riêng ở PLAN_SOURCES.
 PLAN_TEXT = {
-    "K-06": "Ứng dụng giả có thể chiếm quyền điều khiển điện thoại. Nhanh chóng đề nghị khóa tài khoản VNeID, đồng thời "
-            "báo ngân hàng. Không cài thêm ứng dụng theo lời người lạ.",
+    "K-06": "Tài khoản VNeID có dấu hiệu bị chiếm quyền. Hãy đề nghị khóa tài khoản VNeID qua kênh chính thức.",
     "K-21": "Không rút, không tiêu, không tự chuyển trả theo lời người gọi đến. Tự liên hệ ngân hàng qua tổng đài hoặc "
             "tại quầy để yêu cầu tra soát.",
-    "K-30": "Chỉ ngân hàng và công an mới phong tỏa được giao dịch lừa đảo. Người lạ hứa lấy lại tiền giúp là bẫy lừa "
-            "lần hai, đừng trả tiền cho họ.",
+    "K-30": "Đừng gửi phí hoặc hồ sơ cho người lạ hứa lấy lại tiền bị lừa qua mạng.",
     "K-32": "Thoát khỏi cuộc trò chuyện với người kia, không làm theo yêu cầu chuyển tiền nào nữa. Vẫn giữ nguyên tin "
             "nhắn làm chứng cứ.",
-    "K-42": "Công an không làm việc qua điện thoại hay mạng xã hội, khi cần sẽ gửi giấy triệu tập. Cần hỏi thì tự đến "
-            "trụ sở công an gần nhất.",
+    "K-42": "Đừng chuyển tiền để xác minh hoặc chứng minh vô tội. Tự liên hệ cơ quan công an gần nhất để kiểm chứng.",
+    "K-64": "Liên hệ MoMo qua kênh chính thức để được hỗ trợ tạm khóa ví khi nghi ví bị chiếm quyền hoặc có giao dịch lạ.",
 }
 # Nguồn riêng khi mục làm nguồn cho một việc: chỉ giữ bài nói đúng câu của việc đó. Việc "Không chuyển thêm" (K-31)
 # là lời chuyên gia Dự án Chống lừa đảo; bài VnExpress International chỉ tả thủ đoạn.

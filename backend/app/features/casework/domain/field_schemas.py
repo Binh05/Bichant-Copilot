@@ -1,6 +1,7 @@
+import re
 import unicodedata
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from app.features.casework.domain.errors import InvalidValue
@@ -12,6 +13,10 @@ from app.features.casework.domain.normalization import (
 from app.features.casework.domain.states import MAX_AMOUNT_VND, Direction
 
 _KEPT_CONTROLS = {"\n"}
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_ID_NUMBER = re.compile(r"\d{9}|\d{12}")
+_ID_SEPARATORS = re.compile(r"[\s.-]")
+MIN_DATE = date(1900, 1, 1)
 
 
 def clean_text(value: object, *, multiline: bool = False) -> str:
@@ -54,6 +59,27 @@ def normalize_instant(value: object) -> datetime:
     return parsed.astimezone(UTC)
 
 
+def normalize_date(value: object) -> str:
+    if not isinstance(value, str) or not _ISO_DATE.fullmatch(value.strip()):
+        raise InvalidValue("DATE_INVALID")
+    try:
+        parsed = date.fromisoformat(value.strip())
+    except ValueError as exc:
+        raise InvalidValue("DATE_INVALID") from exc
+    if parsed < MIN_DATE:
+        raise InvalidValue("DATE_INVALID")
+    return parsed.isoformat()
+
+
+def normalize_id_number(value: object) -> str:
+    if not isinstance(value, str):
+        raise InvalidValue("ID_NUMBER_INVALID")
+    number = _ID_SEPARATORS.sub("", unicodedata.normalize("NFKC", value))
+    if not _ID_NUMBER.fullmatch(number):
+        raise InvalidValue("ID_NUMBER_INVALID")
+    return number
+
+
 def format_instant(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
@@ -86,6 +112,10 @@ _VALIDATORS: dict[str, Callable[[object], Any]] = {
     "victim.full_name": _text_rule(200),
     "victim.phone": normalize_phone,
     "victim.address": _text_rule(500, multiline=True),
+    "victim.date_of_birth": normalize_date,
+    "victim.id_number": normalize_id_number,
+    "victim.id_issued_on": normalize_date,
+    "victim.id_issued_by": _text_rule(150),
     "incident.summary": _text_rule(5000, multiline=True),
     "incident.started_at": lambda value: format_instant(normalize_instant(value)),
     "transaction.amount_vnd": amount_vnd,

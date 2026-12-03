@@ -3,6 +3,7 @@ import logging
 
 import pytest
 from giovang_agent.checker import MISTAKEN_TRANSFER_GUIDANCE
+from giovang_agent.knowledge import BY_ID
 from giovang_agent.llm import (
     Budget,
     FakeClient,
@@ -73,8 +74,9 @@ def test_model_verdict_decides_the_result(client, monkeypatch):
     assert data["categories"] == ["withdrawal_fee"]
     assert data["matched_patterns"] == ["WITHDRAWAL_FEE", "URGENCY_PRESSURE"]
     assert data["reasons"] == ["Đòi nộp phí để rút tiền"]
-    assert data["advice"] == MODEL_ADVICE
-    assert data["recommended_actions"] == [MODEL_ADVICE]
+    assert BY_ID["K-31"].text in data["advice"]
+    assert data["advice"] != MODEL_ADVICE
+    assert data["recommended_actions"] == [data["advice"]]
     assert data["disclaimer"] == MATCHED_DISCLAIMER
     assert data["wrong_transfer_guidance"] is None
     assert data["guidance"] == []
@@ -89,6 +91,7 @@ def test_model_flags_a_mistaken_transfer_request_with_fixed_guidance(client, mon
             "categories": ["refund_other_account", "impersonation"],
             "signals": ["redirect_to_other_account"],
             "about_mistaken_transfer": True,
+            "mistaken_transfer_side": "recipient",
             "advice": MISTAKEN_TRANSFER_ADVICE,
             "advice_ids": ["K-21"],
         },
@@ -103,7 +106,7 @@ def test_model_flags_a_mistaken_transfer_request_with_fixed_guidance(client, mon
     assert data["guidance"] == list(MISTAKEN_TRANSFER_GUIDANCE)
     assert len(data["guidance"]) == 4
     assert data["wrong_transfer_guidance"] == "\n".join(MISTAKEN_TRANSFER_GUIDANCE)
-    assert data["advice"] == MISTAKEN_TRANSFER_ADVICE
+    assert data["advice"] != MISTAKEN_TRANSFER_ADVICE
     assert_web_sources(data["sources"])
     assert "Công an TP Hà Nội" in {source["label"] for source in data["sources"]}
 
@@ -191,7 +194,7 @@ def test_without_a_model_the_result_is_the_library_rule_verdict_unchanged(client
 def test_wrong_transfer_redirect_without_a_model_gets_the_fixed_guidance(client):
     data = checked(client, "Tôi chuyển nhầm tiền, bạn hoàn lại sang tài khoản khác giúp tôi")
 
-    assert data["guidance"] == list(MISTAKEN_TRANSFER_GUIDANCE)
+    assert data["guidance"] == [BY_ID["K-67"].text, *MISTAKEN_TRANSFER_GUIDANCE]
     assert "Không chuyển sang tài khoản khác" in data["wrong_transfer_guidance"]
     assert "Công an TP Hà Nội" in {source["label"] for source in data["sources"]}
 

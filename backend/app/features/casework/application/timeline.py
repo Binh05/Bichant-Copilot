@@ -9,15 +9,27 @@ from app.features.casework.application.access import (
     require_current_version,
     require_state,
 )
-from app.features.casework.application.commands import TransactionChanges
+from app.features.casework.application.commands import (
+    IdempotencyContext,
+    TransactionChanges,
+)
+from app.features.casework.application.idempotent import run_idempotent
 from app.features.casework.application.mapping import totals_view, transaction_views
-from app.features.casework.application.review_state import move_case
+from app.features.casework.application.ports import Repositories
+from app.features.casework.application.review_state import (
+    move_case,
+    refresh_review_state,
+)
 from app.features.casework.application.runtime import Runtime
 from app.features.casework.application.views import (
     TimelineView,
     TransactionUpdateResult,
 )
-from app.features.casework.domain.case_policy import EDIT_STATES, status_after_edit
+from app.features.casework.domain.case_policy import (
+    EDIT_STATES,
+    UPLOAD_STATES,
+    status_after_edit,
+)
 from app.features.casework.domain.errors import InvalidValue
 from app.features.casework.domain.field_schemas import (
     amount_vnd,
@@ -67,7 +79,14 @@ def _apply_scalar_changes(transaction: Transaction, values: dict[str, Any]) -> T
         if "occurred_at" in values:
             updated = replace(updated, occurred_at=normalize_instant(values["occurred_at"]))
         if "transaction_code" in values:
-            updated = replace(updated, transaction_code=optional_text(values["transaction_code"], MAX_CODE_LENGTH))
+            code = optional_text(values["transaction_code"], MAX_CODE_LENGTH)
+            if code == updated.transaction_code or code and code == updated.suggested_transaction_code:
+                source = updated.transaction_code_evidence_id
+            else:
+                source = None
+            updated = replace(
+                updated, transaction_code=code, transaction_code_evidence_id=source, suggested_transaction_code=None
+            )
         if "bank_name" in values:
             updated = replace(updated, bank_name=optional_text(values["bank_name"], MAX_CODE_LENGTH))
         if "counterparty_name" in values:
@@ -77,6 +96,73 @@ def _apply_scalar_changes(transaction: Transaction, values: dict[str, Any]) -> T
     if "confirm" in values:
         updated = replace(updated, is_confirmed=bool(values["confirm"]))
     return updated
+
+
+async def _apply_account(
+    runtime: Runtime, repos: Repositories, transaction: Transaction, values: dict[str, Any]
+) -> Transaction:
+    if "counterparty_account" not in values:
+        return transaction
+    if values["counterparty_account"] is None:
+        return replace(transaction, counterparty_entity_id=None)
+    try:
+        account = validate_confirmed_value("recipient.account_number", values["counterparty_account"])
+    except InvalidValue as exc:
+        raise invalid_value("counterparty_account", exc) from exc
+    identity = bank_account_identity(account["account_number"], account["bank_code"])
+    entity = await repos.entities.upsert(
+        EntityType.BANK_ACCOUNT,
+        runtime.fingerprint(identity.normalized),
+        identity.masked,
+    )
+    return replace(transaction, counterparty_entity_id=entity.id)
+
+
+async def _transaction_result(repos: Repositories, saved: Transaction) -> TransactionUpdateResult:
+    transactions = await repos.transactions.list(saved.case_id)
+    views = await transaction_views(repos, [saved])
+    return TransactionUpdateResult(transaction=views[0], totals=totals_view(calculate_totals(transactions)))
+
+
+async def create_transaction(
+    runtime: Runtime,
+    case_id: UUID,
+    token: str,
+    idempotency: IdempotencyContext,
+    changes: TransactionChanges,
+) -> TransactionUpdateResult:
+    values = changes.values
+    async with runtime.transaction() as repos:
+        now = runtime.now()
+        case = await open_case(repos, case_id, token, now)
+        require_state(case, UPLOAD_STATES)
+
+        async def produce() -> TransactionUpdateResult:
+            try:
+                transaction = Transaction(
+                    id=runtime.new_id(),
+                    case_id=case.id,
+                    evidence_id=None,
+                    counterparty_entity_id=None,
+                    direction=direction(values["direction"]),
+                    amount_vnd=amount_vnd(values["amount_vnd"]),
+                    occurred_at=normalize_instant(values["occurred_at"]),
+                    transaction_code=optional_text(values.get("transaction_code"), MAX_CODE_LENGTH),
+                    bank_name=optional_text(values.get("bank_name"), MAX_CODE_LENGTH),
+                    counterparty_name=optional_text(values.get("counterparty_name"), MAX_NAME_LENGTH),
+                    is_confirmed=False,
+                    created_at=now,
+                    updated_at=now,
+                    version=1,
+                )
+            except InvalidValue as exc:
+                raise invalid_value("transaction", exc) from exc
+            transaction = await _apply_account(runtime, repos, transaction, values)
+            await repos.transactions.add_many([transaction])
+            await refresh_review_state(runtime, repos, case)
+            return await _transaction_result(repos, transaction)
+
+        return await run_idempotent(repos, idempotency, values, TransactionUpdateResult, 201, produce)
 
 
 async def update_transaction(
@@ -98,25 +184,7 @@ async def update_transaction(
             raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
         require_current_version(if_match, transaction.version)
         updated = _apply_scalar_changes(transaction, values)
-        if values.get("counterparty_account") is not None:
-            try:
-                account = validate_confirmed_value("recipient.account_number", values["counterparty_account"])
-            except InvalidValue as exc:
-                raise invalid_value("counterparty_account", exc) from exc
-            identity = bank_account_identity(account["account_number"], account["bank_code"])
-            entity = await repos.entities.upsert(
-                EntityType.BANK_ACCOUNT,
-                runtime.fingerprint(identity.normalized),
-                identity.masked,
-            )
-            updated = replace(updated, counterparty_entity_id=entity.id)
-        elif "counterparty_account" in values:
-            updated = replace(updated, counterparty_entity_id=None)
+        updated = await _apply_account(runtime, repos, updated, values)
         saved = await repos.transactions.save(updated)
         await move_case(repos, case, status_after_edit(case.status), runtime)
-        transactions = await repos.transactions.list(case.id)
-        views = await transaction_views(repos, [saved])
-        return TransactionUpdateResult(
-            transaction=views[0],
-            totals=totals_view(calculate_totals(transactions)),
-        )
+        return await _transaction_result(repos, saved)

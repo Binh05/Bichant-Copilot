@@ -2,7 +2,16 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, SmallInteger, Text, UniqueConstraint, Uuid
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,3 +32,10 @@ class FollowUpQuestionModel(CaseworkBase):
     status: Mapped[str] = mapped_column(Text, nullable=False)
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    target_field: Mapped[str | None] = mapped_column(Text)
+    target_transaction_ids: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    gap_code: Mapped[str | None] = mapped_column(Text)
+    allow_upload: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    written_by: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'rules'"))

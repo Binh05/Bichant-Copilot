@@ -147,6 +147,20 @@
           "minItems": 1,
           "title": "Case Ids",
           "type": "array"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
         }
       },
       "required": [
@@ -231,6 +245,14 @@
         "$ref": "#/$defs/CoordinationRequest"
       },
       "title": "Requests",
+      "type": "array"
+    },
+    "request_paragraphs": {
+      "items": {
+        "maxLength": 1200,
+        "type": "string"
+      },
+      "title": "Request Paragraphs",
       "type": "array"
     },
     "source": {

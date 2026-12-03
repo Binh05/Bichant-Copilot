@@ -444,7 +444,11 @@ class NarrativeFacts(BaseModel):
     channel: ContactChannel = ContactChannel.UNKNOWN
     shared_otp_or_password: TriState = TriState.UNKNOWN
     shared_card_details: TriState = TriState.UNKNOWN
+    opened_suspicious_link: TriState = TriState.UNKNOWN
     installed_unknown_app: TriState = TriState.UNKNOWN
+    vneid_access_at_risk: TriState = TriState.UNKNOWN
+    momo_access_at_risk: TriState = TriState.UNKNOWN
+    received_unexpected_money: TriState = TriState.UNKNOWN
     still_in_contact: TriState = TriState.UNKNOWN
     confidence: Confidence = Confidence.LOW
 
@@ -915,12 +919,13 @@ class MessageVerdict(BaseModel):
     signals: list[ScamSignal] = Field(default_factory=list, max_length=9)
     about_mistaken_transfer: bool = Field(
         default=False,
-        description="True when the message says money was sent to the reader by mistake and asks for it back.",
+        description="True when the message concerns a transfer sent or received by mistake.",
     )
+    mistaken_transfer_side: Literal["sender", "recipient", "unknown"] = "unknown"
     advice: Annotated[str, StringConstraints(max_length=600)] = Field(
-        default="", description="Two or three short Vietnamese sentences for the reader, addressing them as 'bạn'.")
+        default="", description="Leave empty. The application displays advice from the selected cards.")
     advice_ids: list[CardId] = Field(default_factory=list, max_length=4,
-                                     description="Ids of the advice notes the advice is based on, for example K-05.")
+                                     description="Ids of the applicable advice cards, for example K-05.")
     # Chỉ khi kiểm tra ảnh: chữ chép lại từ ảnh, dùng cho luật sàn. Không hiển thị, không đi tiếp vào model nào.
     text_in_image: Annotated[str, StringConstraints(max_length=3000)] = Field(
         default="", description="Only for an image: the message text copied exactly as written. Empty for text input.")
@@ -977,6 +982,8 @@ class ClusterLink(BaseModel):
     value: Annotated[str, StringConstraints(min_length=1, max_length=200)]  # chỉ hiển thị, không vào prompt
     bank: Bank | None = None  # ngân hàng của tài khoản nhận, khi kind là account
     case_ids: list[EntityId] = Field(min_length=1)
+    # Mã của B để nối định danh trong đề nghị về bản ghi của mình (ví dụ entity_id). Không vào prompt.
+    ref: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
 
 
 class Cluster(BaseModel):
@@ -1016,5 +1023,8 @@ class ClusterSummary(BaseModel):
     facts: ClusterFacts
     summary: list[Annotated[str, StringConstraints(max_length=1200)]]
     requests: list[CoordinationRequest]
+    # Phần lời chung của mọi đề nghị (không có lời chào, danh sách định danh, chữ ký). Có cả khi cụm không có
+    # tài khoản nhận, lúc `requests` rỗng.
+    request_paragraphs: list[Annotated[str, StringConstraints(max_length=1200)]] = Field(default_factory=list)
     source: Literal["model", "template"]
     approved: bool = False  # B đặt True khi nhân viên duyệt

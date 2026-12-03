@@ -2,6 +2,7 @@ import logging
 
 import pytest
 from giovang_agent.checker import UNREAD_IMAGE_ADVICE
+from giovang_agent.knowledge import BY_ID
 
 from app.features.safety.service import MAX_IMAGE_BYTES
 from app.features.safety.tests.support import (
@@ -49,7 +50,8 @@ def test_screenshot_is_checked_by_the_model_with_the_message_result_shape(client
     assert data["checked_by"] == "ai"
     assert data["risk_level"] == "high"
     assert data["matched_patterns"] == ["WITHDRAWAL_FEE"]
-    assert data["advice"] == IMAGE_ADVICE
+    assert BY_ID["K-31"].text in data["advice"]
+    assert data["advice"] != IMAGE_ADVICE
     assert data["sources"]
     assert fake.calls == 1
     assert any("image" in block for block in fake.last_request.messages[0]["content"])

@@ -67,12 +67,14 @@ sequenceDiagram
     API-->>U: Shared envelope + evidence metadata
     U->>API: POST /processing
     API->>P: Xử lý evidence đồng bộ
-    P->>V: Ảnh, không có tool
+    P->>V: Ảnh và văn bản dán, không có tool
     V-->>P: JSON theo schema
     P->>P: Validate + sanitize
-    P->>DB: Fields và questions
+    P->>DB: Fields và transactions
+    P->>P: Agent chọn câu hỏi (chỉ thấy số, giờ, enum)
+    P->>DB: Tối đa 3 câu hỏi mỗi vụ
     API-->>U: Shared envelope + case view
-    U->>API: Confirm fields / answer questions
+    U->>API: PUT /reporter, confirm fields / answer questions
     U->>API: POST /confirm
     P->>P: Tính tiền, score và action plan
     P->>DB: Transactions, entities và plan
@@ -305,6 +307,8 @@ Request:
 
 UTF-8, sau trim phải khác rỗng, tối đa 100 KiB. Response `201` trả evidence `pending`.
 
+Khi `POST /processing`, văn bản được đọc bằng AI cùng lần đọc ảnh (ví dụ tin nhắn SMS biến động số dư thành giao dịch), và vẫn được lọc số điện thoại, link bằng code. Mỗi lần đọc gửi tối đa 5 văn bản, mỗi văn bản tối đa 4.000 ký tự đầu. Văn bản mới được gửi trước, văn bản đã đọc gửi kèm làm bối cảnh nếu còn chỗ. Văn bản mới vượt quá 5 chỉ được lọc bằng code.
+
 #### `GET /cases/{case_id}/evidence`
 
 Trả metadata và trạng thái. Không trả `content_text` mặc định. Query `include=text_content` chỉ cho case owner và vẫn có `Cache-Control: no-store`.
@@ -327,7 +331,9 @@ Chỉ cho evidence `failed`. Request xử lý lại evidence trong cùng request
 
 Yêu cầu có ít nhất một evidence. Backend đọc evidence, validate output, tạo dữ liệu review và trả kết quả hoàn chỉnh trong cùng request. Không tạo background job, event hoặc endpoint polling.
 
-Mọi ảnh `pending` được đọc trong một lần gọi model. Ảnh đã `processed` của vụ được gửi kèm làm bối cảnh (tối đa 10 ảnh cả vụ) để model nhận ra một giao dịch xuất hiện trên nhiều ảnh, khoản "lãi mồi" và biên lai giả; giao dịch chỉ nằm trên ảnh cũ không được tạo lại. Text evidence vẫn chỉ lấy số điện thoại và link bằng code. Request thường mất 15-60 giây, tối đa `VISION_TIMEOUT_SECONDS` (mặc định 120).
+Mọi ảnh và văn bản `pending` được đọc trong một lần gọi model. Ảnh và văn bản đã `processed` của vụ được gửi kèm làm bối cảnh (tối đa 10 ảnh và 5 văn bản) để model nhận ra một giao dịch xuất hiện trên nhiều chứng cứ, khoản "lãi mồi" và biên lai giả; giao dịch chỉ nằm trên chứng cứ cũ không được tạo lại. Văn bản dán vẫn được lọc số điện thoại và link bằng code như trước.
+
+Sau khi ghi kết quả đọc, backend cho agent của thư viện chọn câu hỏi bổ sung (mục 5). Lời gọi này nằm ngoài transaction và chờ tối đa 45 giây. Request thường mất 20-90 giây, phần đọc tối đa `VISION_TIMEOUT_SECONDS` (mặc định 120).
 
 Response `200`:
 
@@ -352,7 +358,7 @@ Response `200`:
 | Kết quả | Ý nghĩa |
 |---|---|
 | `200`, `failed_evidence_count > 0` | Model đọc được lô nhưng một số ảnh hỏng hoặc không đọc được. Các ảnh đó chuyển `failed` với `error_code = UNSUPPORTED_MEDIA_TYPE`; các ảnh khác vẫn được ghi. |
-| `503 MODEL_UNAVAILABLE` | Thiếu khóa, hết ngân sách ngày hoặc 40 lần gọi mỗi vụ, lỗi mạng, model quá tải hoặc quá thời gian. Không ghi gì, evidence vẫn `pending`, gọi lại với `Idempotency-Key` mới. |
+| `503 MODEL_UNAVAILABLE` | Thiếu khóa, hết ngân sách ngày hoặc 40 lần gọi mỗi vụ, lỗi mạng, model quá tải hoặc quá thời gian khi đọc ảnh. Không ghi gì, evidence vẫn `pending`, gọi lại với `Idempotency-Key` mới. Nếu lần đọc chỉ có văn bản thì không trả lỗi: văn bản được lọc bằng code và chuyển `processed`. |
 | `422 FIELD_VALUE_INVALID` | Output model sai khuôn. Mọi ảnh của lô chuyển `failed`, dùng `/retry` cho từng ảnh. |
 
 Gọi lặp chỉ xử lý evidence còn `pending` hoặc `failed` được yêu cầu retry. Lời gọi model nằm ngoài transaction; trước khi ghi, service khóa case và kiểm tra evidence không đổi trong lúc chờ model, đổi thì trả `409 INVALID_CASE_STATE` và không ghi gì.
@@ -399,9 +405,54 @@ Reject:
 
 Backend validate theo `field_key`, cập nhật timestamp và chạy gap detector lại. Không nhận JSON tùy ý không đúng schema field.
 
+#### Câu hỏi bổ sung được tạo thế nào
+
+Sau mỗi lần `POST /processing` (và `POST /evidence/{id}/retry`):
+
+1. Code liệt kê chỗ thiếu của các giao dịch trong vụ: thiếu mã giao dịch, ngân hàng của người chuyển, tài khoản nhận, giờ ở tương lai. Giao dịch đã xác nhận, hoặc đã có tài khoản nhận, không bị hỏi lại chỗ đó.
+2. Không còn chỗ thiếu hoặc vụ đã có 3 câu hỏi thì không gọi AI.
+3. Agent của thư viện (`orchestrator.choose_questions`) chọn hỏi gì và viết lời. Agent chỉ thấy số tiền, giờ, enum và id; không thấy chữ trong ảnh, họ tên hay số điện thoại.
+4. AI lỗi, hết ngân sách hoặc quá 45 giây thì backend dùng câu mẫu do code viết cho tối đa 2 chỗ thiếu gấp nhất, `written_by = "rules"`. Luồng không bao giờ bị chặn.
+5. Backend đếm câu trong DB: tối đa 3 câu cho cả vòng đời vụ (`sequence_no` 1 đến 3). Một trường của một giao dịch chỉ hỏi một lần.
+
+Họ tên và số điện thoại người trình báo không còn là câu hỏi; dùng `PUT /cases/{case_id}/reporter`.
+
 #### `GET /cases/{case_id}/follow-up-questions`
 
-Trả tối đa ba câu, mỗi câu có `question`, `reason`, `status`, `sequence_no`.
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "7a0c...",
+        "sequence_no": 1,
+        "question": "Mã giao dịch của khoản 1.500.000đ lúc 14:20 là gì? Bạn điền vào hoặc gửi ảnh rõ hơn nhé.",
+        "reason": "Ngân hàng cần mã giao dịch để tra soát.",
+        "status": "pending",
+        "answer": null,
+        "answered_at": null,
+        "target_field": "transaction_code",
+        "transaction_ids": ["3f2b..."],
+        "allow_upload": true,
+        "written_by": "ai"
+      }
+    ]
+  },
+  "error": null,
+  "meta": {"request_id": "req_01J..."}
+}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `target_field` | Trường của giao dịch mà câu trả lời sẽ ghi vào, xem bảng dưới. `null` với câu hỏi cũ tạo trước bản này; câu đó chỉ bỏ qua được |
+| `transaction_ids` | Id giao dịch trong `GET /review` mà câu hỏi nói tới |
+| `allow_upload` | `true` thì giao diện cho gửi thêm ảnh thay cho trả lời. `false` với câu có/không |
+| `written_by` | `ai` khi agent viết lời, `rules` khi dùng câu mẫu |
+| `status` | `pending`, `answered` hoặc `skipped` |
 
 #### `PUT /cases/{case_id}/follow-up-questions/{question_id}/answer`
 
@@ -413,22 +464,105 @@ Trả tối đa ba câu, mỗi câu có `question`, `reason`, `status`, `sequenc
 }
 ```
 
-PUT idempotent. Chỉ question `pending` được trả lời. Backend tạo/cập nhật field có cấu trúc rồi chạy pipeline lại.
+`value` phải đúng kiểu của `target_field`:
+
+| `target_field` | `value` | Backend ghi vào |
+|---|---|---|
+| `amount_vnd` | Số nguyên đồng, lớn hơn 0, ví dụ `1500000` | `amount_vnd` của giao dịch |
+| `occurred_at` | Chuỗi ISO 8601 có múi giờ, ví dụ `"2026-11-29T14:20:00+07:00"` | `occurred_at` |
+| `transaction_code` | Chuỗi 1 đến 100 ký tự | `transaction_code`; gợi ý mã cũ bị xóa |
+| `bank_name` | Mã ngân hàng, ví dụ `"VCB"` (chữ in hoa hoặc số, 2 đến 20 ký tự) | `bank_name` |
+| `counterparty_account` | `{"account_number": "970412345678", "bank_code": "VCB"}` | Tài khoản nhận của giao dịch (`counterparty_account_masked`) và một trường `recipient.account_number` đã xác nhận để in đơn |
+| `direction` | `"outgoing"` hoặc `"incoming"` | `direction` |
+| `role` | `true` hoặc `false` (có phải khoản thuộc vụ lừa không) | Chỉ lưu câu trả lời. Khoản không thuộc vụ thì người dùng không xác nhận giao dịch đó |
+
+Giao dịch được sửa vẫn giữ `is_confirmed` như trước và tăng `version`. Trả lời lại đúng giá trị cũ trả `200`; giá trị khác hoặc câu đã bỏ qua trả `409 INVALID_CASE_STATE`.
+
+Lỗi:
+
+| Status | `code` | Khi nào |
+|---|---|---|
+| `422` | `FIELD_VALUE_INVALID` | `value` sai kiểu. `details[0].field = "answer.value"`, `details[0].code` ví dụ `AMOUNT_INVALID`, `DATETIME_TIMEZONE_REQUIRED`, `BANK_CODE_INVALID`, `ACCOUNT_INVALID`, `YES_NO_REQUIRED` |
+| `422` | `VALIDATION_ERROR` | Body sai khuôn, ví dụ thiếu `answer` |
+| `409` | `INVALID_CASE_STATE` | Câu đã trả lời bằng giá trị khác, đã bỏ qua, câu không có `target_field`, hoặc giao dịch của câu đã bị xóa (`details[0].code = "TRANSACTION_NOT_FOUND"`, người dùng bỏ qua câu này) |
+| `404` | `RESOURCE_NOT_FOUND` | Không có câu này trong vụ |
+| `404` | `CASE_NOT_FOUND` | Token sai, hết hạn hoặc của vụ khác |
 
 #### `PUT /cases/{case_id}/follow-up-questions/{question_id}/skip`
 
-Không body. Đặt `skipped`, `answered_at=now()`, chạy kiểm tra điều kiện confirm.
+Không body. Đặt `skipped`, `answered_at=now()`, chạy kiểm tra điều kiện confirm. Bỏ qua lại câu đã bỏ qua trả `200`; câu đã trả lời trả `409 INVALID_CASE_STATE`.
+
+#### `PUT /cases/{case_id}/reporter`
+
+Form thông tin người trình báo. Dùng case token. Gửi được ở mọi trạng thái trừ `closed`. Request:
+
+```json
+{
+  "full_name": "Nguyễn Thị Lan",
+  "phone": "0912 345 678",
+  "address": "12 Lê Lợi, phường Bến Nghé, TP. Hồ Chí Minh",
+  "date_of_birth": "1990-01-31",
+  "id_number": "001190012345",
+  "id_issued_on": "2021-06-01",
+  "id_issued_by": "Cục Cảnh sát QLHC về TTXH"
+}
+```
+
+| Trường | Bắt buộc | Quy tắc |
+|---|---|---|
+| `full_name` | Có | 1 đến 200 ký tự sau khi bỏ khoảng trắng hai đầu |
+| `phone` | Có | Số Việt Nam `0...`, `84...` hoặc `+84...`, hoặc số quốc tế `+...`; lưu dạng `+84...` |
+| `address` | Không | 1 đến 500 ký tự |
+| `date_of_birth`, `id_issued_on` | Không | `YYYY-MM-DD`, từ năm 1900, không sau hôm nay (giờ Việt Nam). Ngày cấp không trước ngày sinh |
+| `id_number` | Không | CMND 9 số hoặc CCCD 12 số; dấu cách, chấm, gạch được bỏ |
+| `id_issued_by` | Không | 1 đến 150 ký tự |
+
+PUT thay toàn bộ: trường không gửi hoặc `null` bị xóa. Mỗi trường được lưu thành trường đã xác nhận `victim.full_name`, `victim.phone`, `victim.address`, `victim.date_of_birth`, `victim.id_number`, `victim.id_issued_on`, `victim.id_issued_by`; giá trị cũ của cùng trường chuyển `rejected`. Gửi lại đúng giá trị cũ không tạo bản ghi mới. Không dùng chỗ của 3 câu hỏi.
+
+Response `200`, `data` là giá trị đã chuẩn hóa:
+
+```json
+{
+  "full_name": "Nguyễn Thị Lan",
+  "phone": "+84912345678",
+  "address": "12 Lê Lợi, phường Bến Nghé, TP. Hồ Chí Minh",
+  "date_of_birth": "1990-01-31",
+  "id_number": "001190012345",
+  "id_issued_on": "2021-06-01",
+  "id_issued_by": "Cục Cảnh sát QLHC về TTXH"
+}
+```
+
+Lỗi:
+
+| Status | `code` | Khi nào |
+|---|---|---|
+| `422` | `FIELD_VALUE_INVALID` | Giá trị sai. Mỗi trường sai một dòng `details`, `field` là tên trường trong body, `code` là `TEXT_LENGTH_INVALID`, `PHONE_INVALID`, `DATE_INVALID`, `DATE_IN_FUTURE`, `DATE_BEFORE_BIRTH` hoặc `ID_NUMBER_INVALID`. Không lưu gì |
+| `422` | `VALIDATION_ERROR` | Thiếu `full_name` hoặc `phone`, sai kiểu, hoặc có trường lạ |
+| `409` | `INVALID_CASE_STATE` | Vụ đã `closed` |
+| `404` | `CASE_NOT_FOUND` | Token sai, hết hạn hoặc của vụ khác |
+
+Đơn trình báo và đơn tra soát in thêm ngày sinh, số CCCD, ngày cấp, nơi cấp và địa chỉ khi có. Giá trị thư viện không nhận (ví dụ địa chỉ dài hơn 200 ký tự) bị bỏ, đơn in dòng chấm ở chỗ đó. Đơn tạo trước khi sửa form hiện `is_stale: true`.
 
 #### `POST /cases/{case_id}/confirm`
 
 Không body. Chỉ hợp lệ khi:
 
-- không có question pending;
-- đủ required fields;
-- mọi giao dịch dùng trong hồ sơ đã xác nhận;
+- không có question pending (còn câu pending thì vụ ở `needs_followup` và trả `409 INVALID_CASE_STATE`);
+- đã có họ tên và số điện thoại người trình báo đã xác nhận (`PUT /reporter` hoặc xác nhận trường đọc được);
 - không có conflict chưa xử lý.
 
-Response `200`. Trong cùng request, service chuyển case sang `confirmed`, tính timeline và action plan rồi chuyển `ready`. Thiếu dữ liệu trả `422 CASE_NOT_CONFIRMABLE` kèm danh sách field/câu hỏi còn thiếu.
+Tài khoản nhận không còn bắt buộc. Chỉ giao dịch đã xác nhận được tính.
+
+Response `200`. Trong cùng request, service chuyển case sang `confirmed`, tính timeline và action plan rồi chuyển `ready`. Thiếu dữ liệu trả `422 CASE_NOT_CONFIRMABLE`, mỗi chỗ thiếu một dòng `details`:
+
+```json
+"details": [
+  {"field": "reporter.full_name", "code": "FIELD_REQUIRED", "message": "Cần nhập họ tên người trình báo."},
+  {"field": "reporter.phone", "code": "FIELD_REQUIRED", "message": "Cần nhập số điện thoại người trình báo."},
+  {"field": "victim.phone", "code": "FIELD_CONFLICT", "message": "Có nhiều giá trị khác nhau, cần chọn một giá trị."}
+]
+```
 
 ### 6. Timeline và giao dịch
 
@@ -455,9 +589,21 @@ Response `200`. Trong cùng request, service chuyển case sang `confirmed`, tí
 
 Chỉ transaction confirmed đi vào totals.
 
+#### `POST /cases/{case_id}/transactions`
+
+Nhập giao dịch bằng tay, kể cả khi chưa có ảnh hoặc bộ đọc lỗi. Dùng case token và `Idempotency-Key`.
+Body cần `direction` (`outgoing` hoặc `incoming`), `amount_vnd` (số nguyên dương) và
+`occurred_at` (ISO 8601 có múi giờ). Có thể gửi `transaction_code`, `bank_name`,
+`counterparty_name` và `counterparty_account`. Trả `201`, `ETag`, `data.transaction` và
+`data.totals`. Giao dịch vừa tạo là bản nháp. Dùng PATCH để xác nhận rồi chốt vụ qua `/confirm`.
+
 #### `PATCH /cases/{case_id}/transactions/{transaction_id}`
 
 Header `If-Match`. Cho sửa `direction`, `amount_vnd`, `occurred_at`, `transaction_code`, `bank_name`, `counterparty_name`, `counterparty_account`, `confirm`. `counterparty_account` được chuẩn hóa thành entity; số rõ không lưu trong `entities`.
+
+Khi ảnh bổ sung làm rõ mã trên giao dịch đã xác nhận, `suggested_transaction_code` chứa mã đề xuất.
+`transaction_code_evidence_id` trỏ đến ảnh có mã trong `source_images` của màn review.
+Để nhận mã đề xuất, gửi lại trường `transaction_code` bằng PATCH. Chỉ mã đã nhận mới đi vào PDF.
 
 Backend tính lại totals, urgent score, action plan và entity links. Client không gửi totals.
 
@@ -667,12 +813,13 @@ Không gọi được model thì thư viện không đọc được chữ trong 
 
 Luồng:
 
-1. Transaction thứ nhất, không khóa: xác thực case token, kiểm tra trạng thái và `Idempotency-Key`, lấy evidence `pending` và ảnh đã `processed` làm bối cảnh.
-2. Ngoài transaction: đọc file từ storage, gọi vision reader cách ly một lần cho cả lô (thư viện chạy trên pool luồng riêng `AI_MAX_CONCURRENCY`).
+1. Transaction thứ nhất, không khóa: xác thực case token, kiểm tra trạng thái và `Idempotency-Key`, lấy evidence `pending` và ảnh, văn bản đã `processed` làm bối cảnh.
+2. Ngoài transaction: đọc file từ storage, gọi vision reader cách ly một lần cho cả lô ảnh và văn bản (thư viện chạy trên pool luồng riêng `AI_MAX_CONCURRENCY`).
 3. Validate và sanitize JSON output.
-4. Transaction thứ hai, khóa case: kiểm tra evidence không đổi, ghi extracted fields, transactions, ghi chú bill giả và tối đa ba follow-up question.
-5. Cập nhật case status, ghi kết quả idempotency.
-6. Commit transaction và trả shared response envelope.
+4. Transaction thứ hai, khóa case: kiểm tra evidence không đổi, ghi extracted fields, transactions và ghi chú bill giả, cập nhật case status. Chép giao dịch, chứng cứ và câu hỏi hiện có để chọn câu hỏi.
+5. Ngoài transaction: agent chọn câu hỏi (tối đa 45 giây), lỗi thì dùng câu mẫu.
+6. Transaction thứ ba, khóa case: đếm lại câu hỏi trong DB, bỏ câu trỏ tới giao dịch không còn, ghi tối đa đủ 3 câu, cập nhật case status, ghi kết quả idempotency.
+7. Commit transaction và trả shared response envelope.
 
 Không giữ khóa DB trong lúc chờ model. Hai request đồng thời cho cùng case: request ghi sau thấy evidence đã đổi và trả `409 INVALID_CASE_STATE`, hoặc trả lại kết quả cũ nếu cùng `Idempotency-Key`. Retry chỉ xử lý evidence có trạng thái phù hợp và phải idempotent.
 
@@ -753,7 +900,9 @@ Nếu còn object chưa xóa, API trả `503 STORAGE_DELETE_FAILED` bằng share
 
 | Tình huống | Hành vi |
 |---|---|
-| Model timeout | `503 MODEL_UNAVAILABLE`; transaction không commit output dở dang |
+| Model timeout khi đọc ảnh | `503 MODEL_UNAVAILABLE`; transaction không commit output dở dang |
+| Model lỗi khi đọc lô chỉ có văn bản | `200`; văn bản lọc bằng code, một dòng log cảnh báo |
+| Model lỗi, hết ngân sách hoặc quá 45 giây khi chọn câu hỏi | `200`; câu mẫu do code viết (`written_by = "rules"`), một dòng log cảnh báo |
 | JSON model sai schema | `422 FIELD_VALUE_INVALID`; không đưa output sang runtime agent |
 | Storage upload lỗi | `503 STORAGE_UNAVAILABLE`; không insert evidence |
 | DB insert lỗi sau upload | Xóa object vừa upload rồi re-raise exception chuẩn |

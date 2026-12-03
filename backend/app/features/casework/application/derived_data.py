@@ -65,6 +65,16 @@ def incident_facts(
     return IncidentFacts(summary, min(outgoing) if outgoing else None)
 
 
+async def account_entity_id(runtime: Runtime, repos: Repositories, account: dict[str, str]) -> UUID:
+    identity = bank_account_identity(account["account_number"], account["bank_code"])
+    entity = await repos.entities.upsert(
+        EntityType.BANK_ACCOUNT,
+        runtime.fingerprint(identity.normalized),
+        identity.masked,
+    )
+    return entity.id
+
+
 async def sync_entity_links(
     runtime: Runtime,
     repos: Repositories,

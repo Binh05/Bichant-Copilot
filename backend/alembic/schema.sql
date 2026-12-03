@@ -101,6 +101,8 @@ CREATE TABLE transactions (
     amount_vnd BIGINT NOT NULL CHECK (amount_vnd > 0),
     occurred_at TIMESTAMPTZ NOT NULL,
     transaction_code TEXT,
+    transaction_code_evidence_id UUID REFERENCES evidence(id) ON DELETE SET NULL,
+    suggested_transaction_code TEXT,
     bank_name TEXT,
     counterparty_name TEXT,
     is_confirmed BOOLEAN NOT NULL DEFAULT false,
@@ -126,6 +128,17 @@ CREATE TABLE followup_questions (
         CHECK (status IN ('pending', 'answered', 'skipped')),
     answered_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    target_field TEXT
+        CHECK (target_field IN (
+            'amount_vnd', 'occurred_at', 'transaction_code', 'bank_name',
+            'counterparty_account', 'direction', 'role'
+        )),
+    target_transaction_ids JSONB NOT NULL DEFAULT '[]'::jsonb
+        CHECK (jsonb_typeof(target_transaction_ids) = 'array'),
+    gap_code TEXT,
+    allow_upload BOOLEAN NOT NULL DEFAULT false,
+    written_by TEXT NOT NULL DEFAULT 'rules'
+        CHECK (written_by IN ('ai', 'rules')),
     UNIQUE (case_id, sequence_no)
 );
 

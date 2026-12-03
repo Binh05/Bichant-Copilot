@@ -25,6 +25,7 @@ from acceptance_support import (
 
 from app import worker
 from app.core.exceptions import AppException, ErrorCode
+from app.features.casework.tests.fakes import template_chooser
 from app.platform.llm.client import VisionProviderError, VisionReader
 from app.platform.llm.schemas import VisionExtraction
 
@@ -452,7 +453,7 @@ class StaticProvider:
         self.per_image = per_image
         self.received: list[tuple[tuple[int, str], ...]] = []
 
-    async def extract_case(self, case_id: str, images: Any, new_ids: frozenset[str]) -> str:
+    async def extract_case(self, case_id: str, images: Any, new_ids: frozenset[str], texts: Any = ()) -> str:
         self.received.append(tuple((len(image.data), image.mime_type) for image in images))
         if self.delay:
             await asyncio.sleep(self.delay)
@@ -857,6 +858,8 @@ def test_vision_reader_boundary_has_no_tool_surface() -> None:
 
 
 def case_without_recipient_account(stack: Platform) -> Victim:
+    stack.casework.chooser.delegate = template_chooser()
+    stack.casework.clock.advance(timedelta(hours=1))
     victim = stack.create_case()
     image = png_bytes(f"no-account-{stack.counter}".encode())
     payload = vision_payload().model_dump(mode="json")
@@ -871,10 +874,11 @@ def test_missing_recipient_account_triggers_a_follow_up_that_blocks_confirm_unti
     victim = case_without_recipient_account(stack)
     processed = data_of(victim.process())
     assert processed["status"] == "needs_followup"
-    assert processed["pending_question_count"] == 1
+    assert processed["pending_question_count"] == 2
     questions = data_of(victim.call("GET", "/follow-up-questions"))["items"]
-    assert len(questions) == 1
-    assert questions[0]["reason"]
+    assert [item["target_field"] for item in questions] == ["counterparty_account", "counterparty_account"]
+    assert all(item["reason"] and item["written_by"] == "rules" and item["allow_upload"] for item in questions)
+    assert "200.000đ lúc 14:05" in questions[0]["question"]
     blocked = victim.call("POST", "/confirm")
     assert blocked.status_code == 409
     assert error_code(blocked) == "INVALID_CASE_STATE"
@@ -886,8 +890,12 @@ def test_missing_recipient_account_triggers_a_follow_up_that_blocks_confirm_unti
     answer = {"answer": {"value": {"account_number": ACCOUNT_NUMBER, "bank_code": "VCB"}}}
     assert data_of(victim.call("PUT", path, json=answer))["status"] == "answered"
     assert data_of(victim.call("PUT", path, json=answer))["status"] == "answered"
+    assert data_of(victim.call("GET"))["status"] == "needs_followup"
+    assert data_of(victim.call("PUT", f"/follow-up-questions/{questions[1]['id']}/skip"))["status"] == "skipped"
     assert data_of(victim.call("GET"))["status"] == "needs_review"
-    victim.confirm_required_fields()
+    answered = next(item for item in victim.review()["transactions"] if item["id"] == questions[0]["transaction_ids"][0])
+    assert answered["counterparty_account_masked"] == "VCB •••• 5678"
+    victim.confirm_required_fields_except("recipient.account_number")
     victim.confirm_transactions()
     assert data_of(victim.call("POST", "/confirm"))["totals"]["loss_vnd"] == LAN_LOSS_VND
     component = data_of(stack.staff("GET", f"/console/cases/{victim.case_id}/component"))
@@ -897,9 +905,9 @@ def test_missing_recipient_account_triggers_a_follow_up_that_blocks_confirm_unti
 def test_skipped_follow_up_confirms_without_a_recipient_entity_so_nothing_can_be_flagged(stack: Platform) -> None:
     victim = case_without_recipient_account(stack)
     victim.process()
-    question = data_of(victim.call("GET", "/follow-up-questions"))["items"][0]
-    skipped = data_of(victim.call("PUT", f"/follow-up-questions/{question['id']}/skip"))
-    assert skipped["status"] == "skipped"
+    for question in data_of(victim.call("GET", "/follow-up-questions"))["items"]:
+        skipped = data_of(victim.call("PUT", f"/follow-up-questions/{question['id']}/skip"))
+        assert skipped["status"] == "skipped"
     assert data_of(victim.call("GET"))["status"] == "needs_review"
     victim.confirm_required_fields_except("recipient.account_number")
     victim.confirm_transactions()

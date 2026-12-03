@@ -3,12 +3,8 @@ from dataclasses import replace
 
 from app.features.casework.application.ports import Repositories
 from app.features.casework.application.runtime import Runtime
-from app.features.casework.domain.gaps import (
-    SINGLE_VALUE_KEYS,
-    plan_questions,
-    resolve_conflicts,
-)
-from app.features.casework.domain.records import Case, ExtractedField, FollowUpQuestion
+from app.features.casework.domain.gaps import SINGLE_VALUE_KEYS, resolve_conflicts
+from app.features.casework.domain.records import Case, ExtractedField
 from app.features.casework.domain.states import CaseStatus, FieldStatus, QuestionStatus
 
 
@@ -19,23 +15,7 @@ async def refresh_review_state(runtime: Runtime, repos: Repositories, case: Case
         for field in fields:
             if field.id in changes:
                 await repos.fields.save(replace(field, status=changes[field.id]))
-        fields = await repos.fields.list(case.id)
-    questions = await repos.questions.list(case.id)
     now = runtime.now()
-    for draft in plan_questions(fields, questions):
-        await repos.questions.add(
-            FollowUpQuestion(
-                id=runtime.new_id(),
-                case_id=case.id,
-                sequence_no=draft.sequence_no,
-                question=draft.question,
-                reason=draft.reason,
-                answer=None,
-                status=QuestionStatus.PENDING,
-                answered_at=None,
-                created_at=now,
-            )
-        )
     questions = await repos.questions.list(case.id)
     pending = any(question.status is QuestionStatus.PENDING for question in questions)
     updated = replace(

@@ -27,7 +27,12 @@ from app.core.exceptions import AppException, ErrorCode
 from app.platform.llm.client import VisionProviderError, VisionReader
 from app.platform.llm.giovang import GioVangVisionProvider
 from app.platform.llm.runner import THREAD_NAME_PREFIX
-from app.platform.llm.schemas import VisionCaseReading, VisionImage
+from app.platform.llm.schemas import (
+    MAX_CASE_TEXTS,
+    VisionCaseReading,
+    VisionImage,
+    VisionText,
+)
 
 CASE_ID = "case-lan"
 RECEIPT = "ev-receipt"
@@ -195,6 +200,7 @@ LAN_EXPECTED: dict[str, Any] = {
     },
     "notes": [],
     "unreadable": [],
+    "incomplete": [],
 }
 
 
@@ -234,7 +240,9 @@ def test_every_read_builds_a_fresh_client_and_uses_the_reader_model_setting(
         return built[-1]
 
     reader = reader_for(usage(tmp_path), client_factory)
-    assert read(reader, [png(RECEIPT)]).model_dump() == {"items": {RECEIPT: EMPTY}, "notes": [], "unreadable": []}
+    result = read(reader, [png(RECEIPT)])
+    assert result.items[RECEIPT].model_dump() == EMPTY
+    assert result.unreadable == [] and result.incomplete == [RECEIPT]
     read(reader, [png(RECEIPT)])
     assert [client.calls for client in built] == [1, 1]
     assert built[0].last_request.model_id == "test-sonnet"
@@ -268,6 +276,7 @@ def test_receipts_shown_only_as_a_claim_become_notes_for_new_and_old_images(tmp_
             {"evidence_id": OLD, "kind": "claimed_receipt", "amount_vnd": None},
         ],
         "unreadable": [],
+        "incomplete": [],
     }
 
 
@@ -418,3 +427,49 @@ def test_logs_never_contain_accounts_phones_or_model_text(
     exposed = f"{rendered} {error.message} {error.__cause__!r}"
     for secret in (ACCOUNT, BAIT_ACCOUNT, PHONE, COUNTERPARTY, TRANSFER_CODE, "zalo.me"):
         assert secret not in exposed
+
+SMS = "ev-sms"
+SMS_TEXT = (
+    "VCB: TK 0011xxx -2,000,000 VND luc 29-11-2026 14:30. SD 1,200,000. "
+    f"ND: chuyen tien {TRANSFER_CODE}"
+)
+
+
+def test_pasted_text_is_read_in_the_same_call_and_becomes_a_transaction(tmp_path: Path) -> None:
+    fake = reader_reply(
+        {
+            "images": [{"image_id": SMS, "doc_type": "transfer_receipt", "readable": True}],
+            "transactions": [
+                movement(
+                    [SMS],
+                    direction=field("out"),
+                    amount_vnd=field(2_000_000),
+                    occurred_at=field("2026-11-29T14:30:00+07:00"),
+                    transaction_ref=field(TRANSFER_CODE),
+                    own_bank=field("VCB"),
+                    role=field("scam_transfer"),
+                )
+            ],
+        }
+    )
+    reader = reader_for(usage(tmp_path), lambda: fake)
+    result = asyncio.run(
+        reader.read_case(CASE_ID, [png(OLD)], frozenset({SMS}), [VisionText(evidence_id=SMS, text=SMS_TEXT)])
+    )
+    [row] = result.items[SMS].transactions
+    assert (row.direction, row.amount_vnd, row.transaction_code) == ("outgoing", 2_000_000, TRANSFER_CODE)
+    assert result.incomplete == [] and OLD not in result.items
+    content = fake.last_request.to_api()["messages"][0]["content"]
+    assert image_blocks(fake) == 1
+    assert any(SMS_TEXT in block.get("text", "") for block in content)
+
+
+def test_text_ids_are_validated_and_the_text_limit_is_enforced(tmp_path: Path) -> None:
+    reader = reader_for(usage(tmp_path), lambda: FakeClient())
+    too_many = [VisionText(evidence_id=f"ev-t{index}", text="x") for index in range(MAX_CASE_TEXTS + 1)]
+    with pytest.raises(AppException) as captured:
+        asyncio.run(reader.read_case(CASE_ID, [], frozenset({"ev-t0"}), too_many))
+    assert captured.value.code == ErrorCode.INVALID_REQUEST
+    with pytest.raises(AppException) as duplicated:
+        asyncio.run(reader.read_case(CASE_ID, [png(SMS)], frozenset({SMS}), [VisionText(evidence_id=SMS, text="x")]))
+    assert duplicated.value.code == ErrorCode.INVALID_REQUEST

@@ -105,6 +105,46 @@ def test_each_receiving_account_goes_to_its_own_bank(data):
 
 
 
+def _backend_cluster(*links):
+    from giovang_agent.schemas import Cluster
+
+    return Cluster.model_validate({
+        "cluster_id": "cl-anchor",
+        "cases": [
+            {"case_id": "c1", "reported_at": "2026-11-29T14:00:00+07:00", "net_loss_vnd": 6_440_000, "transfer_count": 3},
+            {"case_id": "c2", "reported_at": "2026-11-29T14:30:00+07:00", "net_loss_vnd": 2_000_000, "transfer_count": 1},
+        ],
+        "links": list(links),
+    })
+
+
+def test_backend_refs_reach_requests_but_not_the_model(tmp_path):
+    ref = "11111111-2222-3333-4444-555555555555"
+    cluster = _backend_cluster(
+        {"kind": "account", "value": "VCB •••• 1234", "bank": "VCB", "case_ids": ["c1", "c2"], "ref": ref},
+        {"kind": "phone", "value": "09••••5678", "case_ids": ["c2"], "ref": "phone-ref"},
+    )
+    body = "Các tài khoản dưới đây nhận tiền trong 2 vụ được báo cáo, đề nghị quý ngân hàng xem xét."
+    draft = {"summary": ["Cụm gồm 2 vụ, tổng thiệt hại 8.440.000 đồng, cần xem xét sớm."], "request_paragraphs": [body]}
+    fake = FakeClient(tool_reply(CLUSTER_TOOL, draft))
+    summary, warnings = summarize_cluster(fake, cluster, now=datetime.fromisoformat("2026-11-29T15:00:00+07:00"),
+                                          model=MODEL, budget=Budget(daily_usd=1, log_path=tmp_path / "u.jsonl"))
+    assert warnings == [] and summary.source == "model"
+    assert summary.request_paragraphs == [body]
+    [request] = summary.requests
+    assert [i.ref for i in request.identifiers] == [ref, "phone-ref"]
+    sent = json.dumps(fake.last_request.model_dump(mode="json"), ensure_ascii=False)
+    assert ref not in sent and "phone-ref" not in sent and "1234" not in sent
+
+
+def test_template_keeps_request_paragraphs_without_accounts():
+    cluster = _backend_cluster({"kind": "phone", "value": "09••••5678", "case_ids": ["c1", "c2"]})
+    summary, _ = summarize_cluster(None, cluster, now=datetime.fromisoformat("2026-11-29T15:00:00+07:00"))
+    assert summary.source == "template" and summary.requests == []
+    assert summary.request_paragraphs and all("Đề nghị" in p for p in summary.request_paragraphs)
+    assert cluster.links[0].ref is None
+
+
 def _case(cid, transfers=(), contacts=()):
     return {"case_id": cid, "reported_at": "2026-11-29T15:00:00+07:00", "last_transfer_at": None,
             "transfers": [{"amount_vnd": 1_000_000, "account": a, "bank": b} for a, b in transfers],

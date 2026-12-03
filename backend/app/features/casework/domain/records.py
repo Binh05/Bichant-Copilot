@@ -16,7 +16,9 @@ from app.features.casework.domain.states import (
     FieldStatus,
     LinkSource,
     ProcessingStatus,
+    QuestionAuthor,
     QuestionStatus,
+    QuestionTarget,
     ReporterRole,
 )
 
@@ -92,6 +94,8 @@ class Transaction:
     created_at: datetime
     updated_at: datetime
     version: int
+    transaction_code_evidence_id: UUID | None = None
+    suggested_transaction_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +109,11 @@ class FollowUpQuestion:
     status: QuestionStatus
     answered_at: datetime | None
     created_at: datetime
+    target_field: QuestionTarget | None = None
+    target_transaction_ids: tuple[UUID, ...] = ()
+    gap_code: str | None = None
+    allow_upload: bool = False
+    written_by: QuestionAuthor = QuestionAuthor.RULES
 
 
 @dataclass(frozen=True, slots=True)

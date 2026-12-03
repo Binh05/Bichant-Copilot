@@ -48,6 +48,21 @@ class QuestionStatus(StrEnum):
     SKIPPED = "skipped"
 
 
+class QuestionTarget(StrEnum):
+    AMOUNT_VND = "amount_vnd"
+    OCCURRED_AT = "occurred_at"
+    TRANSACTION_CODE = "transaction_code"
+    BANK_NAME = "bank_name"
+    COUNTERPARTY_ACCOUNT = "counterparty_account"
+    DIRECTION = "direction"
+    ROLE = "role"
+
+
+class QuestionAuthor(StrEnum):
+    AI = "ai"
+    RULES = "rules"
+
+
 class ActionStatus(StrEnum):
     PENDING = "pending"
     DONE = "done"

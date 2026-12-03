@@ -111,12 +111,29 @@ class BriefFactsDto:
 
 
 @dataclass(frozen=True, slots=True)
+class BriefIdentifierDto:
+    entity_id: UUID
+    entity_type: str
+    masked_value: str
+
+
+@dataclass(frozen=True, slots=True)
+class BriefRequestDto:
+    to_bank: str | None
+    paragraphs: tuple[str, ...]
+    identifiers: tuple[BriefIdentifierDto, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class BriefDto:
     component_version: str
     facts: BriefFactsDto
     summary: str
     coordination_draft: str
     requires_staff_review: bool
+    paragraphs: tuple[str, ...]
+    requests: tuple[BriefRequestDto, ...]
+    drafted_by: str
 
 
 @dataclass(frozen=True, slots=True)

@@ -46,18 +46,7 @@
         "received_vnd": 5000000
       }
     ],
-    "suspect_contacts": [
-      {
-        "kind": "phone",
-        "value": "0901234567",
-        "evidence_id": "img-6"
-      },
-      {
-        "kind": "link",
-        "value": "t.me/nhiemvu_online_vip",
-        "evidence_id": "img-6"
-      }
-    ],
+    "suspect_contacts": [],
     "narrative_intro": "Tôi xin trình bày sự việc như sau:",
     "narrative": {
       "paragraphs": [

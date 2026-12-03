@@ -11,6 +11,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from giovang_agent.llm import LLMClient, LLMConfigError
+
 from app.core.exceptions import AppException, ErrorCode
 from app.core.idempotency import (
     IdempotencyClaim,
@@ -21,6 +23,7 @@ from app.core.idempotency import (
 from app.core.security import CASE_TOKEN_PREFIX
 from app.features.casework.application.ports import Repositories
 from app.features.casework.application.runtime import Runtime
+from app.features.casework.domain.gaps import QuestionDraft, QuestionInputs
 from app.features.casework.domain.reader_notes import ReaderNote
 from app.features.casework.domain.records import (
     ActionItem,
@@ -39,11 +42,13 @@ from app.features.casework.domain.states import CaseStatus, EntityType, Processi
 from app.features.casework.domain.support import SupportCriteria, SupportLink
 from app.features.casework.infrastructure.agent_documents import LibraryDocumentWriter
 from app.features.casework.infrastructure.agent_plan import LibraryActionPlanner
+from app.features.casework.infrastructure.agent_questions import LibraryQuestionChooser
 from app.platform.llm.schemas import (
     VisionCaseReading,
     VisionExtraction,
     VisionImage,
     VisionNote,
+    VisionText,
 )
 from app.platform.pdf.renderer import PdfDocument
 from app.platform.storage.base import (
@@ -238,6 +243,14 @@ class MemoryTransactions:
         state = self.store.state
         for key in [key for key, value in state.transactions.items() if value.evidence_id == evidence_id]:
             del state.transactions[key]
+        for transaction in list(state.transactions.values()):
+            if transaction.transaction_code_evidence_id == evidence_id:
+                await self.save(replace(
+                    transaction,
+                    transaction_code=transaction.transaction_code if transaction.is_confirmed else None,
+                    transaction_code_evidence_id=None,
+                    suggested_transaction_code=None,
+                ))
 
 
 class MemoryQuestions:
@@ -511,6 +524,7 @@ class VisionCall:
     case_id: str
     images: tuple[tuple[str, int, str], ...]
     new_ids: frozenset[str]
+    texts: tuple[tuple[str, str], ...] = ()
 
     @property
     def mime_types(self) -> list[str]:
@@ -523,6 +537,7 @@ class FakeVision:
         self.scripts: dict[bytes, VisionExtraction] = {}
         self.unreadable: set[bytes] = set()
         self.claimed_receipts: dict[bytes, int | None] = {}
+        self.text_scripts: dict[str, VisionExtraction] = {}
         self.calls: list[VisionCall] = []
         self.store: MemoryStore | None = None
         self.open_transactions_during_read: list[int] = []
@@ -533,12 +548,14 @@ class FakeVision:
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
     ) -> VisionCaseReading:
         self.calls.append(
             VisionCall(
                 case_id=case_id,
                 images=tuple((image.evidence_id, len(image.data), image.mime_type) for image in images),
                 new_ids=frozenset(new_ids),
+                texts=tuple((item.evidence_id, item.text) for item in texts),
             )
         )
         if self.store is not None:
@@ -551,11 +568,15 @@ class FakeVision:
         if isinstance(self.output, AppException):
             raise self.output
         fresh = [image for image in images if image.evidence_id in new_ids]
+        fresh_texts = [item for item in texts if item.evidence_id in new_ids and item.text in self.text_scripts]
         return VisionCaseReading(
             items={
-                image.evidence_id: self.scripts.get(image.data, self.output)
-                for image in fresh
-                if image.data not in self.unreadable
+                **{
+                    image.evidence_id: self.scripts.get(image.data, self.output)
+                    for image in fresh
+                    if image.data not in self.unreadable
+                },
+                **{item.evidence_id: self.text_scripts[item.text] for item in fresh_texts},
             },
             notes=[
                 VisionNote(
@@ -592,6 +613,31 @@ def fake_fingerprint(value: str) -> bytes:
     return hashlib.sha256(b"fingerprint:" + value.encode("utf-8")).digest()
 
 
+def no_model_client() -> LLMClient:
+    raise LLMConfigError("tests do not call a model")
+
+
+class SilentChooser:
+    def __init__(self) -> None:
+        self.calls: list[QuestionInputs] = []
+
+    async def choose(self, inputs: QuestionInputs, *, now: datetime) -> tuple[QuestionDraft, ...]:
+        self.calls.append(inputs)
+        return ()
+
+
+def template_chooser() -> LibraryQuestionChooser:
+    return LibraryQuestionChooser(client_factory=no_model_client)
+
+
+class SwitchableChooser:
+    def __init__(self) -> None:
+        self.delegate: Any = SilentChooser()
+
+    async def choose(self, inputs: QuestionInputs, *, now: datetime) -> tuple[QuestionDraft, ...]:
+        return tuple(await self.delegate.choose(inputs, now=now))
+
+
 @dataclass
 class World:
     store: MemoryStore
@@ -600,6 +646,7 @@ class World:
     pdf: FakePdf
     clock: Clock
     runtime: Runtime
+    chooser: SwitchableChooser = field(default_factory=SwitchableChooser)
 
 
 def build_world(vision_output: VisionExtraction | AppException | None = None) -> World:
@@ -609,6 +656,7 @@ def build_world(vision_output: VisionExtraction | AppException | None = None) ->
     pdf = FakePdf()
     clock = Clock()
     vision.store = store
+    chooser = SwitchableChooser()
     runtime = Runtime(
         transaction=MemoryScope(store),
         storage=storage,
@@ -618,6 +666,7 @@ def build_world(vision_output: VisionExtraction | AppException | None = None) ->
         fingerprint=fake_fingerprint,
         planner=LibraryActionPlanner(),
         writer=LibraryDocumentWriter(),
+        chooser=chooser,
         now=clock,
     )
-    return World(store=store, storage=storage, vision=vision, pdf=pdf, clock=clock, runtime=runtime)
+    return World(store=store, storage=storage, vision=vision, pdf=pdf, clock=clock, runtime=runtime, chooser=chooser)

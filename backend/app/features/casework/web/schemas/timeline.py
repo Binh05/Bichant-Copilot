@@ -32,6 +32,19 @@ class TransactionPatchRequest(RequestSchema):
         return TransactionChanges(values=self.model_dump(include=self.model_fields_set))
 
 
+class TransactionCreateRequest(RequestSchema):
+    direction: str
+    amount_vnd: Any
+    occurred_at: str
+    transaction_code: str | None = None
+    bank_name: str | None = None
+    counterparty_name: str | None = None
+    counterparty_account: dict[str, Any] | None = None
+
+    def to_changes(self) -> TransactionChanges:
+        return TransactionChanges(values=self.model_dump(exclude_unset=True))
+
+
 class TransactionUpdateSchema(ResponseSchema):
     transaction: TransactionSchema
     totals: TotalsSchema

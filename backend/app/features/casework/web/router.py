@@ -19,6 +19,7 @@ from app.features.casework.application import (
     narrative,
     processing,
     read_case,
+    reporter,
     review,
     timeline,
 )
@@ -67,11 +68,14 @@ from app.features.casework.web.schemas.review import (
     FieldSchema,
     QuestionListSchema,
     QuestionSchema,
+    ReporterRequest,
+    ReporterSchema,
     ReviewSchema,
 )
 from app.features.casework.web.schemas.timeline import (
     ConfirmSchema,
     TimelineSchema,
+    TransactionCreateRequest,
     TransactionPatchRequest,
     TransactionUpdateSchema,
 )
@@ -315,6 +319,18 @@ async def skip_question_endpoint(
     return success_response(request, QuestionSchema.model_validate(question))
 
 
+@router.put("/cases/{case_id}/reporter", response_model=ApiResponse[ReporterSchema])
+async def save_reporter_endpoint(
+    request: Request,
+    case_id: CaseId,
+    payload: ReporterRequest,
+    token: Token,
+    runtime: RuntimeDep,
+) -> ApiResponse[ReporterSchema]:
+    saved = await reporter.save_reporter(runtime, case_id, token, payload.to_details())
+    return success_response(request, ReporterSchema.model_validate(saved))
+
+
 @router.post("/cases/{case_id}/confirm", response_model=ApiResponse[ConfirmSchema])
 async def confirm_case_endpoint(
     request: Request,
@@ -335,6 +351,26 @@ async def read_timeline_endpoint(
 ) -> ApiResponse[TimelineSchema]:
     result = await timeline.read_timeline(runtime, case_id, token)
     return success_response(request, TimelineSchema.model_validate(result))
+
+
+@router.post(
+    "/cases/{case_id}/transactions",
+    status_code=201,
+    response_model=ApiResponse[TransactionUpdateSchema],
+    dependencies=[Depends(limit_public("casework:create-transaction"))],
+)
+async def create_transaction_endpoint(
+    request: Request,
+    response: Response,
+    case_id: CaseId,
+    payload: TransactionCreateRequest,
+    token: Token,
+    runtime: RuntimeDep,
+    idempotency: Annotated[IdempotencyContext, Depends(case_idempotency)],
+) -> ApiResponse[TransactionUpdateSchema]:
+    result = await timeline.create_transaction(runtime, case_id, token, idempotency, payload.to_changes())
+    response.headers["ETag"] = format_etag(result.transaction.version)
+    return success_response(request, TransactionUpdateSchema.model_validate(result))
 
 
 @router.patch(

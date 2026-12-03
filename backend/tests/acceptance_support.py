@@ -39,7 +39,12 @@ from app.features.risk_registry.web.dependencies import (
     get_runtime as registry_runtime_dependency,
 )
 from app.main import API_PREFIX, create_app
-from app.platform.llm.schemas import VisionCaseReading, VisionExtraction, VisionImage
+from app.platform.llm.schemas import (
+    VisionCaseReading,
+    VisionExtraction,
+    VisionImage,
+    VisionText,
+)
 
 ENVELOPE_KEYS = {"success", "data", "error", "meta"}
 CONSENT = {"accepted": True, "version": "2026-11-29"}
@@ -152,10 +157,11 @@ class ScriptedVision:
         case_id: str,
         images: Sequence[VisionImage],
         new_ids: frozenset[str],
+        texts: Sequence[VisionText] = (),
     ) -> VisionCaseReading:
         self.calls.append(tuple((len(image.data), image.mime_type) for image in images))
         if self.delegate is not None:
-            return await self.delegate.read_case(case_id, images, new_ids)
+            return await self.delegate.read_case(case_id, images, new_ids, texts)
         items: dict[str, VisionExtraction] = {}
         for image in images:
             if image.evidence_id not in new_ids:

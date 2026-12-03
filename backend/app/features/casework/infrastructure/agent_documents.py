@@ -34,7 +34,7 @@ MAX_PARAGRAPHS: Final = 12
 MAX_PARAGRAPH_CHARS: Final = 1500
 TRANSACTION_REF: Final = re.compile(r"[A-Za-z0-9._-]{4,40}")
 ACCOUNT_NUMBER: Final = re.compile(r"\d{6,19}")
-VICTIM_FIELDS: Final = ("full_name", "phone", "address")
+VICTIM_FIELDS: Final = ("full_name", "phone", "address", "date_of_birth", "id_number", "id_issued_on", "id_issued_by")
 REPORT_HEADINGS: Final = frozenset(
     {
         "1. Thông tin chung",

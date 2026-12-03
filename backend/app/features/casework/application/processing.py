@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from app.core.exceptions import AppException, ErrorCode
@@ -12,6 +12,11 @@ from app.features.casework.application.batch_reading import (
 )
 from app.features.casework.application.commands import IdempotencyContext
 from app.features.casework.application.extraction_mapping import ExtractionDrafts
+from app.features.casework.application.follow_up_planning import (
+    choose_drafts,
+    question_inputs,
+    store_drafts,
+)
 from app.features.casework.application.idempotent import (
     claim_key,
     replayed,
@@ -24,7 +29,11 @@ from app.features.casework.application.runtime import Runtime
 from app.features.casework.application.views import EvidenceView, ProcessingResult
 from app.features.casework.domain.case_policy import PROCESS_STATES
 from app.features.casework.domain.duplicates import same_transaction
-from app.features.casework.domain.gaps import value_signature
+from app.features.casework.domain.gaps import (
+    QuestionDraft,
+    QuestionInputs,
+    value_signature,
+)
 from app.features.casework.domain.reader_notes import ReaderNote, merge_notes
 from app.features.casework.domain.records import (
     Case,
@@ -54,6 +63,12 @@ class ProcessingPlan:
     replay: ProcessingResult | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ExtractionStep:
+    replay: ProcessingResult | None = None
+    inputs: QuestionInputs | None = None
+
+
 def _snapshot(evidence: Evidence) -> EvidenceSnapshot:
     return evidence.id, evidence.sha256, evidence.storage_key, evidence.processing_status
 
@@ -70,22 +85,34 @@ def _field_identity(field_key: str, raw_value: object) -> tuple[str, str]:
     return field_key, value_signature(field_key, raw_value)
 
 
-def _transaction_identity(transaction: Transaction) -> tuple[object, ...]:
-    return (
-        transaction.direction,
-        transaction.amount_vnd,
-        transaction.occurred_at,
-        transaction.transaction_code or "",
-    )
+def _matched_transaction(candidate: Transaction, known: Sequence[Transaction]) -> Transaction | None:
+    matches = [item for item in known if same_transaction(candidate, item)]
+    if candidate.transaction_code:
+        code = candidate.transaction_code.casefold()
+        explicit = [
+            item for item in matches
+            if (item.transaction_code or item.suggested_transaction_code or "").casefold() == code
+        ]
+        if explicit:
+            return explicit[0]
+    if len(matches) == 1:
+        return matches[0]
+    return None
 
 
-def _is_duplicate(
-    candidate: Transaction,
-    seen: set[tuple[object, ...]],
-    known: Sequence[Transaction],
-) -> bool:
-    return _transaction_identity(candidate) in seen or any(
-        same_transaction(candidate, item) for item in known
+def _with_missing_code(current: Transaction, candidate: Transaction) -> Transaction:
+    if current.transaction_code or current.suggested_transaction_code or not candidate.transaction_code:
+        return current
+    if current.is_confirmed:
+        return replace(
+            current,
+            suggested_transaction_code=candidate.transaction_code,
+            transaction_code_evidence_id=candidate.evidence_id,
+        )
+    return replace(
+        current,
+        transaction_code=candidate.transaction_code,
+        transaction_code_evidence_id=candidate.evidence_id,
     )
 
 
@@ -115,10 +142,12 @@ async def _run_extraction(
         _field_identity(item.field_key, item.raw_value) for item in await repos.fields.list(case.id)
     }
     known_transactions = list(await repos.transactions.list(case.id))
-    seen_transactions = {_transaction_identity(item) for item in known_transactions}
     for evidence in targets:
         if evidence.id in reading.unreadable:
             await repos.evidence.set_processing(evidence.id, ProcessingStatus.FAILED, UNREADABLE_IMAGE.value)
+            continue
+        if evidence.id in reading.incomplete:
+            await repos.evidence.set_processing(evidence.id, ProcessingStatus.FAILED, ErrorCode.FIELD_VALUE_INVALID.value)
             continue
         drafts = reading.drafts.get(evidence.id, ExtractionDrafts())
         new_fields: list[ExtractedField] = []
@@ -161,9 +190,12 @@ async def _run_extraction(
                 updated_at=now,
                 version=1,
             )
-            if _is_duplicate(candidate, seen_transactions, known_transactions):
+            match = _matched_transaction(candidate, known_transactions)
+            if match is not None:
+                enriched = _with_missing_code(match, candidate)
+                if enriched is not match:
+                    known_transactions[known_transactions.index(match)] = await repos.transactions.save(enriched)
                 continue
-            seen_transactions.add(_transaction_identity(candidate))
             known_transactions.append(candidate)
             new_transactions.append(candidate)
         await repos.fields.add_many(new_fields)
@@ -241,29 +273,45 @@ async def _plan_process(
         return ProcessingPlan(targets=tuple(_pending(evidence)), context=context_images(evidence))
 
 
-async def _commit_process(
+async def _commit_extraction(
     runtime: Runtime,
     case_id: UUID,
     token: str,
     idempotency: IdempotencyContext,
     plan: ProcessingPlan,
     reading: BatchReading,
-) -> ProcessingResult:
+) -> ExtractionStep:
     async with runtime.transaction() as repos:
         case = await open_case(repos, case_id, token, runtime.now())
         require_state(case, PROCESS_STATES)
         evidence = await repos.evidence.list(case.id)
         if not evidence:
             raise AppException(ErrorCode.INVALID_CASE_STATE)
+        previous = replayed(await claim_key(repos, idempotency, {}), ProcessingResult)
+        if previous is not None:
+            return ExtractionStep(replay=previous)
+        pending = _pending(evidence)
+        if not _same_evidence(plan.targets, pending):
+            raise AppException(ErrorCode.INVALID_CASE_STATE)
+        if not pending and case.status is CaseStatus.READY:
+            return ExtractionStep()
+        updated = await _run_extraction(runtime, repos, case, pending, reading)
+        return ExtractionStep(inputs=await question_inputs(repos, updated))
+
+
+async def _commit_questions(
+    runtime: Runtime,
+    case_id: UUID,
+    token: str,
+    idempotency: IdempotencyContext,
+    drafts: tuple[QuestionDraft, ...],
+) -> ProcessingResult:
+    async with runtime.transaction() as repos:
+        case = await open_case(repos, case_id, token, runtime.now())
+        require_state(case, PROCESS_STATES)
 
         async def produce() -> ProcessingResult:
-            pending = _pending(evidence)
-            if not _same_evidence(plan.targets, pending):
-                raise AppException(ErrorCode.INVALID_CASE_STATE)
-            if not pending and case.status is CaseStatus.READY:
-                return await _result(repos, case)
-            updated = await _run_extraction(runtime, repos, case, pending, reading)
-            return await _result(repos, updated)
+            return await _result(repos, await store_drafts(runtime, repos, case, drafts))
 
         return await run_idempotent(repos, idempotency, {}, ProcessingResult, 200, produce)
 
@@ -282,7 +330,11 @@ async def process_case(
     except ReadingFailed as failure:
         await _record_failure(runtime, case_id, token, plan.targets, failure)
         raise failure.error from failure
-    return await _commit_process(runtime, case_id, token, idempotency, plan, reading)
+    step = await _commit_extraction(runtime, case_id, token, idempotency, plan, reading)
+    if step.replay is not None:
+        return step.replay
+    drafts = await choose_drafts(runtime, step.inputs)
+    return await _commit_questions(runtime, case_id, token, idempotency, drafts)
 
 
 async def _plan_retry(
@@ -309,7 +361,7 @@ async def _commit_retry(
     token: str,
     planned: Evidence,
     reading: BatchReading,
-) -> EvidenceView:
+) -> QuestionInputs | None:
     async with runtime.transaction() as repos:
         case = await open_case(repos, case_id, token, runtime.now())
         require_state(case, PROCESS_STATES)
@@ -318,8 +370,22 @@ async def _commit_retry(
             raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
         if _snapshot(current) != _snapshot(planned):
             raise AppException(ErrorCode.INVALID_EVIDENCE_STATE)
-        await _run_extraction(runtime, repos, case, [current], reading)
-        refreshed = await repos.evidence.get(case.id, planned.id)
+        updated = await _run_extraction(runtime, repos, case, [current], reading)
+        return await question_inputs(repos, updated)
+
+
+async def _finish_retry(
+    runtime: Runtime,
+    case_id: UUID,
+    token: str,
+    evidence_id: UUID,
+    drafts: tuple[QuestionDraft, ...],
+) -> EvidenceView:
+    async with runtime.transaction() as repos:
+        case = await open_case(repos, case_id, token, runtime.now())
+        require_state(case, PROCESS_STATES)
+        await store_drafts(runtime, repos, case, drafts)
+        refreshed = await repos.evidence.get(case.id, evidence_id)
         if refreshed is None:
             raise AppException(ErrorCode.RESOURCE_NOT_FOUND)
         return evidence_view(refreshed)
@@ -337,4 +403,6 @@ async def retry_evidence(
     except ReadingFailed as failure:
         await _record_failure(runtime, case_id, token, plan.targets, failure)
         raise failure.error from failure
-    return await _commit_retry(runtime, case_id, token, plan.targets[0], reading)
+    inputs = await _commit_retry(runtime, case_id, token, plan.targets[0], reading)
+    drafts = await choose_drafts(runtime, inputs)
+    return await _finish_retry(runtime, case_id, token, plan.targets[0].id, drafts)

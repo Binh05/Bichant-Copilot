@@ -68,20 +68,15 @@ def test_field_validation_is_key_specific() -> None:
     assert unknown.status_code == 422
 
 
-def test_rejecting_required_field_triggers_follow_up_question() -> None:
+def test_rejected_reporter_name_uses_no_question_slot_and_comes_from_the_form() -> None:
     case = processed_case()
     name = case.field("victim.full_name")
     response = case.call("PATCH", f"/fields/{name['id']}", json={"action": "reject"}, headers={"If-Match": f'"{name["version"]}"'})
     assert assert_envelope(response)["data"]["status"] == "rejected"
-    assert case_status(case) is CaseStatus.NEEDS_FOLLOWUP
-    questions = assert_envelope(case.call("GET", "/follow-up-questions"))["data"]["items"]
-    assert len(questions) == 1 and "Họ và tên" in questions[0]["question"]
-    answered = case.call(
-        "PUT",
-        f"/follow-up-questions/{questions[0]['id']}/answer",
-        json={"answer": {"value": "Tran Van Hai"}},
-    )
-    assert answered.status_code == 200
+    assert case_status(case) is CaseStatus.NEEDS_REVIEW
+    assert assert_envelope(case.call("GET", "/follow-up-questions"))["data"]["items"] == []
+    saved = case.call("PUT", "/reporter", json={"full_name": "Tran Van Hai", "phone": "0912345678"})
+    assert saved.status_code == 200
     assert case_status(case) is CaseStatus.NEEDS_REVIEW
     assert case.field("victim.full_name")["confirmed_value"] == "Tran Van Hai"
 
@@ -120,7 +115,7 @@ def test_confirm_reports_every_missing_requirement() -> None:
     body = assert_envelope(response)
     assert body["error"]["code"] == "CASE_NOT_CONFIRMABLE"
     fields = {item["field"] for item in body["error"]["details"]}
-    assert fields == {"recipient.account_number", "victim.full_name", "victim.phone"}
+    assert fields == {"reporter.full_name", "reporter.phone"}
     assert case_status(case) is CaseStatus.NEEDS_REVIEW
 
 
@@ -169,12 +164,12 @@ def test_confirm_computes_documented_vector_from_confirmed_data_only() -> None:
 
 def test_entities_are_linked_only_from_confirmed_data() -> None:
     case = processed_case()
-    for key in ("victim.full_name", "victim.phone"):
-        case.confirm_field(case.field(key))
+    case.confirm_field(case.field("victim.full_name"))
     unconfirmed_account = case.field("recipient.account_number")
     blocked = case.call("POST", "/confirm")
     assert blocked.status_code == 422
     assert case.world.store.state.entities == {} and case.world.store.state.links == []
+    case.confirm_field(case.field("victim.phone"))
     case.confirm_field(unconfirmed_account)
     transactions = case.review()["transactions"]
     first = transactions[0]

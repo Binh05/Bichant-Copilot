@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import case, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.casework.domain.records import Transaction
@@ -21,6 +21,8 @@ def to_transaction(model: TransactionModel) -> Transaction:
         amount_vnd=model.amount_vnd,
         occurred_at=model.occurred_at,
         transaction_code=model.transaction_code,
+        transaction_code_evidence_id=model.transaction_code_evidence_id,
+        suggested_transaction_code=model.suggested_transaction_code,
         bank_name=model.bank_name,
         counterparty_name=model.counterparty_name,
         is_confirmed=model.is_confirmed,
@@ -49,6 +51,8 @@ class SqlTransactionRepository:
                     "amount_vnd": item.amount_vnd,
                     "occurred_at": item.occurred_at,
                     "transaction_code": item.transaction_code,
+                    "transaction_code_evidence_id": item.transaction_code_evidence_id,
+                    "suggested_transaction_code": item.suggested_transaction_code,
                     "bank_name": item.bank_name,
                     "counterparty_name": item.counterparty_name,
                     "is_confirmed": item.is_confirmed,
@@ -88,6 +92,8 @@ class SqlTransactionRepository:
                 amount_vnd=transaction.amount_vnd,
                 occurred_at=transaction.occurred_at,
                 transaction_code=transaction.transaction_code,
+                transaction_code_evidence_id=transaction.transaction_code_evidence_id,
+                suggested_transaction_code=transaction.suggested_transaction_code,
                 bank_name=transaction.bank_name,
                 counterparty_name=transaction.counterparty_name,
                 is_confirmed=transaction.is_confirmed,
@@ -100,6 +106,18 @@ class SqlTransactionRepository:
         return refreshed
 
     async def delete_for_evidence(self, evidence_id: UUID) -> None:
+        await self._session.execute(
+            update(TransactionModel)
+            .where(TransactionModel.transaction_code_evidence_id == evidence_id)
+            .values(
+                transaction_code=case(
+                    (TransactionModel.is_confirmed, TransactionModel.transaction_code), else_=None
+                ),
+                transaction_code_evidence_id=None,
+                suggested_transaction_code=None,
+            )
+            .execution_options(synchronize_session=False)
+        )
         await self._session.execute(
             delete(TransactionModel)
             .where(TransactionModel.evidence_id == evidence_id)

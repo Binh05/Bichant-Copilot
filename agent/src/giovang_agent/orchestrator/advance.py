@@ -19,11 +19,6 @@ from ..reader import CaseImage, CaseText, read_case
 from ..schemas import (
     EXTRACTED_TX_FIELDS,
     MAX_IMAGES_PER_CASE,
-    Confidence,
-    Direction,
-    DocType,
-    DoubtReason,
-    Extracted,
     AgentEvent,
     AgentEventKind,
     AgentResult,
@@ -31,6 +26,11 @@ from ..schemas import (
     CaseEvent,
     CaseState,
     CaseStatus,
+    Confidence,
+    Direction,
+    DocType,
+    DoubtReason,
+    Extracted,
     PlanDraft,
     PlanDraftItem,
     PlanItem,
@@ -49,7 +49,7 @@ from ..tools._time import require_aware
 from ..tools.money import is_in_case
 from .loop import run_agent
 from .safe_view import case_view
-from .tools import Toolbox, urgency_of
+from .tools import Toolbox, plan_card_applies, urgency_of
 
 _EVENT = TypeAdapter(CaseEvent)
 AGENT_TRIGGERS = ("evidence_uploaded", "narrative_submitted", "question_answered")
@@ -132,6 +132,11 @@ def _match_distance(existing: Transaction, new: Transaction, old_ids: set[str]) 
         return None
     if existing.amount_vnd.value != new.amount_vnd.value:
         return None
+    for name in ("transaction_ref", "own_bank", "counterparty_account", "counterparty_bank"):
+        old_value = getattr(existing, name).value
+        new_value = getattr(new, name).value
+        if old_value is not None and new_value is not None and str(old_value).casefold() != str(new_value).casefold():
+            return None
     a, b = existing.occurred_at.value, new.occurred_at.value
     if a is None or b is None:
         return MATCH_TIME_TOLERANCE  # khớp được nhưng kém hơn mọi cặp có giờ
@@ -157,7 +162,8 @@ def _reconcile(state: CaseState, records: list[Transaction], new_ids: set[str]) 
             for i, tx in enumerate(state.transactions)
             if i not in used and (distance := _match_distance(tx, record, already_read)) is not None
         ]
-        match = min(candidates)[1] if candidates else None
+        candidates.sort()
+        match = candidates[0][1] if candidates and (len(candidates) == 1 or candidates[0][0] < candidates[1][0]) else None
         if match is not None:
             used.add(match)
         if match is None:
@@ -233,6 +239,7 @@ def _read_evidence(
     _fill_own_bank(state)
     readable = {img.image_id: img for img in result.reading.images}
     unreadable = {w.split(":")[1] for w in result.warnings if w.startswith("image:")}
+    missing = set(result.missing_evidence_ids)
     sent = [i.image_id for i in images] + [t.evidence_id for t in texts]
     for eid in sent:
         evidence = by_id.get(eid)
@@ -241,7 +248,7 @@ def _read_evidence(
         if eid not in new_ids and evidence.read_status in (ReadStatus.OK, ReadStatus.NOT_RELEVANT):
             continue  # ảnh cũ đã đọc tốt: giữ kết quả cũ
         img = readable.get(eid)
-        if eid in unreadable:
+        if eid in unreadable or eid in missing:
             evidence.read_status = ReadStatus.FAILED
         elif img is not None and not img.readable:
             evidence.read_status = ReadStatus.NOT_RELEVANT
@@ -257,7 +264,7 @@ def _read_evidence(
     message = f"Tìm thấy {in_case} giao dịch và {added - in_case} dòng không liên quan"
     if filled:
         message += f", bổ sung {filled} giao dịch đã có"
-    if not added and not filled:
+    if not added and not filled and not new_ids <= (unreadable | missing):
         if any(e.doc_type is DocType.CHAT for e in state.evidence if e.id in new_ids):
             message = "Đã lưu ảnh tin nhắn làm chứng cứ. Ảnh này không có giao dịch chuyển tiền"
         else:
@@ -275,6 +282,8 @@ def _read_evidence(
             log(AgentEventKind.WARNING, f"Ảnh {', '.join(gap.evidence_ids)} giống hệt nhau, mình chỉ tính một lần")
     if unreadable & new_ids:
         log(AgentEventKind.WARNING, f"{len(unreadable & new_ids)} ảnh hỏng hoặc không đúng định dạng, bạn tải lại giúp mình")
+    if missing & new_ids:
+        log(AgentEventKind.WARNING, f"AI chưa trả kết quả cho {len(missing & new_ids)} chứng cứ. Bạn có thể thử lại hoặc nhập tay")
 
 
 def advance(
@@ -339,7 +348,9 @@ def advance(
 
     if not toolbox.plan_updated:
         # Hạn phải được tính lại theo giao dịch mới nhất; việc model đề xuất trước đó được giữ.
-        state.plan = build_plan(state.transactions, now=now, draft=_draft_from_plan(state.plan), previous=state.plan)
+        draft = _draft_from_plan(state.plan)
+        draft.items = [item for item in draft.items if plan_card_applies(item.card, state.narrative)]
+        state.plan = build_plan(state.transactions, now=now, draft=draft, previous=state.plan)
     state.status = _status(state)
     state.model_calls += max(0, budget.calls_for_case(state.case_id) - calls_before)
     return AgentResult(state=state, events=log.events, new_questions=toolbox.new_questions)
