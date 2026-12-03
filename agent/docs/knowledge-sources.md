@@ -51,7 +51,7 @@ phần đó đã được bỏ.
 | K-61 | Đổi mật khẩu các tài khoản, kể cả VNeID | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
 | K-62 | Gỡ ứng dụng lạ đã cài | Công an TP.HCM; Công an Thái Nguyên | Kế hoạch |
 | K-63 | Báo cáo tài khoản đáng ngờ để MoMo xác minh, cảnh báo cộng đồng | MoMo (trang Báo cáo lừa đảo); VnExpress | Kế hoạch khi có giao dịch qua MoMo |
-| K-64 | Liên hệ hỗ trợ MoMo nếu có dấu hiệu ví bị chiếm quyền hoặc có giao dịch mình không thực hiện | MoMo, Trung tâm trợ giúp | Kế hoạch ứng cứu ví |
+| K-64 | Liên hệ hỗ trợ MoMo nếu có dấu hiệu ví bị chiếm quyền hoặc có giao dịch mình không thực hiện | MoMo, Trung tâm trợ giúp | Chưa dùng: trang hỏi đáp của MoMo không mở được nội dung để đối chiếu (03/12) |
 | K-65 | Dừng thao tác trên trang lạ khi mới mở link | BIDV | Kế hoạch, riêng trường hợp chỉ mở link |
 | K-66 | Xác minh yêu cầu hoàn tiền trong app mua hàng | Bộ Công an | Tin nhắn mua hàng hoặc link đáng ngờ |
 | K-67 | Người gửi nhầm lưu giao dịch và liên hệ ngân hàng để tra soát | Bộ Công an | Hướng dẫn chuyển nhầm |
@@ -96,6 +96,14 @@ Không đưa vào: điều luật (đơn và lời khuyên không trích luật)
 - Nhãn nguồn: bài Vietcombank và Công đoàn Ngân hàng chuyển sang bản tiếng Việt. Tên bài Vietcombank và MoMo ghi đủ.
   Bài Khoa học và Đời sống ghi thêm Công an TP Hà Nội. Hai người khuyên trong cùng bài Tiền Phong giờ hiện là hai
   nguồn; trước đây chỉ hiện một.
+
+### Sửa sau lần kiểm 03/12 (các câu viết lại khi nối backend)
+
+- 40 câu đủ nguồn. K-50 sửa theo khuyến cáo của công an trong bài VOV: chỉ tin khi ngân hàng báo tiền đã vào.
+- K-51 thêm nguồn VOV cho phần "công an xã". Câu dự phòng khi kết quả thấp và chỉ chạy luật ghi nguồn K-32.
+- K-64 tạm không đưa vào kế hoạch cho tới khi đọc được trang MoMo.
+- Sửa nhãn nguồn: bài "hỗ trợ lấy lại tiền" là của Công an TP Gia Nghĩa; bài "100 triệu" của Công an xã Thạch Hà;
+  tên bài BIDV ghi đủ; bỏ các ngày không in trên trang. Báo cáo: `momo/reviews/source-check-codex.md`.
 
 ### Câu của Giờ Vàng, không lấy từ bài
 

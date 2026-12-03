@@ -143,7 +143,7 @@ MOMO_VNEXPRESS = Source(
 
 BIDV_PHISHING = Source(
     "BIDV",
-    "Cảnh báo lừa đảo mạo danh trực tuyến",
+    "Cảnh báo thủ đoạn lừa đảo mạo danh trực tuyến",
     "https://bidv.com.vn/bidv/ca-nhan/thong-bao/thay-doi-mang-luoi/canh-bao-lua-dao-mao-danh-truc-tuyen",
     "26/06/2025",
 )
@@ -151,19 +151,19 @@ MPS_MISTAKEN = Source(
     "Bộ Công an",
     "Cảnh giác thủ đoạn lừa đảo và quy trình xử lý an toàn khi chuyển nhầm tiền qua tài khoản",
     "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-lua-dao-va-quy-trinh-xu-ly-an-toan-khi-chuyen-nham-tien-qua-tai-khoan-1770361075",
-    "06/02/2026",
+    "",
 )
 MPS_RECOVERY = Source(
-    "Bộ Công an",
-    "Cảnh báo thủ đoạn hỗ trợ lấy lại tiền bị lừa đảo",
+    "Công an TP Gia Nghĩa (theo Bộ Công an)",
+    "Bắt nhóm học sinh dùng thủ đoạn \"hỗ trợ lấy lại tiền bị lừa đảo\" để chiếm đoạt tài sản của nhiều người",
     "https://www.bocongan.gov.vn/bai-viet/bat-nhom-hoc-sinh-dung-thu-doan-ho-tro-lay-lai-tien-bi-lua-dao-de-chiem-doat-tai-san-cua-nhieu-nguoi-d22-t40535",
-    "02/08/2024",
+    "",
 )
 MPS_TASKS = Source(
-    "Công an tỉnh Hà Tĩnh (theo Bộ Công an)",
+    "Công an xã Thạch Hà (theo Bộ Công an)",
     "Kịp thời ngăn chặn người dân chuyển hơn 100 triệu đồng cho đối tượng lừa đảo",
     "https://bocongan.gov.vn/bai-viet/kip-thoi-ngan-chan-nguoi-dan-chuyen-hon-100-trieu-dong-cho-doi-tuong-lua-dao-1792405693",
-    "18/10/2026",
+    "",
 )
 MPS_IMPERSONATION = Source(
     "Công an TP.HCM (theo Bộ Công an)",
@@ -178,10 +178,10 @@ MPS_VNEID_REPORT = Source(
     "",
 )
 MPS_REFUND = Source(
-    "Công an Hải Phòng (theo Bộ Công an)",
+    "Bộ Công an",
     "Cảnh báo thủ đoạn lừa đảo mới khi mua hàng online",
     "https://www.bocongan.gov.vn/bai-viet/xuat-hien-thu-doan-lua-dao-moi-khi-mua-hang-online-1790562304",
-    "28/09/2026",
+    "",
 )
 MOMO_EMERGENCY = Source(
     "MoMo",
@@ -369,9 +369,9 @@ CARDS: tuple[Card, ...] = (
     ),
     Card(
         "K-50",
-        "Biên lai chuyển khoản có thể bị làm giả. Tự kiểm tra số dư hoặc lịch sử giao dịch trong ứng dụng "
-        "ngân hàng hoặc ví bạn dùng để biết tiền đã vào hay chưa.",
-        (VOV_FAKE_BILL, MOMO_HISTORY),
+        "Biên lai chuyển khoản có thể bị làm giả. Chỉ tin khi ngân hàng báo tiền đã vào tài khoản của bạn, "
+        "không tin ảnh chụp chuyển khoản thành công.",
+        (VOV_FAKE_BILL,),
         for_checker=True,
     ),
     # --- Trình báo, khung giờ vàng, MoMo --------------------------------------
@@ -379,7 +379,7 @@ CARDS: tuple[Card, ...] = (
         "K-51",
         "Bị lừa thì liên hệ công an xã, phường hoặc cơ quan công an gần nhất, hoặc gửi tố giác qua mục Kiến nghị phản "
         "ánh về an ninh trật tự trên ứng dụng VNeID.",
-        (MPS_IMPERSONATION, MPS_VNEID_REPORT),
+        (VOV_FAKE_BILL, MPS_IMPERSONATION, MPS_VNEID_REPORT),
     ),
     Card(
         "K-52",
@@ -441,7 +441,7 @@ CARDS: tuple[Card, ...] = (
         title="Liên hệ MoMo để bảo vệ ví",
         when="momo_access_at_risk is yes",
         urgency=Urgency.NOW,
-        for_plan=True,
+        for_plan=False,
     ),
     Card(
         "K-65",

@@ -87,7 +87,8 @@ _FALLBACK_ADVICE = {
 }
 LIMITED_TEXT_ADVICE = (
     "Hiện Giờ Vàng chỉ kiểm tra được một số dấu hiệu và chưa đủ căn cứ đánh giá tin này. "
-    "Nếu tin yêu cầu chuyển tiền, mở link hoặc chia sẻ thông tin bảo mật, hãy tự xác minh qua kênh chính thức."
+    "Nếu tin yêu cầu chuyển tiền, bạn hãy dừng lại và tự kiểm chứng qua nguồn độc lập, không dựa vào thông tin "
+    "người nhắn đưa."
 )
 _CHECKER_CONTEXT = {
     "K-30": {ScamCategory.RECOVERY_SERVICE},
@@ -186,7 +187,7 @@ def check_message(
             # Chưa đọc được chữ trong ảnh: không có gì để nói là an toàn.
             risk, advice, cards = RiskLevel.MEDIUM, UNREAD_IMAGE_ADVICE, []
         elif risk is RiskLevel.LOW:
-            advice = LIMITED_TEXT_ADVICE
+            advice, cards = LIMITED_TEXT_ADVICE, ["K-32"]
         mistaken = ScamCategory.REFUND_OTHER_ACCOUNT in categories
     else:
         risk = _max(verdict.risk, floor)
